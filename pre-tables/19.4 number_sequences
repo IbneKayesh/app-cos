@@ -1,0 +1,21 @@
+Column name	Data type	Purpose
+id	UUID PK	Sequence ID
+society_id	UUID FK	Society
+branch_id	UUID FK NULL	Branch
+document_type	VARCHAR(50)	Receipt, voucher, member, loan
+prefix	VARCHAR(30)	Number prefix
+current_number	BIGINT	Current sequence
+padding_length	SMALLINT	Number padding
+financial_year_id	UUID FK NULL	Financial year
+updated_at	TIMESTAMPTZ	Update time
+
+Example generated numbers:
+
+MEM-000001
+SAV-000001
+DPS-000001
+FDR-000001
+LOAN-000001
+RCP-2026-000001
+EXP-2026-000001
+JV-2026-000001

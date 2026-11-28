@@ -1,0 +1,8 @@
+Column name	Data type	Purpose
+id	UUID PK	Approval ID
+society_id	UUID FK	Society
+expense_id	UUID FK	Expense
+approver_id	UUID FK	Approver
+decision	VARCHAR(30)	Approved, rejected
+remarks	TEXT	Remarks
+decided_at	TIMESTAMPTZ	Decision time

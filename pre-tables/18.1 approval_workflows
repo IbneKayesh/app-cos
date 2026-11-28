@@ -1,0 +1,7 @@
+Column name	Data type	Purpose
+id	UUID PK	Workflow ID
+society_id	UUID FK	Society
+module	VARCHAR(100)	Loan, expense, withdrawal, etc.
+workflow_name	VARCHAR(150)	Workflow name
+description	TEXT	Description
+is_active	BOOLEAN	Active status

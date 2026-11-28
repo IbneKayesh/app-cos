@@ -1,0 +1,17 @@
+Column name	Data type	Purpose
+id	UUID PK	FDR ID
+society_id	UUID FK	Society
+branch_id	UUID FK	Branch
+member_account_id	UUID FK UNIQUE	Main account
+principal_amount	NUMERIC(19,4)	Principal
+profit_rate	NUMERIC(9,6)	Interest/profit rate
+start_date	DATE	Deposit date
+maturity_date	DATE	Maturity date
+duration	INTEGER	Duration
+duration_unit	VARCHAR(20)	Days, months, years
+calculation_method	VARCHAR(50)	Simple, compound
+compounding_frequency	VARCHAR(30)	Monthly, quarterly, yearly
+payout_frequency	VARCHAR(30)	At maturity or periodic
+expected_maturity_amount	NUMERIC(19,4)	Expected amount
+auto_renew	BOOLEAN	Automatic renewal
+status	VARCHAR(30)	Active, matured, renewed, closed

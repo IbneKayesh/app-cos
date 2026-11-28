@@ -1,0 +1,9 @@
+Column name	Data type	Purpose
+id	UUID PK	Allocation ID
+society_id	UUID FK	Society
+profit_period_id	UUID FK	Profit period
+reserve_fund_id	UUID FK	Reserve fund
+allocation_percentage	NUMERIC(5,2)	Applied percentage
+allocation_amount	NUMERIC(19,4)	Allocated amount
+journal_entry_id	UUID FK NULL	Journal
+approved_by	UUID FK	Approver

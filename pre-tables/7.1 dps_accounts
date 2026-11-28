@@ -1,0 +1,16 @@
+Column name	Data type	Purpose
+id	UUID PK	DPS ID
+society_id	UUID FK	Society
+branch_id	UUID FK	Branch
+member_account_id	UUID FK UNIQUE	Main account
+installment_amount	NUMERIC(19,4)	Installment amount
+frequency	VARCHAR(30)	Daily, weekly, monthly, half-yearly, yearly
+start_date	DATE	Starting date
+maturity_date	DATE	Maturity date
+duration	INTEGER	Total duration
+duration_unit	VARCHAR(20)	Days, months, years
+total_installments	INTEGER	Expected installments
+profit_rate	NUMERIC(9,6)	Profit rate
+calculation_method	VARCHAR(50)	DPS calculation method
+expected_maturity_amount	NUMERIC(19,4)	Expected maturity value
+status	VARCHAR(30)	Active, matured, closed, defaulted

@@ -1,0 +1,10 @@
+Column name	Data type	Purpose
+id	UUID PK	Schedule ID
+society_id	UUID FK	Society
+fdr_account_id	UUID FK	FDR account
+period_start	DATE	Period start
+period_end	DATE	Period end
+principal_amount	NUMERIC(19,4)	Principal
+profit_amount	NUMERIC(19,4)	Profit amount
+payment_date	DATE NULL	Payment date
+status	VARCHAR(30)	Pending, paid

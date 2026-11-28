@@ -1,0 +1,12 @@
+Column name	Data type	Purpose
+id	UUID PK	Closure ID
+society_id	UUID FK	Society
+loan_account_id	UUID FK	Loan
+closure_date	DATE	Closure date
+outstanding_principal	NUMERIC(19,4)	Remaining principal
+outstanding_interest	NUMERIC(19,4)	Remaining interest
+other_charges	NUMERIC(19,4)	Other charges
+total_settlement	NUMERIC(19,4)	Settlement amount
+transaction_id	UUID FK	Settlement transaction
+approved_by	UUID FK	Approver
+status	VARCHAR(30)	Pending, completed

@@ -1,0 +1,14 @@
+Column name	Data type	Purpose
+id	UUID PK	Ledger account ID
+society_id	UUID FK	Society
+branch_id	UUID FK NULL	Branch-specific ledger, if applicable
+parent_id	UUID FK NULL	Parent ledger
+account_code	VARCHAR(30)	Ledger code
+name_en	VARCHAR(150)	English name
+name_bn	VARCHAR(150)	Bangla name
+account_type	VARCHAR(30)	ASSET, LIABILITY, EQUITY, INCOME, EXPENSE
+normal_balance	VARCHAR(10)	DEBIT or CREDIT
+is_group	BOOLEAN	Parent/group account
+is_system_account	BOOLEAN	System-controlled account
+is_active	BOOLEAN	Active status
+created_at	TIMESTAMPTZ	Creation time

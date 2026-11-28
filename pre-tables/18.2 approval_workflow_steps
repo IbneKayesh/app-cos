@@ -1,0 +1,8 @@
+Column name	Data type	Purpose
+id	UUID PK	Step ID
+workflow_id	UUID FK	Workflow
+step_number	INTEGER	Approval order
+role_id	UUID FK	Required role
+minimum_amount	NUMERIC(19,4)	Minimum amount condition
+maximum_amount	NUMERIC(19,4)	Maximum amount condition
+is_required	BOOLEAN	Mandatory approval

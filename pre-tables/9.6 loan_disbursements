@@ -1,0 +1,16 @@
+Column name	Data type	Purpose
+id	UUID PK	Disbursement ID
+society_id	UUID FK	Society
+branch_id	UUID FK	Branch
+loan_account_id	UUID FK	Loan
+disbursement_no	VARCHAR(50)	Disbursement reference
+disbursement_date	DATE	Date
+gross_amount	NUMERIC(19,4)	Gross amount
+deductions	NUMERIC(19,4)	Approved deductions
+net_amount	NUMERIC(19,4)	Net paid amount
+payment_method	VARCHAR(30)	Cash, bank, MFS
+bank_account_id	UUID FK NULL	Bank account
+journal_entry_id	UUID FK NULL	Accounting journal
+approved_by	UUID FK	Approver
+paid_by	UUID FK	Cashier
+status	VARCHAR(30)	Pending, approved, paid

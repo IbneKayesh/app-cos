@@ -1,0 +1,8 @@
+Column name	Data type	Purpose
+id	UUID PK	Attachment ID
+society_id	UUID FK	Society
+journal_entry_id	UUID FK	Journal
+file_name	VARCHAR(255)	File name
+file_path	TEXT	Document path
+uploaded_by	UUID FK	User
+uploaded_at	TIMESTAMPTZ	Upload time

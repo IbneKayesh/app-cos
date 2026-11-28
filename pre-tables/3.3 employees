@@ -1,0 +1,23 @@
+Column name	Data type	Purpose
+id	UUID PK	Employee ID
+society_id	UUID FK	Society
+branch_id	UUID FK	Assigned branch
+user_id	UUID FK NULL	Linked login account
+employee_code	VARCHAR(50)	Employee number
+name_en	VARCHAR(200)	English name
+name_bn	VARCHAR(200)	Bangla name
+father_name	VARCHAR(200)	Father's name
+mother_name	VARCHAR(200)	Mother's name
+gender	VARCHAR(20)	Gender
+date_of_birth	DATE	Birth date
+nid_number	VARCHAR(50)	NID
+phone	VARCHAR(20)	Phone
+email	VARCHAR(150)	Email
+address	TEXT	Address
+department_id	UUID FK	Department
+designation_id	UUID FK	Designation
+joining_date	DATE	Joining date
+employment_type	VARCHAR(30)	Permanent, contractual
+basic_salary	NUMERIC(19,4)	Basic salary
+status	VARCHAR(30)	Employment status
+created_at	TIMESTAMPTZ	Creation time

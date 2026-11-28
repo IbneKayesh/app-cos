@@ -1,0 +1,6 @@
+Column name	Data type	Purpose
+id	UUID PK	Permission ID
+permission_key	VARCHAR(150) UNIQUE	Permission identifier
+module	VARCHAR(100)	Module name
+action	VARCHAR(50)	View, create, update, approve, delete
+description	TEXT	Permission purpose

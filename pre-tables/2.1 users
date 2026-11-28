@@ -1,0 +1,13 @@
+Column name	Data type	Purpose
+id	UUID PK	User ID
+name	VARCHAR(200)	Full name
+email	VARCHAR(150) UNIQUE	Login email
+phone	VARCHAR(20)	Mobile number
+password_hash	TEXT	Hashed password
+profile_photo	TEXT	Profile image
+preferred_language	VARCHAR(5)	en or bn
+is_active	BOOLEAN	Account status
+last_login_at	TIMESTAMPTZ	Last login
+password_changed_at	TIMESTAMPTZ	Password change time
+created_at	TIMESTAMPTZ	Creation time
+updated_at	TIMESTAMPTZ	Update time

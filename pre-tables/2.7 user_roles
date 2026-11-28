@@ -1,0 +1,8 @@
+Column name	Data type	Purpose
+id	UUID PK	ID
+society_id	UUID FK	Society
+branch_id	UUID FK NULL	Branch-specific assignment
+user_id	UUID FK	User
+role_id	UUID FK	Role
+assigned_by	UUID FK	Assigning administrator
+assigned_at	TIMESTAMPTZ	Assignment time

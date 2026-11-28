@@ -1,0 +1,10 @@
+Column name	Data type	Purpose
+id	UUID PK	Export ID
+society_id	UUID FK	Society
+branch_id	UUID FK NULL	Branch
+report_code	VARCHAR(50)	Report type
+format	VARCHAR(20)	PDF, XLSX, CSV
+filter_data	JSONB	Applied filters
+file_path	TEXT	Generated file
+generated_by	UUID FK	User
+generated_at	TIMESTAMPTZ	Generation time

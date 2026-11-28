@@ -1,0 +1,14 @@
+Column name	Data type	Purpose
+id	UUID PK	Account ID
+society_id	UUID FK	Society
+branch_id	UUID FK	Account opening branch
+member_id	UUID FK	Account holder
+product_type_id	UUID FK	Financial product
+account_no	VARCHAR(50)	Unique account number
+account_name	VARCHAR(150)	Account name
+opening_date	DATE	Opening date
+closing_date	DATE NULL	Closing date
+status	VARCHAR(30)	Pending, active, closed, blocked
+ledger_account_id	UUID FK NULL	Linked accounting ledger
+created_at	TIMESTAMPTZ	Creation time
+created_by	UUID FK	Creating user

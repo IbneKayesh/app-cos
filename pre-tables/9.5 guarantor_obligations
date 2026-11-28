@@ -1,0 +1,10 @@
+Column name	Data type	Purpose
+id	UUID PK	Obligation ID
+society_id	UUID FK	Society
+guarantor_member_id	UUID FK	Guarantor
+loan_account_id	UUID FK	Related loan
+obligation_amount	NUMERIC(19,4)	Guarantee exposure
+released_amount	NUMERIC(19,4)	Released exposure
+effective_date	DATE	Start date
+released_date	DATE NULL	Release date
+status	VARCHAR(30)	Active, released

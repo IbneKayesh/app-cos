@@ -1,0 +1,17 @@
+Column name	Data type	Purpose
+id	UUID PK	Rule ID
+society_id	UUID FK	Society
+product_type_id	UUID FK	Product
+rule_name	VARCHAR(150)	Rule name
+calculation_method	VARCHAR(50)	Flat, reducing, compound, simple
+rate	NUMERIC(9,6)	Interest/profit rate
+frequency	VARCHAR(30)	Daily, weekly, monthly, half-yearly, yearly
+minimum_amount	NUMERIC(19,4)	Minimum amount
+maximum_amount	NUMERIC(19,4)	Maximum amount
+minimum_duration	INTEGER	Minimum duration
+maximum_duration	INTEGER	Maximum duration
+grace_period_days	INTEGER	Grace period
+effective_from	DATE	Effective date
+effective_to	DATE NULL	Expiry date
+configuration	JSONB	Additional calculation settings
+status	VARCHAR(30)	Active/inactive

@@ -1,0 +1,15 @@
+Column name	Data type	Purpose
+id	UUID PK	Document ID
+society_id	UUID FK	Society
+branch_id	UUID FK NULL	Branch
+document_category	VARCHAR(50)	Member, loan, employee, accounting
+reference_type	VARCHAR(50)	Related table
+reference_id	UUID	Related record
+document_title	VARCHAR(200)	Document title
+document_title_bn	VARCHAR(200)	Bangla title
+file_name	VARCHAR(255)	Original file name
+file_path	TEXT	Private storage location
+mime_type	VARCHAR(100)	File format
+file_size	BIGINT	File size in bytes
+uploaded_by	UUID FK	Uploading user
+uploaded_at	TIMESTAMPTZ	Upload time

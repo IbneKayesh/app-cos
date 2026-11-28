@@ -1,0 +1,12 @@
+Column name	Data type	Purpose
+id	UUID PK	Savings record ID
+society_id	UUID FK	Society
+branch_id	UUID FK	Branch
+member_account_id	UUID FK UNIQUE	Main member account
+minimum_balance	NUMERIC(19,4)	Required minimum balance
+opening_deposit	NUMERIC(19,4)	Initial deposit
+profit_rate	NUMERIC(9,6)	Savings profit rate
+profit_calculation_method	VARCHAR(30)	Daily balance, monthly balance, etc.
+withdrawal_limit	NUMERIC(19,4)	Withdrawal limit
+last_profit_calculation_date	DATE	Last calculation date
+created_at	TIMESTAMPTZ	Creation time

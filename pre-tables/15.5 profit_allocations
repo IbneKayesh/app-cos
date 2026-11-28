@@ -1,0 +1,11 @@
+Column name	Data type	Purpose
+id	UUID PK	Allocation ID
+society_id	UUID FK	Society
+profit_calculation_id	UUID FK	Calculation
+member_id	UUID FK	Member
+eligible_share	NUMERIC(19,4)	Eligible member share
+eligible_savings	NUMERIC(19,4)	Eligible savings
+allocation_percentage	NUMERIC(9,6)	Distribution percentage
+allocated_amount	NUMERIC(19,4)	Allocated profit
+approved_amount	NUMERIC(19,4)	Approved profit
+payment_status	VARCHAR(30)	Pending, paid

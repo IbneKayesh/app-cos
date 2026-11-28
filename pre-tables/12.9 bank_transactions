@@ -1,0 +1,12 @@
+Column name	Data type	Purpose
+id	UUID PK	Bank transaction ID
+society_id	UUID FK	Society
+branch_id	UUID FK	Branch
+bank_account_id	UUID FK	Bank account
+transaction_date	DATE	Transaction date
+reference_no	VARCHAR(100)	Bank reference
+description	TEXT	Description
+debit_amount	NUMERIC(19,4)	Bank debit
+credit_amount	NUMERIC(19,4)	Bank credit
+journal_entry_id	UUID FK NULL	Journal reference
+reconciliation_status	VARCHAR(30)	Unmatched, matched

@@ -1,0 +1,15 @@
+Column name	Data type	Purpose
+id	UUID PK	Notification ID
+society_id	UUID FK	Society
+branch_id	UUID FK NULL	Branch
+user_id	UUID FK	Recipient
+title	VARCHAR(200)	English title
+title_bn	VARCHAR(200)	Bangla title
+message	TEXT	English message
+message_bn	TEXT	Bangla message
+notification_type	VARCHAR(50)	Loan, payment, approval, reminder
+reference_type	VARCHAR(50)	Related module
+reference_id	UUID NULL	Related record
+is_read	BOOLEAN	Read status
+read_at	TIMESTAMPTZ NULL	Read time
+created_at	TIMESTAMPTZ	Creation time

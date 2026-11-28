@@ -1,0 +1,12 @@
+Column name	Data type	Purpose
+id	UUID PK	Request ID
+society_id	UUID FK	Society
+branch_id	UUID FK	Branch
+workflow_id	UUID FK	Workflow
+reference_type	VARCHAR(50)	Related module
+reference_id	UUID	Related record
+requested_by	UUID FK	Request creator
+current_step	INTEGER	Current approval step
+status	VARCHAR(30)	Pending, approved, rejected
+requested_at	TIMESTAMPTZ	Request time
+completed_at	TIMESTAMPTZ NULL	Completion time

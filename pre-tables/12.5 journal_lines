@@ -1,0 +1,11 @@
+Column name	Data type	Purpose
+id	UUID PK	Journal line ID
+society_id	UUID FK	Society
+branch_id	UUID FK	Branch
+journal_entry_id	UUID FK	Journal header
+account_id	UUID FK	Chart of account
+member_id	UUID FK NULL	Related member
+description	TEXT	Line description
+debit	NUMERIC(19,4)	Debit amount
+credit	NUMERIC(19,4)	Credit amount
+line_no	INTEGER	Line sequence

@@ -1,0 +1,7 @@
+Column name	Data type	Purpose
+id	UUID PK	Payment method ID
+society_id	UUID FK	Society
+name	VARCHAR(100)	Cash, bank, bKash, etc.
+code	VARCHAR(30)	Method code
+requires_reference	BOOLEAN	External reference requirement
+is_active	BOOLEAN	Active status

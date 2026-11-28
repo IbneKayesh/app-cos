@@ -1,0 +1,10 @@
+Column name	Data type	Purpose
+id	UUID PK	Penalty ID
+society_id	UUID FK	Society
+loan_account_id	UUID FK	Loan
+schedule_id	UUID FK NULL	Installment
+penalty_date	DATE	Penalty date
+penalty_type	VARCHAR(30)	Fixed, percentage
+penalty_amount	NUMERIC(19,4)	Amount
+reason	TEXT	Reason
+status	VARCHAR(30)	Pending, waived, paid

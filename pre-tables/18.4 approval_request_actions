@@ -1,0 +1,8 @@
+Column name	Data type	Purpose
+id	UUID PK	Action ID
+approval_request_id	UUID FK	Approval request
+step_number	INTEGER	Approval step
+user_id	UUID FK	Acting user
+decision	VARCHAR(30)	Approved, rejected, returned
+remarks	TEXT	Comments
+action_at	TIMESTAMPTZ	Action time

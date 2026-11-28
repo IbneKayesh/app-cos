@@ -1,0 +1,12 @@
+Column name	Data type	Purpose
+id	UUID PK	Nominee ID
+society_id	UUID FK	Society
+member_id	UUID FK	Member
+name_en	VARCHAR(200)	Nominee name
+name_bn	VARCHAR(200)	Bangla name
+relationship	VARCHAR(100)	Relationship
+nid_number	VARCHAR(50)	NID
+phone	VARCHAR(20)	Phone
+address	TEXT	Address
+percentage	NUMERIC(5,2)	Nominee allocation percentage
+document_path	TEXT	Nominee document

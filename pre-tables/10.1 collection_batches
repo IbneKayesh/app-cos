@@ -1,0 +1,14 @@
+Column name	Data type	Purpose
+id	UUID PK	Batch ID
+society_id	UUID FK	Society
+branch_id	UUID FK	Branch
+collector_id	UUID FK	Field collector
+batch_no	VARCHAR(50)	Collection batch number
+collection_date	DATE	Collection date
+total_transactions	INTEGER	Number of collections
+total_amount	NUMERIC(19,4)	Total collection
+handed_over_amount	NUMERIC(19,4)	Cash handed over
+difference_amount	NUMERIC(19,4)	Difference
+status	VARCHAR(30)	Open, submitted, verified, closed
+verified_by	UUID FK NULL	Verifier
+closed_at	TIMESTAMPTZ NULL	Closing time

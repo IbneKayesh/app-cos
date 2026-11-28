@@ -1,0 +1,8 @@
+Column name	Data type	Purpose
+id	UUID PK	Structure ID
+society_id	UUID FK	Society
+employee_id	UUID FK	Employee
+component_id	UUID FK	Salary component
+amount	NUMERIC(19,4)	Salary amount
+effective_from	DATE	Effective date
+effective_to	DATE NULL	End date

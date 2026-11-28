@@ -1,0 +1,10 @@
+Column name	Data type	Purpose
+id	UUID PK	Reserve fund ID
+society_id	UUID FK	Society
+fund_code	VARCHAR(30)	Fund code
+name_en	VARCHAR(150)	Fund name
+name_bn	VARCHAR(150)	Bangla fund name
+account_id	UUID FK	Linked ledger
+allocation_percentage	NUMERIC(5,2)	Allocation percentage
+is_mandatory	BOOLEAN	Mandatory reserve
+is_active	BOOLEAN	Active status

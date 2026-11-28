@@ -1,0 +1,9 @@
+Column name	Data type	Purpose
+id	UUID PK	Attendance ID
+society_id	UUID FK	Society
+branch_id	UUID FK	Branch
+employee_id	UUID FK	Employee
+attendance_date	DATE	Attendance date
+check_in	TIMESTAMPTZ NULL	Check-in
+check_out	TIMESTAMPTZ NULL	Check-out
+status	VARCHAR(30)	Present, absent, leave

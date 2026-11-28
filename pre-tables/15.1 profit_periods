@@ -1,0 +1,11 @@
+Column name	Data type	Purpose
+id	UUID PK	Profit period ID
+society_id	UUID FK	Society
+financial_year_id	UUID FK	Financial year
+start_date	DATE	Period start
+end_date	DATE	Period end
+total_income	NUMERIC(19,4)	Total income
+total_expenses	NUMERIC(19,4)	Total expenses
+net_surplus	NUMERIC(19,4)	Net surplus
+distributable_surplus	NUMERIC(19,4)	Approved distributable amount
+status	VARCHAR(30)	Draft, calculated, approved, distributed

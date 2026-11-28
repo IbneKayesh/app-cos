@@ -1,0 +1,7 @@
+Column name	Data type	Purpose
+id	UUID PK	Item ID
+salary_slip_id	UUID FK	Salary slip
+component_id	UUID FK	Component
+component_name	VARCHAR(150)	Component snapshot
+component_type	VARCHAR(20)	Earning/deduction
+amount	NUMERIC(19,4)	Amount

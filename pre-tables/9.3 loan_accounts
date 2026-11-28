@@ -1,0 +1,18 @@
+Column name	Data type	Purpose
+id	UUID PK	Loan ID
+society_id	UUID FK	Society
+branch_id	UUID FK	Branch
+member_account_id	UUID FK UNIQUE	Main member account
+loan_application_id	UUID FK	Original application
+loan_amount	NUMERIC(19,4)	Approved principal
+disbursed_amount	NUMERIC(19,4)	Actual disbursement
+interest_rate	NUMERIC(9,6)	Loan rate
+calculation_method	VARCHAR(50)	Flat, reducing balance
+installment_frequency	VARCHAR(30)	Daily, weekly, monthly
+installment_count	INTEGER	Total installments
+start_date	DATE	Loan start
+first_due_date	DATE	First installment
+maturity_date	DATE	Loan maturity
+outstanding_principal	NUMERIC(19,4)	Current principal balance
+outstanding_interest	NUMERIC(19,4)	Outstanding interest
+status	VARCHAR(30)	Active, overdue, closed, defaulted

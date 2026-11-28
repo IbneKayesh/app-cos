@@ -1,0 +1,12 @@
+Column name	Data type	Purpose
+id	UUID PK	Reschedule ID
+society_id	UUID FK	Society
+loan_account_id	UUID FK	Loan
+old_maturity_date	DATE	Previous maturity
+new_maturity_date	DATE	Revised maturity
+previous_installments	INTEGER	Previous count
+new_installments	INTEGER	Revised count
+outstanding_amount	NUMERIC(19,4)	Outstanding amount
+reason	TEXT	Rescheduling reason
+approved_by	UUID FK	Approver
+approved_at	TIMESTAMPTZ	Approval time

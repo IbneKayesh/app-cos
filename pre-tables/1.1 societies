@@ -1,0 +1,19 @@
+Column name	Data type	Purpose
+id	UUID PK	Unique society ID
+society_code	VARCHAR(30) UNIQUE	Society registration/system code
+name_en	VARCHAR(200)	Society name in English
+name_bn	VARCHAR(200)	Society name in Bangla
+registration_no	VARCHAR(100)	Government registration number
+registration_date	DATE	Registration date
+logo	TEXT	Society logo path
+email	VARCHAR(150)	Official email
+phone	VARCHAR(20)	Contact number
+address_en	TEXT	English address
+address_bn	TEXT	Bangla address
+country	VARCHAR(100)	Country
+currency_code	VARCHAR(3)	Default currency, BDT
+timezone	VARCHAR(50)	Default timezone, Asia/Dhaka
+financial_year_start	SMALLINT	Financial year starting month
+status	VARCHAR(30)	Active, suspended, closed
+created_at	TIMESTAMPTZ	Creation time
+updated_at	TIMESTAMPTZ	Last update

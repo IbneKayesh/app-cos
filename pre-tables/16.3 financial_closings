@@ -1,0 +1,13 @@
+Column name	Data type	Purpose
+id	UUID PK	Closing ID
+society_id	UUID FK	Society
+financial_year_id	UUID FK	Financial year
+closing_date	DATE	Closing date
+closing_journal_id	UUID FK NULL	Closing journal
+retained_earnings_account_id	UUID FK	Retained earnings ledger
+total_income	NUMERIC(19,4)	Total income
+total_expenses	NUMERIC(19,4)	Total expenses
+net_surplus	NUMERIC(19,4)	Net surplus
+closed_by	UUID FK	User
+closed_at	TIMESTAMPTZ	Closing time
+status	VARCHAR(30)	Pending, completed

@@ -1,0 +1,8 @@
+Column name	Data type	Purpose
+id	UUID PK	Cash account ID
+society_id	UUID FK	Society
+branch_id	UUID FK	Branch
+account_id	UUID FK	Linked ledger
+cash_name	VARCHAR(150)	Cash counter name
+cashier_id	UUID FK NULL	Assigned cashier
+is_active	BOOLEAN	Active status

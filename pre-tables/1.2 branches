@@ -1,0 +1,15 @@
+Column name	Data type	Purpose
+id	UUID PK	Branch ID
+society_id	UUID FK	Parent society
+branch_code	VARCHAR(30)	Unique branch code within society
+name_en	VARCHAR(200)	Branch name English
+name_bn	VARCHAR(200)	Branch name Bangla
+manager_id	UUID FK NULL	Branch manager staff ID
+phone	VARCHAR(20)	Branch phone
+email	VARCHAR(150)	Branch email
+address_en	TEXT	Branch address
+address_bn	TEXT	Bangla address
+opening_date	DATE	Branch opening date
+status	VARCHAR(30)	Active or inactive
+created_at	TIMESTAMPTZ	Creation time
+updated_at	TIMESTAMPTZ	Update time

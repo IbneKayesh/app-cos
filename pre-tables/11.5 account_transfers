@@ -1,0 +1,11 @@
+Column name	Data type	Purpose
+id	UUID PK	Transfer ID
+society_id	UUID FK	Society
+branch_id	UUID FK	Initiating branch
+from_account_id	UUID FK	Source account
+to_account_id	UUID FK	Destination account
+amount	NUMERIC(19,4)	Transfer amount
+transfer_date	DATE	Transfer date
+reference_no	VARCHAR(50)	Transfer reference
+transaction_id	UUID FK	Main transaction
+status	VARCHAR(30)	Pending, approved, posted

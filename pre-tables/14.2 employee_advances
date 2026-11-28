@@ -1,0 +1,11 @@
+Column name	Data type	Purpose
+id	UUID PK	Advance ID
+society_id	UUID FK	Society
+branch_id	UUID FK	Branch
+employee_id	UUID FK	Employee
+advance_date	DATE	Advance date
+amount	NUMERIC(19,4)	Advance amount
+recovered_amount	NUMERIC(19,4)	Recovered amount
+outstanding_amount	NUMERIC(19,4)	Remaining advance
+journal_entry_id	UUID FK NULL	Journal
+status	VARCHAR(30)	Pending, approved, recovered

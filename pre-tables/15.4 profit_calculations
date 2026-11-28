@@ -1,0 +1,12 @@
+Column name	Data type	Purpose
+id	UUID PK	Calculation ID
+society_id	UUID FK	Society
+profit_period_id	UUID FK	Period
+calculation_method	VARCHAR(50)	Share-based, savings-based, manual, formula
+total_eligible_members	INTEGER	Member count
+total_eligible_balance	NUMERIC(19,4)	Eligible balance
+total_calculated_profit	NUMERIC(19,4)	Calculated profit
+formula_config	JSONB	Calculation configuration
+calculated_by	UUID FK	User
+calculated_at	TIMESTAMPTZ	Calculation date
+status	VARCHAR(30)	Draft, approved

@@ -1,0 +1,9 @@
+Column name	Data type	Purpose
+id	UUID PK	Period ID
+society_id	UUID FK	Society
+branch_id	UUID FK NULL	Branch
+period_name	VARCHAR(100)	Salary month
+start_date	DATE	Period start
+end_date	DATE	Period end
+payment_date	DATE	Salary payment date
+status	VARCHAR(30)	Draft, approved, paid

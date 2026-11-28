@@ -1,0 +1,9 @@
+Column name	Data type	Purpose
+id	UUID PK	Email ID
+society_id	UUID FK	Society
+recipient	VARCHAR(200)	Email address
+subject	VARCHAR(255)	Subject
+message	TEXT	Email content
+status	VARCHAR(30)	Pending, sent, failed
+sent_at	TIMESTAMPTZ NULL	Sending time
+error_message	TEXT	Error details

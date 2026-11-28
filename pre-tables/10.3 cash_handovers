@@ -1,0 +1,13 @@
+Column name	Data type	Purpose
+id	UUID PK	Handover ID
+society_id	UUID FK	Society
+branch_id	UUID FK	Branch
+batch_id	UUID FK	Collection batch
+collector_id	UUID FK	Collector
+received_by	UUID FK	Cashier
+handover_date	TIMESTAMPTZ	Handover time
+expected_amount	NUMERIC(19,4)	Expected cash
+actual_amount	NUMERIC(19,4)	Actual cash
+difference_amount	NUMERIC(19,4)	Cash difference
+remarks	TEXT	Remarks
+status	VARCHAR(30)	Pending, verified

@@ -1,0 +1,10 @@
+Column name	Data type	Purpose
+id	UUID PK	Payment allocation ID
+society_id	UUID FK	Society
+schedule_id	UUID FK	Installment schedule
+transaction_id	UUID FK	Payment transaction
+amount	NUMERIC(19,4)	Allocated amount
+principal_amount	NUMERIC(19,4)	Principal allocation
+interest_amount	NUMERIC(19,4)	Interest allocation
+paid_date	DATE	Payment date
+created_at	TIMESTAMPTZ	Creation time

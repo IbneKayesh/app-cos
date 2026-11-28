@@ -1,0 +1,7 @@
+Column name	Data type	Purpose
+id	UUID PK	Assignment ID
+society_id	UUID FK	Society
+branch_id	UUID FK	Branch
+user_id	UUID FK	User
+is_primary	BOOLEAN	Primary branch
+assigned_at	TIMESTAMPTZ	Assignment date

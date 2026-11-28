@@ -1,0 +1,8 @@
+Column name	Data type	Purpose
+id	UUID PK	Reversal ID
+society_id	UUID FK	Society
+original_transaction_id	UUID FK	Original transaction
+reversal_transaction_id	UUID FK	Reversal transaction
+reason	TEXT	Reversal reason
+reversed_by	UUID FK	User
+reversed_at	TIMESTAMPTZ	Reversal time

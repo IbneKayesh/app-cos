@@ -1,0 +1,9 @@
+Column name	Data type	Purpose
+id	UUID PK	Product ID
+society_id	UUID FK	Society
+code	VARCHAR(30)	Product code
+name_en	VARCHAR(150)	Product name
+name_bn	VARCHAR(150)	Bangla name
+product_category	VARCHAR(30)	SAVINGS, DPS, FDR, LOAN
+description	TEXT	Product description
+is_active	BOOLEAN	Active status

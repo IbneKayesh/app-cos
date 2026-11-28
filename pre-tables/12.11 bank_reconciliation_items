@@ -1,0 +1,7 @@
+Column name	Data type	Purpose
+id	UUID PK	Item ID
+reconciliation_id	UUID FK	Reconciliation
+bank_transaction_id	UUID FK	Bank transaction
+statement_reference	VARCHAR(100)	Statement reference
+matched_amount	NUMERIC(19,4)	Matched amount
+status	VARCHAR(30)	Matched, unmatched
