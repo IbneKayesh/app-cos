@@ -1,0 +1,4 @@
+-- 00_extensions.sql
+-- PostgreSQL 13+ provides gen_random_uuid() natively, so no extension is needed.
+-- Only on PostgreSQL 12 or older (or a build without contrib) uncomment:
+-- CREATE EXTENSION IF NOT EXISTS pgcrypto;

@@ -1,0 +1,67 @@
+{
+  "BOMOUTPUT_SPROD": {
+    "type": "string",
+    "label": "Item Name",
+    "maxLength": 50,
+    "minLength": 0,
+    "placeholder": "Enter Item Name",
+    "required": true
+  },
+  "BOMOUTPUT_SMUNT": {
+    "type": "number",
+    "label": "Unit",
+    "maxLength": 1000,
+    "minLength": 1,
+    "placeholder": "Enter Unit",
+    "required": false
+  },
+  "BOMOUTPUT_NOTE": {
+    "type": "string",
+    "label": "Note",
+    "maxLength": 50,
+    "minLength": 0,
+    "placeholder": "Enter Note",
+    "required": true,
+    "default": "-"
+  },
+  "BOMOUTPUT_AVGRATE": {
+    "type": "decimal",
+    "label": "Rate",
+    "maxLength": 50000000000,
+    "minLength": 0,
+    "placeholder": "Enter Rate",
+    "required": true
+  },
+  "BOMOUTPUT_OUTQNTY": {
+    "type": "decimal",
+    "label": "Out Qty",
+    "maxLength": 50000000000,
+    "minLength": 1,
+    "placeholder": "Enter Out Qty",
+    "required": false
+  },
+  "BOMOUTPUT_TYPE": {
+    "type": "string",
+    "label": "Output Type",
+    "maxLength": 20,
+    "minLength": 1,
+    "placeholder": "Enter Output Type",
+    "required": true
+  },
+  "BOMOUTPUT_STEP": {
+    "type": "string",
+    "label": "Step",
+    "maxLength": 50,
+    "minLength": 0,
+    "placeholder": "Enter Step",
+    "required": false
+  },
+  "BOMOUTPUT_RATIO": {
+    "type": "decimal",
+    "label": "Ratio",
+    "maxLength": 100,
+    "minLength": 0,
+    "placeholder": "Enter Ratio",
+    "required": false
+  }
+}

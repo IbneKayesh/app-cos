@@ -49,3 +49,16 @@ notes:
 7. PostgreSQL [Database] > Node JS [Express API] > React [useHook.js > UserPage.jsx]
 8. Generate tables in folder app-cos/db-tables, will table creates in seperate files and later by manually
 9. Express API name "app-cos-back" react JS name "app-cos-front"
+10. Generate features lists from all the files in pre-tables/*.*
+11. Generate todo.md with sub todos and ensure all the features are implemented
+
+
+Implementation notes for PostgreSQL:
+
+Use composite foreign keys such as (society_id, branch_id) where necessary to prevent cross-society and cross-branch data inconsistencies.
+Use NUMERIC rather than floating-point values for all financial calculations.
+Use PostgreSQL transactions for account updates, payment posting, and journal generation.
+Use row-level security (RLS) as an additional tenant-isolation layer.
+Use immutable posted journal entries and reversal transactions.
+Store uploaded documents in private object storage, not directly in database columns.
+Use database views for member balances, loan outstanding, branch summaries, and financial reports; do not treat cached balances as the authoritative ledgers

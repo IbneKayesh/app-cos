@@ -1,0 +1,60 @@
+{
+  "OVERHEAD_MANOVHD": {
+    "type": "string",
+    "label": "Overhead Name",
+    "maxLength": 50,
+    "minLength": 0,
+    "placeholder": "Enter Overhead Name",
+    "required": true
+  },
+  "OVERHEAD_NARRA": {
+    "type": "string",
+    "label": "Note",
+    "maxLength": 50,
+    "minLength": 0,
+    "placeholder": "Enter Note",
+    "required": true,
+    "default": "-"
+  },
+  "OVERHEAD_HOUR": {
+    "type": "decimal",
+    "label": "Consumption Qty",
+    "maxLength": 50000000000,
+    "minLength": 1,
+    "placeholder": "Enter Consumption Qty",
+    "required": false
+  },
+  "OVERHEAD_ITMUNIT": {
+    "type": "number",
+    "label": "Unit",
+    "maxLength": 1000,
+    "minLength": 1,
+    "placeholder": "Enter Unit",
+    "required": true,
+    "default": 30
+  },
+  "OVERHEAD_RATE": {
+    "type": "decimal",
+    "label": "Rate",
+    "maxLength": 50000000000,
+    "minLength": 1,
+    "placeholder": "Enter Rate",
+    "required": true
+  },
+  "OVERHEAD_STEP": {
+    "type": "string",
+    "label": "Step",
+    "maxLength": 50,
+    "minLength": 0,
+    "placeholder": "Enter Step",
+    "required": false
+  },
+  "OVERHEAD_RATIO": {
+    "type": "decimal",
+    "label": "Ratio",
+    "maxLength": 100,
+    "minLength": 0,
+    "placeholder": "Enter Ratio",
+    "required": false
+  }
+}
