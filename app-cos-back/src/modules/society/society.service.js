@@ -63,11 +63,11 @@ async function listBranches(societyId) {
 
 async function createBranch(client, ctx, input) {
   const { rows } = await client.query(
-    `INSERT INTO branches (society_id, branch_code, name_en, name_bn, phone, email, address_en, address_bn,
+    `INSERT INTO branches (society_id, branch_code, name_en, name_bn, manager_id, phone, email, address_en, address_bn,
        opening_date, status)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING *`,
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING *`,
     [
-      ctx.societyId, input.branchCode, input.nameEn, input.nameBn || input.nameEn,
+      ctx.societyId, input.branchCode, input.nameEn, input.nameBn || input.nameEn, input.managerId || null,
       input.phone || '', input.email || '', input.addressEn || '', input.addressBn || '',
       input.openingDate || new Date().toISOString().slice(0, 10), input.status || 'active',
     ]
@@ -97,12 +97,13 @@ async function updateBranch(client, ctx, branchId, input) {
   if (!existing) throw notFound('Branch not found');
 
   const { rows } = await client.query(
-    `UPDATE branches SET name_en=$3, name_bn=$4, phone=$5, email=$6, address_en=$7, address_bn=$8,
-        status=$9, updated_at=now()
+    `UPDATE branches SET name_en=$3, name_bn=$4, manager_id=$5, phone=$6, email=$7, address_en=$8, address_bn=$9,
+        status=$10, updated_at=now()
       WHERE id=$1 AND society_id=$2 RETURNING *`,
     [
       branchId, ctx.societyId,
       input.nameEn ?? existing.name_en, input.nameBn ?? existing.name_bn,
+      input.managerId !== undefined ? input.managerId : existing.manager_id,
       input.phone ?? existing.phone, input.email ?? existing.email,
       input.addressEn ?? existing.address_en, input.addressBn ?? existing.address_bn,
       input.status ?? existing.status,

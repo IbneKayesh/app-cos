@@ -295,32 +295,34 @@ router.post(
 
       const totalNet = emps.reduce((s, e) => s + Number(e.basic_salary), 0);
       const { rows: periods } = await client.query(
-        `INSERT INTO salary_periods (society_id, period_name, start_date, end_date, total_employees,
-           total_gross, total_deductions, total_net, status)
-         VALUES ($1,$2,$3,$4,$5,$6,0,$6,'paid') RETURNING *`,
-        [req.ctx.societyId, body.periodName, body.startDate, body.endDate, emps.length, totalNet]
+        `INSERT INTO salary_periods (society_id, branch_id, period_name, start_date, end_date,
+           payment_date, status)
+         VALUES ($1,$2,$3,$4,$5,CURRENT_DATE,'paid') RETURNING *`,
+        [req.ctx.societyId, req.ctx.branchId, body.periodName, body.startDate, body.endDate]
       );
       const period = periods[0];
 
+      const slipIds = [];
       for (const emp of emps) {
-        await client.query(
+        const { rows: slips } = await client.query(
           `INSERT INTO salary_slips (society_id, branch_id, salary_period_id, employee_id,
-             gross_salary, total_deductions, net_salary, status)
-           VALUES ($1,$2,$3,$4,$5,0,$5,'paid')`,
+             basic_salary, total_earnings, total_deductions, net_salary, payment_status, paid_at)
+           VALUES ($1,$2,$3,$4,$5,$5,0,$5,'paid',now()) RETURNING id`,
           [req.ctx.societyId, emp.branch_id, period.id, emp.id, emp.basic_salary]
         );
+        slipIds.push(slips[0].id);
       }
 
       if (totalNet > 0) {
         const salExpense = await ledgerId(client, req.ctx.societyId, '5100');
         const cash = await ledgerId(client, req.ctx.societyId, '1100');
-        await postJournal(client, {
+        const journal = await postJournal(client, {
           societyId: req.ctx.societyId,
           branchId: req.ctx.branchId,
           userId: req.ctx.userId,
           journalType: 'payment',
-          referenceType: 'salary_period',
-          referenceId: period.id,
+          sourceType: 'salary_period',
+          sourceId: period.id,
           narration: `Payroll ${body.periodName} (${emps.length} staff)`,
           lines: [
             { accountId: salExpense, debit: totalNet, credit: 0, description: 'Salaries & allowances' },
@@ -328,6 +330,11 @@ router.post(
           ],
           ip: req.ip,
         });
+
+        await client.query(
+          'UPDATE salary_slips SET journal_entry_id = $1 WHERE salary_period_id = $2',
+          [journal.id, period.id]
+        );
       }
 
       return period;

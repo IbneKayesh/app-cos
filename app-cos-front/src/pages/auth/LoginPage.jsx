@@ -6,22 +6,17 @@ import InputText from "@/components/InputText";
 import AppNoticeHost from "@/components/AppNoticeHost";
 import useLogin from "@/hooks/auth/useLogin";
 import { useApp } from "@/context/AppContext";
-import { useUI } from "@/context/AppUIContext";
-import { isPrivateMode } from "@/lib/privateMode";
 import { userInitials } from "@/lib/avatar";
 
 /**
- * LoginPage — split panel. The left panel carries the banner artwork and the
- * MRP wordmark, the right panel centres the logo and credential form.
+ * LoginPage — COS sign-in against the Express API.
  *
- * When a user was remembered on this device, their avatar is shown instead of
- * the username field (password only), with a link to sign in as someone else.
- * Example pages stay reachable without signing in, so this is additive.
+ * The remembered email is kept on this device; the access/refresh tokens are
+ * stored by `useLogin` through the shared storage helper.
  */
 const LoginPage = () => {
   const navigate = useNavigate();
   const { user, sessionExpired } = useApp();
-  const { confirmBox } = useUI();
   const {
     formData,
     errors,
@@ -35,71 +30,33 @@ const LoginPage = () => {
     handleLogin,
   } = useLogin(() => navigate("/", { replace: true }));
 
-  /*
-   * Already signed in → skip the form.
-   *
-   * Important: do NOT redirect while a sign-in is in flight. `setSession` sets
-   * the user mid-login, and redirecting right then mounts the shell before the
-   * Menus API has finished writing the menu tree — the sidebar would come up
-   * empty until a refresh. We wait for `handleLogin` to load the menus and call
-   * its own navigate (the `submitting` guard keeps the shell from mounting
-   * early).
-   */
   useEffect(() => {
     if (user && !submitting) navigate("/", { replace: true });
   }, [navigate, submitting, user]);
 
-  /**
-   * Normal (non-private) windows get a warning before entering the app; private
-   * sessions proceed straight away. Resolves `true` when it's safe to continue.
-   */
-  const confirmNormalWindow = async (action = "continue") => {
-    if (await isPrivateMode()) return true;
-
-    return confirmBox({
-      title: "You are not in private mode",
-      message: `Some features will not show in a normal window. Are you sure you want to ${action}?`,
-      confirmText: action === "sign in" ? "Sign in" : "Continue",
-      cancelText: "Cancel",
-      variant: "warning",
-    });
-  };
-
-  const handleSubmit = async (event) => {
-    event.preventDefault();
-    if (submitting) return;
-    if (!(await confirmNormalWindow("sign in"))) return;
-    handleLogin();
-  };
-
-  /** Guest entry gets the same private-mode guard as signing in. */
-  const handleGuestContinue = async () => {
-    if (!(await confirmNormalWindow("continue"))) return;
-    navigate("/", { replace: true });
-  };
-
   return (
     <div className="login-page login-page-split">
-      {/* Full-width app-wide notice bar (offline, unsaved, browser hints). */}
       <AppNoticeHost />
 
       <div className="login-left">
-        <div className="login-left-title">MRP</div>
-        <div className="login-left-sub">Material Requirements Planning</div>
-        <div className="login-left-sub">Plan, purchase, produce and deliver from one workspace</div>
+        <div className="login-left-title">COS</div>
+        <div className="login-left-sub">Cooperative Management System</div>
+        <div className="login-left-sub">
+          Members, savings, loans, collections and accounting in one workspace
+        </div>
       </div>
 
       <div className="login-right">
         <div className="login-card login-card-form">
           <div className="login-right-logo">
             <img
-              src={`${import.meta.env.BASE_URL}logo-with-slogan.png`}
-              alt="MRP"
-              width={220}
-              height={128}
+              src={`${import.meta.env.BASE_URL}favicon.png`}
+              alt="COS"
+              width={64}
+              height={64}
             />
           </div>
-          <p className="login-subtitle">Use your account to continue.</p>
+          <p className="login-subtitle">Sign in with your society account.</p>
 
           {sessionExpired && (
             <div className="login-alert" role="alert">
@@ -112,8 +69,7 @@ const LoginPage = () => {
             </div>
           )}
 
-          {/* Submitting the form (Enter in either field) runs the sign-in action. */}
-          <form className="login-form" noValidate onSubmit={handleSubmit}>
+          <form className="login-form" noValidate onSubmit={handleLogin}>
             {remembered ? (
               <div className="login-remembered">
                 <span className="login-remembered-avatar" aria-hidden="true">
@@ -145,15 +101,13 @@ const LoginPage = () => {
               <InputText
                 id="login-username"
                 name="username"
-                label="User Id"
+                label="Email"
                 required
                 autoComplete="username"
                 value={formData.username}
                 error={errors.username}
                 clearable
-                onChange={(value) =>
-                  handleChange("username", value)
-                }
+                onChange={(value) => handleChange("username", value)}
               />
             )}
 
@@ -170,7 +124,7 @@ const LoginPage = () => {
             />
             {!remembered && (
               <Checkbox
-                label="Remember my username"
+                label="Remember my email"
                 checked={remember}
                 onChange={(checked) => setRemember(checked)}
               />
@@ -181,15 +135,6 @@ const LoginPage = () => {
               variant="primary"
               fullWidth
               loading={submitting}
-            />
-
-            <Button
-              type="button"
-              label="Continue without signing in"
-              variant="neutral"
-              text
-              fullWidth
-              onClick={handleGuestContinue}
             />
           </form>
         </div>

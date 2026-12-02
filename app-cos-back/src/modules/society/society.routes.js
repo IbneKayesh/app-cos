@@ -60,6 +60,7 @@ const branchSchema = z.object({
   branchCode: z.string().trim().min(2).max(30),
   nameEn: z.string().trim().min(2).max(200),
   nameBn: z.string().trim().max(200).optional(),
+  managerId: z.string().uuid().nullable().optional(),
   phone: z.string().trim().max(20).optional(),
   email: z.string().email().optional().or(z.literal('')),
   addressEn: z.string().max(1000).optional(),

@@ -12,6 +12,15 @@ const router = express.Router();
 router.use(authenticate);
 
 router.get(
+  '/',
+  requirePermission('savings:view', 'collections:view', 'accounts:view'),
+  asyncHandler(async (req, res) => {
+    const rows = await receiptService.list({ societyId: req.ctx.societyId });
+    ok(res, rows, { count: rows.length });
+  })
+);
+
+router.get(
   '/:id',
   requirePermission('savings:view', 'collections:view', 'accounts:view'),
   asyncHandler(async (req, res) => {

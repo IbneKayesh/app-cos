@@ -1,26 +1,29 @@
 /**
- * API client — single place for base URL, auth headers and response shaping.
+ * COS API client.
  *
- * Ported 1:1 from `api_old.js` (kept in the repo as a reference). Two methods
- * only, both POST:
- *   apiLogin(options)              -> sign in + persist the session
- *   apiRequest(endpoint, options)  -> every other call, binds the two
- *                                     session fields (USER_ID / MASTER_ID)
- *                                     taken from the stored user
- *                                     (a.USERS_ID, b.USERS_MASTR)
+ * The Express API returns `{ data, error, meta }` and authenticates with a
+ * bearer access token plus a rotating refresh token. Every request goes through
+ * here so pages never touch fetch or localStorage directly.
  *
- * Every call resolves (never throws) to a consistent envelope:
- *   { SUCCESS, ROWS, MESSAGE, DynamicData }
- * so callers can branch on SUCCESS without try/catch noise.
+ * Base URL: `VITE_API_URL` when set (see .env), otherwise the local API.
  */
-import { getStorageData, setStorageData } from "./storage";
+import { clearStorageData, getStorageData, setStorageData } from "./storage";
 
 export const SESSION_EXPIRED_EVENT = "app:session-expired";
 
-// Local API used for development.
-const BASE_URL = "https://localhost:7209/api/";
-// Live API used for production.
-const BASE_URL_live = "https://www.example.live/api/";
+const API_BASE = (
+  import.meta.env.VITE_API_URL || "http://localhost:3001/api/v1"
+).replace(/\/+$/, "");
+
+export class ApiError extends Error {
+  constructor(message, { code = "REQUEST_FAILED", status = 0, details = null } = {}) {
+    super(message);
+    this.name = "ApiError";
+    this.code = code;
+    this.status = status;
+    this.details = details;
+  }
+}
 
 const notifySessionExpired = (message) => {
   if (typeof window === "undefined") return;
@@ -31,122 +34,139 @@ const notifySessionExpired = (message) => {
   );
 };
 
-const apiUrl = (endpoint) => `${BASE_URL}${String(endpoint || "").replace(/^\//, "")}`;
-
-/** Bare envelope used by every early return. */
-const fail = (message, { rows = 0, dynamicData = [] } = {}) => ({
-  SUCCESS: false,
-  ROWS: rows,
-  MESSAGE: message,
-  DynamicData: dynamicData,
-});
-
-/**
- * Accepts either `{ body }` (api_old shape) or a bare credentials object, so
- * both `apiLogin({ body })` and `apiLogin({ email, password })` work.
- */
-const readBody = (options) => {
-  if (!options) return {};
-  if (options.body && typeof options.body === "object") return options.body;
-  return options;
+const urlFor = (endpoint) => {
+  const path = String(endpoint || "").replace(/^\/+/, "");
+  return `${API_BASE}/${path}`;
 };
 
-/** Login — mirrors `api_old.js` and stores the session on success. */
-const apiLogin = async (options) => {
-  const endpoint = "v1/auth/Staff/Login";
-  const url = apiUrl(endpoint);
-  const incomingBody = readBody(options);
-
-  const config = {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(incomingBody),
-  };
-
-  try {
-    const response = await fetch(url, config);
-
-    let data = null;
-    try {
-      data = await response.json();
-    } catch {
-      data = null;
-    }
-
-    if (!response.ok) {
-      if (response.status === 401) {
-        notifySessionExpired(data?.MESSAGE || "Your login session has expired.");
-      }
-      return fail(
-        data?.MESSAGE || `Request failed with status ${response.status}`,
-        { dynamicData: data || null },
-      );
-    }
-
-    if (data?.SUCCESS && data.ROWS > 0) {
-      // Persist the whole login payload through the storage helper.
-      setStorageData({ users: data.DynamicData?.[0] ?? null });
-      setStorageData({ bsins: data.bsins ?? "cg-it-bsins-id" });
-      setStorageData({ menus: data.menus ?? [] });
-      setStorageData({ token: data.token ?? data.DynamicData?.[0]?.token ?? "cg-it-jwt-token" });
-    }
-
-    return data;
-  } catch (error) {
-    return fail(error?.message || "Network error", { dynamicData: null });
-  }
-};
+let refreshInFlight = null;
 
 /**
- * General request — POST only. Always binds the two session fields
- * USER_ID (a.USERS_ID) and MASTER_ID (a.USERS_MASTR) from storage.
+ * Trades the stored refresh token for a new access token. Resolves true when
+ * the session is usable again; false when the refresh token is missing or dead.
  */
-const apiRequest = async (endpoint, options = {}) => {
-  const url = apiUrl(endpoint);
+export const refreshSession = async () => {
+  if (refreshInFlight) return refreshInFlight;
 
   const stored = getStorageData();
-  const storedUser = stored?.users;
+  if (!stored.refresh_token) return false;
 
-  if (!storedUser) {
-    notifySessionExpired("Your session has ended. Please sign in again.");
-    return fail("Unauthorized access, login again to start session");
-  }
+  refreshInFlight = (async () => {
+    try {
+      const response = await fetch(urlFor("auth/refresh"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ refreshToken: stored.refresh_token }),
+      });
+      if (!response.ok) return false;
 
-  const incomingBody = { ...readBody(options) };
-  // Always bind the two session fields.
-  incomingBody.MASTER_ID = storedUser.USERS_MASTR;
-  incomingBody.USER_ID = storedUser.USERS_ID;
+      const payload = await response.json().catch(() => null);
+      const data = payload?.data;
+      if (!data?.accessToken || !data?.refreshToken) return false;
 
-  const config = {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${stored?.token || storedUser.token || ""}`,
-    },
-    body: JSON.stringify(incomingBody),
-  };
-
-  try {
-    const response = await fetch(url, config);
-    const text = await response.text();
-    const data = text ? JSON.parse(text) : {};
-
-    if (!response.ok) {
-      if (response.status === 401) {
-        notifySessionExpired(data?.MESSAGE || "Your login session has expired.");
-        return fail("Unauthorized access, login again to start session");
-      }
-      if (response.status === 502) {
-        return fail("Unable to connect. Please check your internet and try again.");
-      }
-      return fail(data?.error || `HTTP error! status: ${response.status}`);
+      setStorageData({ token: data.accessToken, refresh_token: data.refreshToken });
+      return true;
+    } catch {
+      return false;
     }
+  })().finally(() => {
+    refreshInFlight = null;
+  });
 
-    return data;
-  } catch (error) {
-    console.error(`API request failed: ${endpoint}`, error);
-    return fail(error?.message || "Network error");
-  }
+  return refreshInFlight;
 };
 
-export { apiLogin, apiRequest };
+async function parseBody(response) {
+  const text = await response.text();
+  if (!text) return null;
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Core request. Returns the full envelope `{ data, error, meta }`, attaches the
+ * bearer token, and retries once after a successful token refresh.
+ */
+export async function apiRequest(endpoint, options = {}) {
+  const {
+    method = "GET",
+    body = undefined,
+    auth = true,
+    retry = true,
+    headers: extraHeaders = {},
+  } = options;
+
+  const stored = getStorageData();
+  const headers = { Accept: "application/json", ...extraHeaders };
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  if (auth && stored.token) headers.Authorization = `Bearer ${stored.token}`;
+
+  let response;
+  try {
+    response = await fetch(urlFor(endpoint), {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch (error) {
+    throw new ApiError(error?.message || "Network error", { code: "NETWORK_ERROR" });
+  }
+
+  if (response.status === 401 && auth && retry) {
+    const refreshed = await refreshSession();
+    if (refreshed) {
+      return apiRequest(endpoint, { ...options, retry: false });
+    }
+    clearStorageData();
+    notifySessionExpired();
+  }
+
+  const payload = await parseBody(response);
+
+  if (!response.ok) {
+    const error = payload?.error || {};
+    throw new ApiError(error.message || `Request failed (${response.status})`, {
+      code: error.code || "REQUEST_FAILED",
+      status: response.status,
+      details: error.details || null,
+    });
+  }
+
+  return payload ?? { data: null, error: null, meta: null };
+}
+
+/** Convenience wrappers that return just the `data` payload. */
+export const apiGet = async (endpoint, options) =>
+  (await apiRequest(endpoint, { ...options, method: "GET" }))?.data;
+
+export const apiPost = async (endpoint, body, options) =>
+  (await apiRequest(endpoint, { ...options, method: "POST", body }))?.data;
+
+export const apiPut = async (endpoint, body, options) =>
+  (await apiRequest(endpoint, { ...options, method: "PUT", body }))?.data;
+
+export const apiPatch = async (endpoint, body, options) =>
+  (await apiRequest(endpoint, { ...options, method: "PATCH", body }))?.data;
+
+/** Sign in. The caller stores the returned tokens with the session. */
+export const apiLogin = async ({ email, password, societyId }) =>
+  (
+    await apiRequest("auth/login", {
+      method: "POST",
+      auth: false,
+      retry: false,
+      body: { email, password, ...(societyId ? { societyId } : {}) },
+    })
+  )?.data;
+
+/** Revoke the refresh token server-side (best effort). */
+export const apiLogout = async (refreshToken) =>
+  apiRequest("auth/logout", {
+    method: "POST",
+    body: { refreshToken },
+  });
+
+export { API_BASE };

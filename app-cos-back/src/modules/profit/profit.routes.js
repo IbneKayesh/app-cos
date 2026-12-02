@@ -48,8 +48,8 @@ router.post(
 
     const { rows: summary } = await db.query(
       `SELECT
-         COALESCE(SUM(CASE WHEN c.account_type = 'INCOME' THEN l.credit_amount - l.debit_amount ELSE 0 END), 0) AS total_income,
-         COALESCE(SUM(CASE WHEN c.account_type = 'EXPENSE' THEN l.debit_amount - l.credit_amount ELSE 0 END), 0) AS total_expenses
+         COALESCE(SUM(CASE WHEN c.account_type = 'INCOME' THEN l.credit - l.debit ELSE 0 END), 0) AS total_income,
+         COALESCE(SUM(CASE WHEN c.account_type = 'EXPENSE' THEN l.debit - l.credit ELSE 0 END), 0) AS total_expenses
          FROM journal_lines l
          JOIN journal_entries j ON j.id = l.journal_entry_id
          JOIN chart_of_accounts c ON c.id = l.account_id
@@ -67,6 +67,45 @@ router.post(
          total_income, total_expenses, net_surplus, distributable_surplus, status)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'calculated') RETURNING *`,
       [req.ctx.societyId, body.financialYearId, body.startDate, body.endDate, income, expenses, surplus, Math.max(0, surplus)]
+    );
+    created(res, rows[0]);
+  })
+);
+
+router.post(
+  '/reserves',
+  requirePermission('profit:create'),
+  asyncHandler(async (req, res) => {
+    const body = z
+      .object({
+        fundCode: z.string().trim().min(2).max(30),
+        nameEn: z.string().trim().min(2).max(150),
+        nameBn: z.string().trim().max(150).optional(),
+        accountId: z.string().uuid(),
+        allocationPercentage: z.coerce.number().min(0).max(100),
+        isMandatory: z.boolean().optional(),
+      })
+      .parse(req.body);
+
+    const { rows: accounts } = await db.query(
+      'SELECT id FROM chart_of_accounts WHERE id = $1 AND society_id = $2 AND is_group = false',
+      [body.accountId, req.ctx.societyId]
+    );
+    if (!accounts.length) throw notFound('Reserve ledger account not found');
+
+    const { rows } = await db.query(
+      `INSERT INTO reserve_funds (society_id, fund_code, name_en, name_bn, account_id,
+         allocation_percentage, is_mandatory, is_active)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,true) RETURNING *`,
+      [
+        req.ctx.societyId,
+        body.fundCode,
+        body.nameEn,
+        body.nameBn || body.nameEn,
+        body.accountId,
+        body.allocationPercentage,
+        Boolean(body.isMandatory),
+      ]
     );
     created(res, rows[0]);
   })
@@ -141,9 +180,10 @@ router.post(
           const shareProfit = Number(((distributable * Number(m.share_count)) / totalShares).toFixed(4));
           await client.query(
             `INSERT INTO profit_allocations (society_id, profit_calculation_id, member_id,
-               eligible_balance, profit_rate, calculated_profit, adjusted_profit, final_profit, status)
-             VALUES ($1,$2,$3,$4,$5,$6,$6,$6,'pending')`,
-            [req.ctx.societyId, calculation.id, m.id, m.share_count, distributable / totalShares, shareProfit]
+               eligible_share, eligible_savings, allocation_percentage, allocated_amount, approved_amount, payment_status)
+             VALUES ($1,$2,$3,$4,0,$5,$6,0,'pending')`,
+            [req.ctx.societyId, calculation.id, m.id, m.share_count,
+              Number(((Number(m.share_count) / totalShares) * 100).toFixed(6)), shareProfit]
           );
         }
       }

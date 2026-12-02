@@ -4,7 +4,7 @@ import { buildVersion } from "./build/version.js";
 
 // https://vite.dev/config/
 export default defineConfig({
-  base: "/mrp/",
+  base: "/cos/",
   plugins: [react(), ...buildVersion()],
   resolve: {
     alias: {

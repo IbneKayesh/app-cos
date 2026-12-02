@@ -7,6 +7,7 @@ const approvalRoutes = require('../modules/approvals/approval.routes');
 const auditRoutes = require('../modules/audit/audit.routes');
 const memberRoutes = require('../modules/members/member.routes');
 const accountRoutes = require('../modules/accounts/account.routes');
+const transactionRoutes = require('../modules/transactions/transaction.routes');
 const productRoutes = require('../modules/products/product.routes');
 const societyRoutes = require('../modules/society/society.routes');
 const receiptRoutes = require('../modules/receipts/receipt.routes');
@@ -20,6 +21,9 @@ const payrollRoutes = require('../modules/payroll/payroll.routes');
 const profitRoutes = require('../modules/profit/profit.routes');
 const reportRoutes = require('../modules/reports/report.routes');
 const documentRoutes = require('../modules/documents/document.routes');
+const incomeRoutes = require('../modules/income/income.routes');
+const notificationRoutes = require('../modules/notifications/notification.routes');
+const numberingRoutes = require('../modules/numbering/numbering.routes');
 
 const router = express.Router();
 
@@ -29,6 +33,7 @@ router.use('/approvals', approvalRoutes);
 router.use('/audit-logs', auditRoutes);
 router.use('/members', memberRoutes);
 router.use('/accounts', accountRoutes);
+router.use('/transactions', transactionRoutes);
 router.use('/products', productRoutes);
 router.use('/society', societyRoutes);
 router.use('/receipts', receiptRoutes);
@@ -42,5 +47,8 @@ router.use('/payroll', payrollRoutes);
 router.use('/profit', profitRoutes);
 router.use('/reports', reportRoutes);
 router.use('/documents', documentRoutes);
+router.use('/income', incomeRoutes);
+router.use('/notifications', notificationRoutes);
+router.use('/numbering', numberingRoutes);
 
 module.exports = router;

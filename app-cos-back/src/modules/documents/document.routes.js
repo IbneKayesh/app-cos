@@ -11,6 +11,26 @@ const { authenticate } = require('../../middleware/auth');
 const router = express.Router();
 router.use(authenticate);
 
+router.post(
+  '/categories',
+  requirePermission('members:create'),
+  asyncHandler(async (req, res) => {
+    const body = z
+      .object({
+        nameEn: z.string().trim().min(2).max(150),
+        nameBn: z.string().trim().max(150).optional(),
+        description: z.string().trim().max(500).optional(),
+      })
+      .parse(req.body);
+    const { rows } = await db.query(
+      `INSERT INTO document_categories (society_id, name_en, name_bn, description, is_active)
+       VALUES ($1,$2,$3,$4,true) RETURNING *`,
+      [req.ctx.societyId, body.nameEn, body.nameBn || body.nameEn, body.description || '']
+    );
+    created(res, rows[0]);
+  })
+);
+
 router.get(
   '/categories',
   requirePermission('members:view'),

@@ -6,8 +6,14 @@ import {
   useMemo,
   useState,
 } from "react";
-import { SESSION_EXPIRED_EVENT } from "@/utils/api";
-import { clearLoggedUser, getLoggedUser, getLoginAt, setLoggedUser } from "@/utils/storage";
+import { apiLogout, SESSION_EXPIRED_EVENT } from "@/utils/api";
+import {
+  clearLoggedUser,
+  getLoggedUser,
+  getLoginAt,
+  getStorageData,
+  setLoggedUser,
+} from "@/utils/storage";
 
 const AppContext = createContext(null);
 
@@ -122,6 +128,9 @@ export const AppProvider = ({ children, initialUser = undefined }) => {
   }, []);
 
   const logout = useCallback(() => {
+    // Revoke the refresh token server-side, but never block the local sign-out.
+    const refreshToken = getStorageData()?.refresh_token;
+    if (refreshToken) apiLogout(refreshToken).catch(() => {});
     clearSession();
     setSessionExpired(false);
   }, [clearSession]);
@@ -157,8 +166,7 @@ export const AppProvider = ({ children, initialUser = undefined }) => {
 
   const hasRole = useCallback((role) => (role ? roles.includes(role) : true), [roles]);
 
-  const displayName =
-    user?.MASTR_UNAME || user?.USERS_UNAME || user?.USERS_MASTR || user?.USERS_ID || "Guest";
+  const displayName = user?.name || user?.email || "Guest";
 
   const value = useMemo(
     () => ({

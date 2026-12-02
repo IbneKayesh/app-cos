@@ -49,6 +49,9 @@ async function postJournal(client, {
     throw unprocessable('A journal entry needs at least two lines');
   }
 
+  journalDate = journalDate || new Date().toISOString().slice(0, 10);
+  sourceType = sourceType || 'manual';
+
   const prepared = lines.map((line, index) => ({
     accountId: line.accountId,
     memberId: line.memberId || null,

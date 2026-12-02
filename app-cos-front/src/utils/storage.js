@@ -17,6 +17,7 @@ const defaultData = {
   users: null,
   bsins: null,
   token: null,
+  refresh_token: null,
   login_at: null, // ISO stamp written by setLoggedUser ("Login Time" on the home page)
   menus: [],
   menus_loading: false, // true while the Menus API call is in flight

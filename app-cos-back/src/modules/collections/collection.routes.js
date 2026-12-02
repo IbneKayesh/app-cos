@@ -20,6 +20,49 @@ router.get(
   })
 );
 
+router.post(
+  '/payment-methods',
+  requirePermission('collections:create'),
+  asyncHandler(async (req, res) => {
+    const body = z
+      .object({
+        name: z.string().trim().min(2).max(100),
+        code: z.string().trim().min(2).max(30),
+        requiresReference: z.boolean().optional(),
+        isActive: z.boolean().optional(),
+      })
+      .parse(req.body);
+    created(res, await collectionService.createPaymentMethod(req.ctx.societyId, body));
+  })
+);
+
+router.patch(
+  '/payment-methods/:id',
+  requirePermission('collections:create'),
+  asyncHandler(async (req, res) => {
+    const body = z
+      .object({
+        name: z.string().trim().min(2).max(100).optional(),
+        requiresReference: z.boolean().optional(),
+        isActive: z.boolean().optional(),
+      })
+      .parse(req.body);
+    ok(
+      res,
+      await collectionService.updatePaymentMethod(req.ctx.societyId, req.params.id, body)
+    );
+  })
+);
+
+router.get(
+  '/daily-summary',
+  requirePermission('collections:view'),
+  asyncHandler(async (req, res) => {
+    const rows = await collectionService.listDailySummary(req.ctx.societyId);
+    ok(res, rows, { count: rows.length });
+  })
+);
+
 router.get(
   '/batches',
   requirePermission('collections:view'),

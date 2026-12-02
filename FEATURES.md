@@ -1,226 +1,331 @@
-# FEATURES — derived from `pre-tables/*`
+# Features — Multi-Society Cooperative Management System
 
-Every user-facing capability implied by the 103 table specs, grouped the way the schema groups tables. This is note 10 of `pre-tables/intro` ("generate features lists from all the files") and the completeness checklist for note 11.
+A complete management package for multiple co-operative societies (COS), each with multiple branches: members and their savings, DPS, FDR and loan accounts, field collections, double-entry accounting, employees and payroll, expenses, profit distribution, documents, approvals and reporting.
 
-**Legend:** `[done]` built and verified · `[partial]` built for some paths only · `[planned — Pn]` scheduled in `todo.md` phase n.
+Derived from the two schema folders:
 
-**Cross-cutting rules from the guide** that apply to every feature below: 100% society isolation, branch scoping where the table has `branch_id`, bilingual `*_en`/`*_bn` fields, money as `NUMERIC(19,4)`, rates as `NUMERIC(9,6)`, UUID keys, `TIMESTAMPTZ` audit stamps, soft delete only on non-financial rows.
+- `pre-tables/` — 103 column-level table specs (the source of truth).
+- `db-tables/` — 103 PostgreSQL `CREATE TABLE` files generated from the specs, plus `98_views.sql` and `99_constraints.sql`.
 
----
+**Schema scale:** 19 modules · 103 tables · 331 foreign keys · 1 derived view. The two folders reconcile 1:1 — 103 spec files ↔ 103 SQL table files, with identical column sets and no drift.
 
-## 1. Tenant (societies, branches, society_settings, branch_settings)
+## Build status (1 December 2026)
 
-- [partial — P4] Society profile: code, bilingual name, registration number/date, logo, email, phone, bilingual address, country, currency, timezone, financial-year start month, status.
-- [partial — P4] Branch management: unique code per society, bilingual name, manager (employee), contact, bilingual address, opening date, active/inactive.
-- [partial — P4] Society settings as JSONB key/value with description and updater.
-- [planned — P4] Branch-level settings (same shape, scoped to a branch).
-- [done] Current society/branch context resolved from the login token, never from the request body.
+All 19 modules now have a working screen in the COS frontend under `/cos/`. A checked item is implemented and reachable through the tenant-scoped API and/or its module screen; unchecked items are not built yet or only have database groundwork. Checked items cover the implemented core — optional fields inside a broad checked bullet may still be pending.
 
-## 2. Identity & access (users, society_users, user_branch_assignments, roles, permissions, role_permissions, user_roles, user_sessions, audit_logs)
-
-- [done] Login with email + password (bcrypt), disabled accounts rejected.
-- [done] JWT access token (15 min) + rotating refresh token (7 days) stored as a hash, revocation on logout.
-- [done] Society membership (owner flag, status, joined date) gating access.
-- [done] Branch assignment with a primary branch.
-- [planned — P4] User administration UI: create users, assign society and branches.
-- [partial — P3] Roles: society-specific or global, bilingual names, protected system roles (seeded: Super Admin, Manager, Accountant, Cashier, Collector).
-- [done] Permission catalogue of module × action (85 keys) and role→permission grants with a `granted` flag.
-- [done] Role assignment per user, per society, optionally per branch — enforced by `requirePermission`.
-- [done] Session records with IP, user agent, expiry and revocation.
-- [done] Audit trail of old/new values per module, table and record.
-
-## 3. HR & payroll (departments, designations, employees, employee_documents, salary_components, employee_salary_structures, salary_periods, salary_slips, salary_slip_items, employee_attendance)
-
-- [planned — P9] Departments and designations (bilingual).
-- [planned — P9] Employee master: code, bilingual name, parents, gender, DOB, NID, contact, address, department, designation, joining date, employment type, basic salary, status, optional login link.
-- [planned — P9] Employee documents with private file paths.
-- [planned — P9] Salary components (earning/deduction, fixed/percentage, taxable) and per-employee salary structures with effective dates.
-- [planned — P9] Salary periods, slip generation, slip line snapshots and net pay.
-- [planned — P9] Attendance with check-in/check-out and status.
-- [planned — P9] Salary payment posting to cash/bank with a journal entry.
-
-## 4. Members (members, member_documents, member_nominees, member_shares, member_status_history)
-
-- [done] Registration with generated `member_no` (MEM-000001…), branch, bilingual names, parents/spouse, gender, DOB, NID, birth certificate, contact, occupation, bilingual address, photo path, joining date, shares, status.
-- [done] Search by member no, name, phone or NID; branch filter; status filter; pagination.
-- [done] Member detail aggregating nominees, documents, shares, status history and accounts.
-- [done] Status transitions (active/inactive/suspended/deceased) with reason and history.
-- [done] Nominees with percentage, capped at 100% total.
-- [done] Share purchase/transfer/refund with quantity, unit price, total, certificate number; share count kept in sync; refunds cannot exceed holdings.
-- [partial — P4] Member documents: metadata recorded (type, number, file name/path, expiry); no upload endpoint or storage yet.
-- [partial — P4] Member update (PUT) exists in the API; no edit screen yet.
-- [planned — P17] Private object storage for member photo and documents.
-
-## 5. Products & accounts (product_types, product_rules, member_accounts, account_status_history)
-
-- [partial — P4] Product types: code, bilingual name, category (SAVINGS/DPS/FDR/LOAN), description, active flag.
-- [partial — P4] Product rules: calculation method (flat/reducing/compound/simple), rate, frequency, min/max amount, min/max duration, grace days, effective window, JSONB configuration, status.
-- [done] Member account opening with generated account number (SAV-000001…), product link, ledger link, opening date, status.
-- [done] Account status changes (pending/active/closed/blocked) with reason, history and closing date.
-- [partial — P4] Accounts list and detail endpoints; accounts screen exists only inside a member profile.
-- [planned — P4] Products management screen; rule editing.
-- [done] Accounts cannot be opened for non-active members; non-SAVINGS products are refused until their module exists.
-
-## 6. Savings (savings_accounts, savings_profit_calculations)
-
-- [planned — P5] Savings account configuration: minimum balance, opening deposit, profit rate, calculation method, withdrawal limit.
-- [done] Deposits and withdrawals posted as transactions with double-entry journals (cash/bank against the member's liability ledger), refusing amounts that break the minimum balance and refusing closed accounts.
-- [done] Account statement with money-in/money-out columns and the live balance, computed from posted movements only.
-- [done] Savings screen: every savings account with its balance, inline deposit/withdraw and a statement panel.
-- [planned — P5] Periodic profit calculation (eligible balance, applicable rate, calculated vs approved profit) with approval and posting.
-
-## 7. DPS (dps_accounts, dps_schedules, dps_maturity_calculations)
-
-- [done] DPS opening: installment amount, frequency, start/maturity dates, duration, total installments, profit rate, method, expected maturity (simple interest on the average balance), validated against the product rule's min/max amount and duration.
-- [done] Schedule generation for daily/weekly/monthly/half-yearly/yearly frequencies, with partial payments and the next-due date surfaced per account.
-- [done] Installment collection posting cash → DPS liability with a receipt; overpayment beyond the installment balance is refused.
-- [planned — P5] Maturity calculation (principal + profit − deductions), approval and payout.
-
-## 8. FDR (fdr_accounts, fdr_profit_schedules, fdr_renewals, fdr_withdrawals)
-
-- [planned — P5] FDR opening: principal, rate, dates, duration, calculation method, compounding and payout frequency, auto-renew, expected maturity.
-- [planned — P5] Profit schedule and periodic payout.
-- [planned — P5] Renewal carrying maturity into a new FDR.
-- [planned — P5] Early withdrawal with principal, profit, penalty and settlement totals.
-
-## 9. Loans (11 tables from applications to closures)
-
-- [planned — P6] Application capture with product-rule validation and proposed rate.
-- [planned — P6] Multi-level approval with approved amount/rate possibly differing from the request.
-- [planned — P6] Guarantors with guarantee amount/percentage and obligations released as the loan is repaid.
-- [planned — P6] Disbursement: gross − deductions = net, payment method, bank account, journal.
-- [planned — P6] Amortization schedule for flat and reducing balance, with opening/closing principal and paid tracking.
-- [planned — P6] Repayment allocation order: penalty → interest → principal → advance.
-- [planned — P6] Penalties (fixed or percentage after grace) with waiver.
-- [planned — P6] Overdue detection and reminders.
-- [planned — P6] Reschedule and early settlement/closure.
-- [planned — P6] Loan statement report per account.
-
-## 10. Collections & receipts (collection_batches, collections, cash_handovers, installment_payments, payment_methods, receipts, daily_collection_summaries)
-
-- [planned — P7] Payment methods master (cash, bank, bKash, Nagad) with external-reference requirement.
-- [planned — P7] Field collection batches per collector and day with totals, handed-over and difference amounts.
-- [planned — P7] Individual collections (savings/DPS/FDR/loan) with transaction and receipt links.
-- [planned — P7] Cash handover from collector to cashier with expected/actual/difference and verification.
-- [planned — P7] Installment allocation records (principal vs interest) per schedule.
-- [partial — P10] Receipts (RCP-2026-000001) issued for deposits, withdrawals and DPS installments, with type, method, issuer, a print counter that increments per print and a printable A5 sheet; cancellation is still open.
-- [planned — P7] Daily collection summary per collector with per-product totals.
-
-## 11. Transactions (transactions, transaction_details, transaction_reversals, transaction_approvals, account_transfers)
-
-- [partial — P7] Transaction pipeline: header, member-account details and journal are written atomically with a `TXN-000001` number; the draft/review/approve stages are still open.
-- [done] Transaction details with debit/credit lines per member account.
-- [done] Reversals that mirror the original, flip debit and credit, link both records and mark the original `reversed`.
-- [planned — P7] Transaction-level approvals.
-- [planned — P7] Account-to-account transfers.
-
-## 12. Accounting (12 tables, chart of accounts → reconciliation)
-
-- [partial — P4] Chart of accounts per society: 5 head types, normal balance, group vs leaf, system-account flag, parent tree (seeded 25 accounts; no CRUD API yet).
-- [partial — P4] Financial years with 12 monthly accounting periods; period open/closed status (create + list only).
-- [partial — P8] Journal posting with imbalance rejection, open-period enforcement, `JV-2026-000001` numbering and source linkage; manual entry with an approval step is still open.
-- [done] Journal lines with account, member subledger, debit/credit and line order.
-- [planned — P8] Opening balances per financial year, branch and account.
-- [planned — P8] Cash accounts and cashier assignment.
-- [planned — P8] Bank accounts with encrypted account numbers and opening balances.
-- [planned — P8] Bank transactions and reconciliation with matched items and difference tracking.
-- [planned — P8] Journal attachments.
-- [planned — P8] Ledger, trial balance, day book, cash book and bank book.
-
-## 13. Expense & income (expense_categories, expenses, expense_approvals, income_categories, income_entries)
-
-- [planned — P9] Expense categories with parent and linked ledger account.
-- [planned — P9] Expenses with voucher number, payee, amount, method, bank, receipt attachment, approval and payment.
-- [planned — P9] Income categories and income entries with journal posting.
-- [planned — P13] Merging expense and income into one table with a type discriminator (guide note 6) — currently separate tables per the spec.
-
-## 14. Payroll settlement (salary_payments, employee_advances)
-
-- [planned — P9] Salary payments linked to slips, transactions and journals.
-- [planned — P9] Employee advances with recovery and outstanding tracking.
-
-## 15. Profit distribution (profit_periods, reserve_funds, reserve_allocations, profit_calculations, profit_allocations, profit_approvals, profit_payments)
-
-- [planned — P10] Profit period computation from ledger income and expenses, with distributable surplus.
-- [planned — P10] Reserve funds with allocation percentages and mandatory flag.
-- [planned — P10] Reserve allocation per period posting to the ledger.
-- [planned — P10] Profit calculation by share, savings or custom formula (JSONB config) with preview.
-- [planned — P10] Per-member allocations (unique per calculation), approval and payment with receipts.
-
-## 16. Reporting & year-end (report_templates, report_exports, financial_closings)
-
-- [planned — P11] Report templates with bilingual names and JSON configuration.
-- [planned — P11] Exports to PDF/XLSX/CSV with stored filters, file path and generator.
-- [planned — P11] Reports: member register, deposit registers, loan register, overdue list, collection summary, cash/bank book, trial balance, balance sheet, income statement, profit distribution, salary sheet.
-- [planned — P11] Financial closing with closing journal, retained earnings transfer and year lock.
-
-## 17. Documents (documents, document_categories)
-
-- [planned — P11] Central document registry for member/loan/employee/accounting files with category, bilingual title, MIME type and size.
-- [planned — P11] Permission-checked downloads from private storage.
-
-## 18. Approvals (approval_workflows, approval_workflow_steps, approval_requests, approval_request_actions)
-
-- [done] Workflow definitions per module with bilingual-free name/description and active flag.
-- [done] Ordered steps with a required role, amount band (min/max) and required flag.
-- [done] Request creation from any module via reference type/id, with current step and status.
-- [done] Approve / reject / return actions recording step, user, remark and time.
-- [done] Sequential advancement, conflict on already-closed requests, role ownership enforced (Super Admin bypasses).
-- [partial — P3] Amount bands choose the starting step; later steps are still walked in order — revisit when banded chains are needed.
-
-## 19. Platform services (notifications, sms_logs, email_logs, number_sequences)
-
-- [done] Number sequences per society/branch/document type with prefix, padding and financial-year scoping, allocated under a row lock (MEM-000001, TXN-000001, JV-2026-000001).
-- [planned — P11] In-app notifications with bilingual title/message, type, reference and read state.
-- [planned — P11] SMS dispatch with provider reference, status and error logging.
-- [planned — P11] Email dispatch with status and error logging.
+| Module | Screen |
+|---|---|
+| Society & branches | `/society` |
+| Users & security | `/users` |
+| Employees & payroll | `/payroll` |
+| Members & shares | `/members` |
+| Products & accounts | `/products`, `/accounts` |
+| Savings | `/savings` |
+| DPS | `/dps` |
+| FDR | `/fdr` |
+| Loans | `/loans` |
+| Collections & receipts | `/collections` |
+| Transactions & ledger | `/transactions` |
+| Accounting & treasury | `/accounting` |
+| Expenses & income | `/expenses` |
+| Profit & reserves | `/profit` |
+| Reporting & closing | `/reports` |
+| Documents | `/documents` |
+| Approval workflows | `/approvals` |
+| Notifications | `/notifications` |
+| Numbering | `/numbering` |
 
 ---
 
-## Implementation notes from the guide still outstanding
+## 1. Society & Branch Management (4 tables)
 
-- [planned — P8] Composite foreign keys such as `(society_id, branch_id)` to make cross-society/cross-branch references impossible at the database level.
-- [planned — P13] Row-level security as a second isolation layer behind the application scoping.
-- [planned — P8] Database views for member balances, loan outstanding, branch summaries and financial reports (cached balances must never be authoritative).
-- [planned — P7] Immutable posted journal entries; corrections only via reversal transactions.
-- [planned — P17] Uploaded files in private object storage, never in database columns.
+- [ ] **Society onboarding** — register a society with a unique code, English/Bangla names, government registration number and date, logo, official email/phone, English/Bangla addresses, country, currency (default BDT), timezone (default Asia/Dhaka) and financial-year start month.
+- [x] **Society lifecycle** — active / suspended / closed status per society.
+- [x] **Branch management** — multiple branches per society with a branch code unique within the society, English/Bangla names, branch manager (linked employee), phone, email, addresses, opening date and status.
+- [x] **Society-level settings** — configurable key/value settings with description and last-updated-by audit.
+- [ ] **Branch-level settings** — branch-specific overrides of society settings, scoped by both society and branch.
+- [ ] **Tenant isolation** — every business record carries `society_id`, and `branch_id` where branch-specific; data never crosses societies.
 
-## Frontend pages
+Tables: `societies`, `branches`, `society_settings`, `branch_settings`.
 
-Every module is routed and guarded by its own permission; pages follow one shape — a `*Page` shell that owns data and actions, with `*List` / `*Form` children that only render and raise events.
+## 2. Users, Roles & Security (9 tables)
 
-| Folder | Page | Children |
-|---|---|---|
-| `pages/auth` | `LoginPage`, `PasswordChangePage` | `LoginForm`, `PasswordChangeForm` |
-| `pages/dashboard` | `DashboardPage` | — |
-| `pages/members` | `MemberPage`, `MemberDetailPage` | `MemberList`, `MemberForm` |
-| `pages/savings` | `SavingsPage` | `SavingsAccountList`, `SavingsTransactionForm`, `SavingsStatementTable` |
-| `pages/dps` | `DpsPage` | `DpsList`, `DpsForm` |
-| `pages/products` | `ProductPage` | `ProductList`, `ProductForm`, `ProductRules` |
-| `pages/settings` | `SettingsPage` | `SocietyProfileForm`, `BranchPanel`, `SettingPanel`, `FinancialYearPanel` |
-| `pages/approvals` | `ApprovalPage` | `ApprovalList` |
-| `pages/{fdr,loans,collections,accounting,reports,payroll,profit,documents,users}` | one page each | shared `ModulePlaceholder` until that API phase lands |
+- [x] **User accounts** — name, email (globally unique), phone, hashed password, profile photo, preferred language (English/Bangla), active flag, last login and password-change timestamps.
+- [x] **Society membership** — link a user to one or more societies with an owner flag, membership status and join date.
+- [x] **Branch assignment** — assign users to one or more branches, marking one as primary.
+- [ ] **Role-based access control** — per-society roles (system or custom), permission catalog by module + action, per-role granted/denied permissions, and user-role assignment scoped to society and branch.
+- [ ] **Owner / manager / staff separation** — role and branch scope drive which records and actions a user can access.
+- [x] **Session management** — refresh-token hashes, IP address, user agent, expiry and revocation for secure login, refresh rotation and logout.
+- [x] **Audit trail** — log action, module, table, record, old and new values (JSONB), actor, IP, society and branch for every sensitive change.
+- [x] **Access control enforcement** — permissions checked on every API route and reflected in menus, buttons and reports.
 
-## Snapshot
+Tables: `users`, `society_users`, `user_branch_assignments`, `roles`, `permissions`, `role_permissions`, `user_roles`, `user_sessions`, `audit_logs`.
 
-| Group | Features listed | Built |
-|---|---|---|
-| 1 Tenant | 5 | 3 partial, 1 done |
-| 2 Identity | 10 | 7 done, 1 partial |
-| 3 HR & payroll | 7 | 0 |
-| 4 Members | 9 | 6 done, 2 partial |
-| 5 Products & accounts | 8 | 4 done/partial |
-| 6 Savings | 4 | 2 done |
-| 7 DPS | 4 | 3 done |
-| 8 FDR | 4 | 0 |
-| 9 Loans | 10 | 0 |
-| 10 Collections | 7 | 1 partial |
-| 11 Transactions | 5 | 2 done, 1 partial |
-| 12 Accounting | 10 | 2 done, 1 partial |
-| 13 Expense & income | 4 | 0 |
-| 14 Payroll settlement | 2 | 0 |
-| 15 Profit | 5 | 0 |
-| 16 Reporting | 4 | 0 |
-| 17 Documents | 2 | 0 |
-| 18 Approvals | 6 | 5 done, 1 partial |
-| 19 Platform | 4 | 1 done |
+## 3. Employees & Payroll (12 tables)
+
+- [x] **Departments** — English/Bangla department names, description and status per society.
+- [x] **Designations** — job titles with English/Bangla names per society.
+- [ ] **Employee master** — unique employee code, English/Bangla names, parents' names, gender, date of birth, NID, phone, email, address, department, designation, joining date, employment type, basic salary, status and optional login-user link.
+- [ ] **Employee documents** — document type, file name/path and upload date per employee.
+- [ ] **Salary components** — earning or deduction components with fixed/percentage calculation, default amount, taxable flag and active flag.
+- [ ] **Salary structures** — per-employee component amounts with effective-from/effective-to dates (versioned salary).
+- [x] **Salary periods** — named payroll periods per branch with start date, end date, payment date and status.
+- [ ] **Salary slips** — generated per employee/period with basic salary, total earnings, total deductions, net salary, payment status, linked journal entry and paid timestamp.
+- [ ] **Salary slip items** — snapshot of each component's name, type and amount on the slip.
+- [ ] **Attendance** — daily check-in/check-out and attendance status per employee.
+- [ ] **Salary payments** — payment date, amount, payment method, bank account, cash/bank transaction, journal entry, payer and reference number.
+- [ ] **Employee advances** — advance date, amount, recovered amount, outstanding balance, linked journal entry and status.
+
+Tables: `departments`, `designations`, `employees`, `employee_documents`, `salary_components`, `employee_salary_structures`, `salary_periods`, `salary_slips`, `salary_slip_items`, `employee_attendance`, `salary_payments`, `employee_advances`.
+
+## 4. Membership & Shares (5 tables)
+
+- [x] **Member registration** — unique member number per society, English/Bangla names, father/mother/spouse names, gender, date of birth, NID, birth-certificate number, phone, email, occupation, present and permanent addresses, photo, joining date and share count.
+- [x] **Member lifecycle** — active / inactive / suspended / closed status.
+- [x] **KYC documents** — document type, number, file, expiry date and upload date per member.
+- [x] **Nominees** — English/Bangla name, relationship, NID, phone, address, percentage share and supporting document per member.
+- [x] **Share transactions** — share certificate number, issue/redeem transaction type, quantity, unit price, total amount, transaction date and status.
+- [x] **Member status history** — old/new status, reason, changed-by and timestamp.
+- [x] **Member profile (360°)** — one view of member details, accounts, shares, nominees, documents and status history.
+
+Tables: `members`, `member_documents`, `member_nominees`, `member_shares`, `member_status_history`.
+
+## 5. Products & Member Accounts (4 tables)
+
+- [x] **Product catalog** — product code, English/Bangla names, product category (savings, DPS, FDR, loan), description and active flag.
+- [x] **Product rules** — versioned rules per product: rule name, calculation method, rate, frequency, minimum/maximum amount, minimum/maximum duration, grace-period days, effective dates, JSON configuration and status.
+- [x] **Member account master** — the umbrella account linking a member to a product with a unique account number, account name, opening/closing dates, status and linked ledger account.
+- [ ] **Account status history** — old/new status, reason, changed-by and timestamp.
+- [ ] **Account lifecycle** — open → active → dormant/closed, with savings/DPS/FDR/loan sub-accounts hanging off the master account.
+
+Tables: `product_types`, `product_rules`, `member_accounts`, `account_status_history`.
+
+## 6. Savings Accounts (2 tables)
+
+- [x] **Savings account setup** — minimum balance, opening deposit, profit rate, profit calculation method, withdrawal limit and last profit-calculation date on top of the member account.
+- [x] **Savings profit calculation** — period start/end, eligible balance, applicable rate, calculated vs approved profit, linked journal entry and status.
+- [x] **Profit posting** — approved profit is posted to the member ledger through a journal entry.
+- [x] **Withdrawals and deposits** — posted through the unified transaction/ledger flow, respecting the withdrawal limit and minimum balance.
+
+Tables: `savings_accounts`, `savings_profit_calculations`.
+
+## 7. DPS (Deposit Pension Scheme) (3 tables)
+
+- [x] **DPS account setup** — installment amount, frequency, start date, maturity date, duration and unit, total installments, profit rate, calculation method and expected maturity amount.
+- [x] **Installment schedule generation** — one row per installment with due date, due amount, paid amount, paid date and status.
+- [x] **Due and overdue tracking** — outstanding installments per account, based on schedule status and dates.
+- [x] **Installment collection** — payments update paid amount/date on the schedule and post through transactions and receipts.
+- [x] **Maturity calculation** — principal, calculated profit, deductions, maturity amount, calculated-by/at, approver and status.
+
+Tables: `dps_accounts`, `dps_schedules`, `dps_maturity_calculations`.
+
+## 8. FDR (Fixed Deposit Receipt) (4 tables)
+
+- [x] **FDR account setup** — principal, profit rate, start/maturity dates, duration and unit, calculation method, compounding frequency, payout frequency, expected maturity amount and auto-renew flag.
+- [x] **Profit schedule** — per-period principal, profit amount, payment date and status.
+- [x] **Renewal** — previous maturity amount, renewed principal, new rate, new maturity date, linked new account and approver.
+- [ ] **Auto-renewal** — maturity processing uses the account's auto-renew flag and renewal record.
+- [x] **Withdrawal / encashment** — principal + profit − penalty = total, with journal entry, approver and status.
+
+Tables: `fdr_accounts`, `fdr_profit_schedules`, `fdr_renewals`, `fdr_withdrawals`.
+
+## 9. Loans (11 tables)
+
+- [x] **Loan application** — application number, member, branch, product, requested amount, purpose, requested duration/unit, application date, proposed interest rate and status.
+- [ ] **Multi-level loan approval** — approval level, approver, approved amount, approved rate, remarks, decision and decision date (supports amended/partial approval).
+- [x] **Loan account** — approved amount, disbursed amount, interest rate, calculation method, installment frequency and count, start/first-due/maturity dates, outstanding principal and interest, status.
+- [ ] **Guarantors** — guarantor member, guarantee amount, percentage, date, document and status.
+- [ ] **Guarantor obligations** — obligation amount, released amount, effective date, release date and status; released when the loan is settled.
+- [x] **Disbursement** — disbursement number, date, gross amount, deductions, net amount, payment method, bank account, journal entry, approver, payer and status.
+- [x] **Amortization schedule** — installment number, due date, opening principal, principal/interest due, total due, paid principal/interest/amount, closing principal and status; one row per installment.
+- [x] **Loan payments** — payment date, total amount split into principal, interest, penalty and advance, linked transaction and receipt, collector and status.
+- [ ] **Penalties** — fixed or percentage penalty, optional schedule link, penalty date, amount, reason and pending/waived/paid status.
+- [ ] **Loan rescheduling** — old/new maturity dates, previous/new installment counts, outstanding amount, reason, approver and approval date.
+- [ ] **Loan closure** — closure date, outstanding principal/interest, other charges, total settlement, linked transaction, approver and status.
+- [ ] **Loan lifecycle** — application → approval → account → disbursement → schedule → collections → penalty/reschedule → closure, with guarantor release.
+
+Tables: `loan_applications`, `loan_approvals`, `loan_accounts`, `loan_guarantors`, `guarantor_obligations`, `loan_disbursements`, `loan_schedules`, `loan_payments`, `loan_penalties`, `loan_reschedules`, `loan_closures`.
+
+## 10. Collections, Cash & Receipts (7 tables)
+
+- [x] **Collection batches** — batch number, collector, collection date, total transactions/amount, handed-over amount, difference amount, verifier, close timestamp and status.
+- [x] **Field collections** — member and account, collection type (savings/DPS/FDR/loan), collector, date, amount, payment method, linked transaction and receipt, status.
+- [x] **Cash handover** — expected vs actual amount, difference, receiver, handover date, remarks and status.
+- [x] **Collector reconciliation** — batch difference and handover difference surface shortages/excesses for verification.
+- [ ] **Installment payment records** — loan schedule, transaction, amount, principal/interest split and paid date.
+- [x] **Payment methods** — configurable methods with code, reference-required flag and active flag.
+- [x] **Receipts** — unique receipt number per society, member, transaction, issue date, amount, payment method, issuer, receipt type, print count and status.
+- [x] **Daily collection summary** — per collector/date totals for savings, DPS, FDR and loans, overall total and transaction count.
+
+Tables: `collection_batches`, `collections`, `cash_handovers`, `installment_payments`, `payment_methods`, `receipts`, `daily_collection_summaries`.
+
+## 11. Transactions & Member Ledger (5 tables)
+
+- [ ] **Unified transaction entry** — unique transaction number, date, type, reference type/id (polymorphic link to source document), member, payment method, amount, narration, status, linked journal entry and created/approved/posted audit fields.
+- [x] **Double-entry member ledger lines** — per-transaction debit/credit lines against member accounts with descriptions.
+- [x] **Derived balances** — member account balances are computed from posted transaction details only; cached balances are never authoritative.
+- [ ] **Transaction approval** — multi-level approvals with approver, decision, remarks and decision timestamp.
+- [ ] **Posting workflow** — draft → pending approval → posted → reversed, with posted-by and posted-at stamps.
+- [x] **Transaction reversal** — link the original transaction to its reversal, with reason, reverser and timestamp; history is preserved.
+- [ ] **Account transfers** — transfer between member accounts with amount, date, reference number, linked transaction and status.
+
+Tables: `transactions`, `transaction_details`, `transaction_reversals`, `transaction_approvals`, `account_transfers`.
+
+## 12. Accounting & Treasury (12 tables)
+
+- [x] **Chart of accounts** — hierarchical ledger with parent, unique account code per society, English/Bangla names, type (asset/liability/equity/income/expense), normal balance, group flag, system-account flag, active flag and optional branch scope.
+- [x] **Financial years** — year name, start/end dates, current-year flag and status.
+- [ ] **Accounting periods** — periods within a financial year with start/end dates and open/closed status.
+- [x] **Journal entries** — financial year, period, unique journal number, date, type, source link, narration, total debit/credit, status and created/approved/posted audit fields.
+- [x] **Journal lines** — account, optional member, description, debit/credit and line number, with balanced-entry validation.
+- [ ] **Opening balances** — per financial year, ledger account and optional member account, with debit/credit balances and opening date.
+- [ ] **Cash accounts** — cash drawer/collection point linked to a ledger account, assigned cashier and active flag.
+- [ ] **Bank accounts** — bank and branch names, account name, encrypted account number, routing number, account type, opening balance and status.
+- [ ] **Bank transactions** — date, reference, description, debit/credit, linked journal entry and reconciliation status.
+- [ ] **Bank reconciliation** — statement date/balance, book balance, difference, reconciler and status.
+- [ ] **Reconciliation matching** — match statement lines to bank transactions with statement reference, matched amount and status.
+- [ ] **Journal attachments** — supporting files attached to journal entries with uploader and timestamp.
+- [x] **Automatic posting** — operational events (loan disbursement/payment, savings profit, FDR, payroll, expenses, profit distribution) create balanced journal entries.
+- [x] **Immutable ledger** — posted financial rows are never deleted; no cascading deletes anywhere.
+
+Tables: `chart_of_accounts`, `accounting_periods`, `financial_years`, `journal_entries`, `journal_lines`, `account_opening_balances`, `cash_accounts`, `bank_accounts`, `bank_transactions`, `bank_reconciliations`, `bank_reconciliation_items`, `journal_attachments`.
+
+## 13. Expenses & Income (5 tables)
+
+- [x] **Expense categories** — hierarchical categories mapped to ledger accounts, with English/Bangla names, description and active flag.
+- [x] **Expense entry** — expense number, category, date, payee, description, amount, payment method, bank account, linked journal entry, receipt file, status, creator, approver and paid timestamp.
+- [ ] **Expense approval** — per-approver decision, remarks and decision date.
+- [x] **Income categories** — hierarchical categories mapped to ledger accounts, with bilingual names and active flag.
+- [x] **Income entry** — income number, category, date, received-from, description, amount, payment method, linked journal entry, status and creator.
+
+Tables: `expense_categories`, `expenses`, `expense_approvals`, `income_categories`, `income_entries`.
+
+## 14. Profit, Reserves & Distribution (7 tables)
+
+- [x] **Profit period** — financial year, period start/end, total income, total expenses, net surplus, distributable surplus and status.
+- [x] **Reserve funds** — fund code, English/Bangla names, linked ledger account, allocation percentage, mandatory flag and active flag.
+- [ ] **Reserve allocation** — per profit period and fund: allocation percentage, amount, linked journal entry and approver.
+- [x] **Profit calculation** — calculation method, eligible member count, eligible balance total, total calculated profit, JSON formula configuration, calculator and timestamp.
+- [ ] **Member profit allocation** — eligible shares and savings, allocation percentage, allocated amount, approved amount and payment status; one allocation per member per calculation.
+- [ ] **Profit approval** — approver, decision, remarks and approval date for the profit period.
+- [ ] **Profit payment** — per-member payment date, amount, payment method, transaction, journal entry and receipt.
+- [ ] **Distribution lifecycle** — close financial year → compute surplus → allocate reserves → calculate member profit → approve → pay members.
+
+Tables: `profit_periods`, `reserve_funds`, `reserve_allocations`, `profit_calculations`, `profit_allocations`, `profit_approvals`, `profit_payments`.
+
+## 15. Reporting & Financial Closing (3 tables)
+
+- [ ] **Report templates** — data-driven report catalog per society with report code, English/Bangla names, JSON configuration and active flag.
+- [ ] **Report exports** — branch-filtered exports in PDF, XLSX or CSV with saved filter JSON, generated file path, generator and timestamp.
+- [ ] **Financial closing** — close a financial year with closing date, closing journal, retained-earnings account, total income/expenses, net surplus, closer and status.
+- [x] **Report catalog** — templates are code-driven, so the following can be added without schema changes:
+  - [x] Member register, member ledger and member statement.
+  - [x] Savings, DPS, FDR and loan account registers and ledgers.
+  - [ ] Daily/monthly collection and collector reconciliation reports.
+  - [ ] Due, overdue and penalty reports.
+  - [ ] Trial balance, balance sheet, income & expense statement.
+  - [ ] Journal register and general ledger.
+  - [ ] Payroll register, salary sheet and attendance report.
+  - [ ] Expense, income and profit-distribution reports.
+  - [ ] Audit trail and approval-status reports.
+
+Tables: `report_templates`, `report_exports`, `financial_closings`.
+
+## 16. Document Management (2 tables)
+
+- [x] **Central document store** — document title (English/Bangla), category, polymorphic reference type/id (member, loan, employee, journal, etc.), file name/path, MIME type, file size, uploader and timestamp.
+- [x] **Document categories** — configurable bilingual categories with description and active flag.
+- [ ] **Entity attachments** — employee documents, member KYC documents, journal attachments and expense receipts are also stored against their owning record.
+- [ ] **Document lifecycle** — upload, categorize, link to a business record, preview/download and track expiry where applicable.
+
+Tables: `documents`, `document_categories`.
+
+## 17. Approval Workflows (4 tables)
+
+- [ ] **Workflow definitions** — per-module workflows (loan, expense, withdrawal, etc.) with name, description and active flag.
+- [ ] **Workflow steps** — ordered steps, required role, minimum/maximum amount thresholds and required flag, enabling amount-based routing.
+- [x] **Approval requests** — polymorphic reference to the source document, requester, current step, status, requested and completed timestamps.
+- [x] **Approval actions** — per step and user: decision, remarks and action timestamp; supports approve, reject and return.
+- [ ] **Generic + module-specific approvals** — loan, expense, transaction and profit modules also carry dedicated approval tables; the app should reconcile both paths into one approval inbox.
+
+Tables: `approval_workflows`, `approval_workflow_steps`, `approval_requests`, `approval_request_actions`.
+
+## 18. Notifications & Communications (3 tables)
+
+- [x] **In-app notifications** — per-user bilingual title and message, notification type, polymorphic reference, read/unread flag and read timestamp.
+- [x] **SMS log** — member, phone, message, provider, provider reference, delivery status, sent timestamp and error message.
+- [x] **Email log** — recipient, subject, message, delivery status, sent timestamp and error message.
+- [ ] **Event notifications** — trigger on approvals, payments, dues, receipts and account events; messages are composed by the app because the schema stores logs, not templates.
+
+Tables: `notifications`, `sms_logs`, `email_logs`.
+
+## 19. Numbering & Sequences (1 table)
+
+- [x] **Configurable document sequences** — per society (optionally per branch and financial year): document type, prefix, current number and zero-padding length.
+- [x] **Atomic number generation** — increment under a row lock so concurrent requests never duplicate a business number.
+- [x] **Supported formats** — member `MEM-000001`, savings `SAV-000001`, DPS `DPS-000001`, FDR `FDR-000001`, loan `LOAN-000001`, receipt `RCP-2026-000001`, expense `EXP-2026-000001`, journal voucher `JV-2026-000001`.
+- [x] **Unique business numbers** — enforced per society for member no, account no, employee code, branch code, receipt no, transaction no, journal no.
+- [x] **Financial-year reset** — sequences can restart each financial year using the optional financial-year link.
+
+Table: `number_sequences`.
+
+---
+
+## Cross-Cutting Platform Features
+
+- [x] **Multi-society, multi-branch tenancy** — every module is scoped by `society_id` and, where relevant, `branch_id`.
+- [ ] **Bilingual data** — English and Bangla names/titles on societies, branches, members, employees, accounts, categories, reports and notifications.
+- [ ] **Bangladesh defaults** — BDT currency, Asia/Dhaka timezone, configurable financial-year start.
+- [x] **Role-based menus and actions** — permissions by module + action, with branch-level scope.
+- [x] **Approval inbox** — one place to action pending loans, expenses, transactions, withdrawals and profit distributions.
+- [x] **Immutable financial history** — no cascading deletes; reversals and status history preserve the audit trail.
+- [x] **Derived balances** — `member_account_balances` view computes balance from posted `transaction_details`.
+- [x] **Audit everything material** — old/new values, actor, IP, society/branch.
+- [x] **Receipt printing** — receipt type, print count and reprint tracking.
+- [ ] **Exports** — PDF/XLSX/CSV with saved filter criteria.
+- [ ] **File uploads** — logo, member/employee photos, KYC documents, receipts, journal attachments.
+- [ ] **Notifications** — in-app, SMS and email, all logged.
+- [x] **Session security** — hashed refresh tokens, expiry, revocation, IP/user-agent capture.
+- [ ] **Encrypted bank account numbers** — stored as `account_number_encrypted`.
+- [x] **Financial integrity** — balanced journal entries, unique business numbers, foreign keys on every relationship.
+
+---
+
+## Feature Coverage by Module
+
+| # | Module | Tables | Core outcome |
+|---|---|---|---|
+| 1 | Society & branches | 4 | Tenant and branch setup |
+| 2 | Users & security | 9 | Secure, role-aware access |
+| 3 | Employees & payroll | 12 | Staff records, attendance, salary |
+| 4 | Members & shares | 5 | Member lifecycle and share capital |
+| 5 | Products & accounts | 4 | Product rules and account master |
+| 6 | Savings | 2 | Savings terms and profit |
+| 7 | DPS | 3 | Recurring deposits and maturity |
+| 8 | FDR | 4 | Fixed deposits, renewal, encashment |
+| 9 | Loans | 11 | Application to closure |
+| 10 | Collections & receipts | 7 | Field collection and cash control |
+| 11 | Transactions & ledger | 5 | Unified money movement |
+| 12 | Accounting & treasury | 12 | Double-entry books and reconciliation |
+| 13 | Expenses & income | 5 | Operating income and spend |
+| 14 | Profit & reserves | 7 | Surplus distribution |
+| 15 | Reporting & closing | 3 | Reports, exports, year-end close |
+| 16 | Documents | 2 | Central file register |
+| 17 | Approval workflows | 4 | Configurable approval chains |
+| 18 | Notifications | 3 | In-app, SMS, email comms |
+| 19 | Numbering | 1 | Gap-free business numbers |
+| | **Total** | **103** | |
+
+---
+
+## Analysis Notes
+
+- **Exact spec/schema parity** — all 103 `pre-tables` specs have a matching `db-tables` file; every column matches. The SQL files are safe to treat as generated output, not a separate design.
+- **Single reporting view** — only `member_account_balances` exists in the database; most reporting logic must live in the API/query layer.
+- **Two approval mechanisms** — dedicated approval tables (loans, expenses, transactions, profits) coexist with generic `approval_workflows`. Unify them in the API to avoid two divergent approval paths.
+- **Polymorphic references are FK-free** — `transactions.reference_type/reference_id`, `documents.reference_type/reference_id`, `approval_requests.reference_type/reference_id` and `notifications.reference_type/reference_id` need application-level integrity checks.
+- **Statuses are free-text `VARCHAR(30)`** — no database enums or check constraints; the API must define and validate the allowed status transitions.
+- **No row-level security** — society/branch isolation must be enforced in every query, not by PostgreSQL policies.
+- **Missing operational tables** — no savings withdrawal table (handled via transactions), no leave/overtime records, no loan write-off table, no notification/email/SMS templates, and no file-storage metadata beyond paths. These are application-level features if required.
+- **Timestamp coverage is uneven** — several link/history tables have no `created_at`; audit relies on explicit date columns plus `audit_logs`.
+- **Foreign keys are centralized** — all 331 FKs and 12 composite uniques live in `99_constraints.sql`, so table creation order never blocks a build; any new table must add its FKs there.

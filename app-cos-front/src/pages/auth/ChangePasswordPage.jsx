@@ -107,9 +107,8 @@ const ChangePasswordPage = () => {
 
             <div className="col-span-12 mt-6">
               <Chip
-                label="These password changes will affect all web applications
-                integrated with the ERP system."
-                severity="error"
+                label="Changing your password signs out every other session."
+                severity="warning"
               ></Chip>
             </div>
           </div>

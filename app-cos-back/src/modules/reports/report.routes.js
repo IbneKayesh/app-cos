@@ -43,8 +43,8 @@ router.get(
       ),
       db.query(
         `SELECT c.account_type,
-                COALESCE(SUM(CASE WHEN c.account_type = 'INCOME' THEN l.credit_amount - l.debit_amount
-                                  ELSE l.debit_amount - l.credit_amount END), 0) AS net_amount
+                COALESCE(SUM(CASE WHEN c.account_type = 'INCOME' THEN l.credit - l.debit
+                                  ELSE l.debit - l.credit END), 0) AS net_amount
            FROM chart_of_accounts c
            LEFT JOIN journal_lines l ON l.account_id = c.id
            LEFT JOIN journal_entries j ON j.id = l.journal_entry_id AND j.status = 'posted'

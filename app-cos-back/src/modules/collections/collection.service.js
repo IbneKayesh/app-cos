@@ -17,6 +17,48 @@ async function listPaymentMethods(societyId) {
   return rows;
 }
 
+async function createPaymentMethod(societyId, input) {
+  const { rows } = await db.query(
+    `INSERT INTO payment_methods (society_id, name, code, requires_reference, is_active)
+     VALUES ($1,$2,$3,$4,$5) RETURNING id, name, code, requires_reference, is_active`,
+    [societyId, input.name, input.code.toUpperCase(), Boolean(input.requiresReference), input.isActive !== false]
+  );
+  return rows[0];
+}
+
+async function updatePaymentMethod(societyId, methodId, input) {
+  const { rows } = await db.query(
+    `UPDATE payment_methods
+        SET name = COALESCE($3, name), requires_reference = COALESCE($4, requires_reference),
+            is_active = COALESCE($5, is_active)
+      WHERE id = $1 AND society_id = $2
+      RETURNING id, name, code, requires_reference, is_active`,
+    [methodId, societyId, input.name ?? null, input.requiresReference ?? null, input.isActive ?? null]
+  );
+  if (!rows.length) throw notFound('Payment method not found');
+  return rows[0];
+}
+
+async function listDailySummary(societyId) {
+  const { rows } = await db.query(
+    `SELECT c.collection_date, c.collector_id, u.name AS collector_name,
+            COUNT(*)::int AS transaction_count,
+            COALESCE(SUM(CASE WHEN c.collection_type = 'savings' THEN c.amount ELSE 0 END), 0) AS savings_amount,
+            COALESCE(SUM(CASE WHEN c.collection_type = 'dps' THEN c.amount ELSE 0 END), 0) AS dps_amount,
+            COALESCE(SUM(CASE WHEN c.collection_type = 'fdr' THEN c.amount ELSE 0 END), 0) AS fdr_amount,
+            COALESCE(SUM(CASE WHEN c.collection_type = 'loan' THEN c.amount ELSE 0 END), 0) AS loan_amount,
+            COALESCE(SUM(c.amount), 0) AS total_amount
+       FROM collections c
+       JOIN users u ON u.id = c.collector_id
+      WHERE c.society_id = $1
+      GROUP BY c.collection_date, c.collector_id, u.name
+      ORDER BY c.collection_date DESC, u.name
+      LIMIT 60`,
+    [societyId]
+  );
+  return rows;
+}
+
 async function listBatches(societyId) {
   const { rows } = await db.query(
     `SELECT b.*, u.name AS collector_name, br.branch_code
@@ -180,4 +222,14 @@ async function handoverBatch(client, ctx, batchId, { actualAmount, remarks = '' 
   return updated[0];
 }
 
-module.exports = { listPaymentMethods, listBatches, listCollections, openBatch, recordCollection, handoverBatch };
+module.exports = {
+  listPaymentMethods,
+  createPaymentMethod,
+  updatePaymentMethod,
+  listDailySummary,
+  listBatches,
+  listCollections,
+  openBatch,
+  recordCollection,
+  handoverBatch,
+};

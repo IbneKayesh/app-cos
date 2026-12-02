@@ -78,7 +78,7 @@ router.get(
   requirePermission('accounting:view'),
   asyncHandler(async (req, res) => {
     const { rows } = await db.query(
-      `SELECT j.id, j.journal_no, j.journal_date, j.journal_type, j.reference_type, j.narration,
+      `SELECT j.id, j.journal_no, j.journal_date, j.journal_type, j.source_type, j.source_id, j.narration,
               j.total_debit, j.total_credit, j.status, j.posted_at
          FROM journal_entries j
         WHERE j.society_id = $1
@@ -116,7 +116,7 @@ router.post(
         societyId: req.ctx.societyId,
         branchId: req.ctx.branchId,
         userId: req.ctx.userId,
-        journalType: 'manual',
+        journalType: 'journal',
         journalDate: body.journalDate,
         narration: body.narration,
         lines: body.lines,
@@ -133,8 +133,8 @@ router.get(
   asyncHandler(async (req, res) => {
     const { rows } = await db.query(
       `SELECT c.id, c.account_code, c.name_en, c.account_type, c.normal_balance, c.is_group,
-              COALESCE(SUM(l.debit_amount), 0) AS total_debit,
-              COALESCE(SUM(l.credit_amount), 0) AS total_credit
+              COALESCE(SUM(CASE WHEN j.id IS NOT NULL THEN l.debit ELSE 0 END), 0) AS total_debit,
+              COALESCE(SUM(CASE WHEN j.id IS NOT NULL THEN l.credit ELSE 0 END), 0) AS total_credit
          FROM chart_of_accounts c
          LEFT JOIN journal_lines l ON l.account_id = c.id
          LEFT JOIN journal_entries j ON j.id = l.journal_entry_id AND j.status = 'posted' AND j.society_id = $1

@@ -110,6 +110,7 @@ const SEQUENCES = [
   { id: SEQ(7), type: 'EXPENSE', prefix: 'EXP', current: 0, padding: 6, fy: FY },
   { id: SEQ(8), type: 'JOURNAL', prefix: 'JV', current: 0, padding: 6, fy: FY },
   { id: SEQ(9), type: 'TRANSACTION', prefix: 'TXN', current: 0, padding: 6, fy: null },
+  { id: SEQ(10), type: 'INCOME', prefix: 'INC', current: 0, padding: 6, fy: FY },
 ];
 
 const MEMBERS = [

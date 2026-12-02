@@ -82,6 +82,24 @@ async function get({ societyId, receiptId }) {
   return fetch(db, societyId, receiptId);
 }
 
+async function list({ societyId }) {
+  const { rows } = await db.query(
+    `SELECT r.id, r.receipt_no, r.issued_date, r.amount, r.receipt_type, r.print_count, r.status,
+            t.transaction_no, t.transaction_type,
+            m.member_no, m.name_en AS member_name,
+            pm.name AS payment_method
+       FROM receipts r
+       JOIN transactions t ON t.id = r.transaction_id
+       LEFT JOIN members m ON m.id = r.member_id
+       LEFT JOIN payment_methods pm ON pm.id = r.payment_method_id
+      WHERE r.society_id = $1
+      ORDER BY r.issued_date DESC, r.receipt_no DESC
+      LIMIT 100`,
+    [societyId]
+  );
+  return rows;
+}
+
 /** Increments the print counter; the printed paper always shows the new count. */
 async function registerPrint(client, { societyId, userId, receiptId, ip }) {
   const existing = await fetch(client, societyId, receiptId, { forUpdate: true });
@@ -110,4 +128,4 @@ async function registerPrint(client, { societyId, userId, receiptId, ip }) {
   return fetch(client, societyId, receiptId);
 }
 
-module.exports = { create, get, registerPrint };
+module.exports = { create, get, list, registerPrint };

@@ -388,11 +388,36 @@ async function get(runner, societyId, loanId) {
   );
   if (!rows.length) throw notFound('Loan account not found');
 
-  const { rows: schedules } = await runner.query(
-    `SELECT * FROM loan_schedules WHERE loan_account_id = $1 ORDER BY installment_no`,
-    [loanId]
-  );
-  return { ...rows[0], schedules };
+  const [schedules, approvals, disbursements, payments] = await Promise.all([
+    runner.query(`SELECT * FROM loan_schedules WHERE loan_account_id = $1 ORDER BY installment_no`, [loanId]),
+    runner.query(
+      `SELECT a.*, u.name AS approver_name
+         FROM loan_approvals a
+         LEFT JOIN users u ON u.id = a.approver_id
+        WHERE a.loan_application_id = $1
+        ORDER BY a.approval_level, a.decision_at`,
+      [rows[0].loan_application_id]
+    ),
+    runner.query(
+      `SELECT * FROM loan_disbursements WHERE loan_account_id = $1 ORDER BY disbursement_date DESC`,
+      [loanId]
+    ),
+    runner.query(
+      `SELECT p.*, r.receipt_no
+         FROM loan_payments p
+         LEFT JOIN receipts r ON r.id = p.receipt_id
+        WHERE p.loan_account_id = $1
+        ORDER BY p.payment_date DESC`,
+      [loanId]
+    ),
+  ]);
+  return {
+    ...rows[0],
+    schedules: schedules.rows,
+    approvals: approvals.rows,
+    disbursements: disbursements.rows,
+    payments: payments.rows,
+  };
 }
 
 async function repay(client, ctx, loanId, { amount }) {

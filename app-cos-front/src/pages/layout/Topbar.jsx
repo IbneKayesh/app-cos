@@ -52,7 +52,7 @@ const Topbar = ({
   const menuRef = useRef(null);
   const panelRef = useRef(null);
   const role =
-    user?.USERS_MASTR || user?.MASTR_UNAME || user?.USERS_EMAIL || null;
+    user?.roles?.[0]?.name || user?.society?.name || user?.email || null;
 
   // Close whichever overlay is open on an outside click.
   useEffect(() => {
@@ -91,7 +91,7 @@ const Topbar = ({
         >
           <IconMenu />
         </button>
-        <Link to="/" className="topbar-brand" aria-label="MRP home">
+        <Link to="/" className="topbar-brand" aria-label="COS home">
           <span className="topbar-brand-mark">
             {/* Brand mark comes from public/favicon.png (served under the app base) */}
             <img
@@ -102,9 +102,9 @@ const Topbar = ({
             />
           </span>
           <span className="topbar-brand-text">
-            <span className="topbar-brand-title">MRP</span>
+            <span className="topbar-brand-title">COS</span>
             <span className="topbar-brand-sub">
-              Material Requirements Planning
+              Cooperative Management System
             </span>
           </span>
         </Link>
