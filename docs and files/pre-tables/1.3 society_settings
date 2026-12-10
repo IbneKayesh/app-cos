@@ -1,8 +1,0 @@
-Column name	Data type	Purpose
-id	UUID PK	Setting ID
-society_id	UUID FK	Society
-setting_key	VARCHAR(150)	Setting identifier
-setting_value	JSONB	Setting value
-description	TEXT	Setting description
-updated_by	UUID FK	Updating user
-updated_at	TIMESTAMPTZ	Update time

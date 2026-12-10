@@ -1,8 +1,0 @@
-Column name	Data type	Purpose
-id	UUID PK	Approval ID
-society_id	UUID FK	Society
-profit_period_id	UUID FK	Period
-approver_id	UUID FK	Approver
-decision	VARCHAR(30)	Approved, rejected
-remarks	TEXT	Remarks
-approved_at	TIMESTAMPTZ	Approval time

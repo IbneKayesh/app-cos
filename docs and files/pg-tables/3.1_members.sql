@@ -10,7 +10,9 @@ CREATE TABLE IF NOT EXISTS c_members (
   society_id            UUID NOT NULL,                                         -- Society
   branch_id             UUID NOT NULL,                                         -- Registration branch
   member_no             VARCHAR(50) NOT NULL,                                  -- Unique membership number
-  member_group          VARCHAR(50) NOT NULL,                                  -- Membership group name
+  member_group          VARCHAR(50) NOT NULL,                                  -- Membership group name (General, Employees, References)
+  member_role          VARCHAR(50) NOT NULL,                                  -- Membership group name (General, Users, Admin, Supar Admin)
+  login_password        VARCHAR(50) NOT NULL,                                  -- Login Password
   name_en               VARCHAR(200) NOT NULL,                                 -- English name
   name_bn               VARCHAR(200),                                 -- Bangla name
   father_name           VARCHAR(200),                                 -- Father's name

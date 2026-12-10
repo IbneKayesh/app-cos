@@ -1,8 +1,0 @@
-Column name	Data type	Purpose
-id	UUID PK	Template ID
-society_id	UUID FK	Society
-report_code	VARCHAR(50)	Report code
-name_en	VARCHAR(150)	Report name
-name_bn	VARCHAR(150)	Bangla name
-configuration	JSONB	Report configuration
-is_active	BOOLEAN	Active status

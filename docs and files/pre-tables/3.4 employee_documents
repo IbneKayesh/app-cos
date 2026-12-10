@@ -1,8 +1,0 @@
-Column name	Data type	Purpose
-id	UUID PK	Document ID
-society_id	UUID FK	Society
-employee_id	UUID FK	Employee
-document_type	VARCHAR(50)	NID, contract, certificate
-file_name	VARCHAR(255)	Original file name
-file_path	TEXT	Private storage path
-uploaded_at	TIMESTAMPTZ	Upload time

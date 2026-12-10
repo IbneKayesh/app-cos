@@ -1,7 +1,0 @@
-Column name	Data type	Purpose
-id	UUID PK	Department ID
-society_id	UUID FK	Society
-name_en	VARCHAR(150)	Department name
-name_bn	VARCHAR(150)	Bangla name
-description	TEXT	Description
-status	VARCHAR(30)	Active/inactive

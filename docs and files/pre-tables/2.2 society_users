@@ -1,7 +1,0 @@
-Column name	Data type	Purpose
-id	UUID PK	Assignment ID
-society_id	UUID FK	Society
-user_id	UUID FK	User
-is_owner	BOOLEAN	Society administrator flag
-status	VARCHAR(30)	Membership status
-joined_at	TIMESTAMPTZ	Assignment date

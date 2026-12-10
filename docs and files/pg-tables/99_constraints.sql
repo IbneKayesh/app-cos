@@ -1,0 +1,3 @@
+-- 99_constraints.sql
+-- Every foreign key, composite unique and foreign-key index for the schema.
+-- Run after all table files.

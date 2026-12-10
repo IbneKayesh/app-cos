@@ -1,9 +1,0 @@
-Column name	Data type	Purpose
-id	UUID PK	History ID
-society_id	UUID FK	Society
-account_id	UUID FK	Member account
-old_status	VARCHAR(30)	Previous status
-new_status	VARCHAR(30)	New status
-reason	TEXT	Change reason
-changed_by	UUID FK	User
-changed_at	TIMESTAMPTZ	Change time

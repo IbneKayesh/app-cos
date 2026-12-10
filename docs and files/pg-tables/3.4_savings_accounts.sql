@@ -9,7 +9,7 @@ CREATE TABLE IF NOT EXISTS c_savings_accounts (
   id                            UUID PRIMARY KEY DEFAULT gen_random_uuid(),    -- Savings record ID
   society_id                    UUID NOT NULL,                                 -- Society
   branch_id                     UUID NOT NULL,                                 -- Branch
-  member_account_id             UUID NOT NULL UNIQUE,                   -- Main member account
+  member_account_id             UUID NOT NULL UNIQUE,                         -- Main member account
   ledger_account_id             UUID NOT NULL,                                 -- Linked accounting ledger
   minimum_balance               NUMERIC(19,4) NOT NULL,                        -- Required minimum balance
   opening_deposit               NUMERIC(19,4) NOT NULL,                        -- Initial deposit

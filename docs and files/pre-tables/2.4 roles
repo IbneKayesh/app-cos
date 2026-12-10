@@ -1,8 +1,0 @@
-Column name	Data type	Purpose
-id	UUID PK	Role ID
-society_id	UUID FK NULL	Society-specific or global role
-name	VARCHAR(100)	Role name
-name_bn	VARCHAR(100)	Bangla role name
-description	TEXT	Role description
-is_system_role	BOOLEAN	Protected system role
-created_at	TIMESTAMPTZ	Creation time
