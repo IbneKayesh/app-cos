@@ -10,14 +10,14 @@ CREATE TABLE IF NOT EXISTS a_branches (
   society_id    UUID NOT NULL,                                                 -- Parent society
   branch_code   VARCHAR(30) NOT NULL,                                          -- Unique branch code within society
   name_en       VARCHAR(200) NOT NULL,                                         -- Branch name English
-  name_bn       VARCHAR(200) NOT NULL,                                         -- Branch name Bangla
+  name_bn       VARCHAR(200),                                         -- Branch name Bangla
   manager_id    UUID,                                                          -- Branch manager staff ID
-  phone         VARCHAR(20) NOT NULL,                                          -- Branch phone
-  email         VARCHAR(150) NOT NULL,                                         -- Branch email
-  address_en    TEXT NOT NULL,                                                 -- Branch address
-  address_bn    TEXT NOT NULL,                                                 -- Bangla address
+  phone         VARCHAR(20),                                          -- Branch phone
+  email         VARCHAR(150),                                         -- Branch email
+  address_en    TEXT,                                                 -- Branch address
+  address_bn    TEXT,                                                 -- Bangla address
   opening_date  DATE NOT NULL,                                                 -- Branch opening date
-  status        VARCHAR(20) NOT NULL,                                          -- Active or inactive
+  status        VARCHAR(20) NOT NULL,                                          -- Active, Inactive, Stopped
   created_by    UUID NOT NULL,
   updated_by    UUID NOT NULL,
   created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),                            -- Creation time
