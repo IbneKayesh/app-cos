@@ -15,7 +15,7 @@ CREATE TABLE IF NOT EXISTS b_journal_lines (
   description       TEXT NOT NULL,                                             -- Line description
   debit             NUMERIC(19,4) NOT NULL,                                    -- Debit amount
   credit            NUMERIC(19,4) NOT NULL,                                    -- Credit amount
-  line_no           INTEGER NOT NULL                                          -- Line sequence
+  line_no           INTEGER NOT NULL,                                         -- Line sequence
   status            VARCHAR(20) NOT NULL,                                  -- Active, Inactive, Stopped
   created_by        UUID NOT NULL,
   updated_by        UUID NOT NULL,

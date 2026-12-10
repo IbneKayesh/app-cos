@@ -1,0 +1,121 @@
+{
+  "endpoint": "/savings-accounts",
+  "title": "Savings Accounts",
+  "subtitle": "Savings balances and profit settings",
+  "searchPlaceholder": "Search account no...",
+  "defaults": {
+    "status": "Active",
+    "minimum_balance": 500,
+    "opening_deposit": 0,
+    "profit_rate": 4.5,
+    "profit_calculation_method": "Daily balance",
+    "withdrawal_limit": 0,
+    "last_profit_calculation_date": "@today"
+  },
+  "columns": [
+    { "key": "account_no", "label": "Account No" },
+    { "key": "member_name", "label": "Member" },
+    { "key": "opening_deposit", "label": "Opening Deposit", "type": "money" },
+    { "key": "minimum_balance", "label": "Min. Balance", "type": "money" },
+    { "key": "profit_rate", "label": "Profit Rate %" },
+    { "key": "branch_name", "label": "Branch" },
+    { "key": "status", "label": "Status", "badge": true }
+  ],
+  "filters": [
+    {
+      "name": "status",
+      "label": "Status",
+      "options": [
+        { "value": "Pending", "label": "Pending" },
+        { "value": "Active", "label": "Active" },
+        { "value": "Inactive", "label": "Inactive" },
+        { "value": "Closed", "label": "Closed" },
+        { "value": "Blocked", "label": "Blocked" },
+        { "value": "Stopped", "label": "Stopped" }
+      ]
+    }
+  ],
+  "fields": [
+    {
+      "name": "member_account_id",
+      "label": "Member Account",
+      "type": "select",
+      "required": true,
+      "wide": true,
+      "optionsFrom": {
+        "endpoint": "/member-accounts",
+        "labelTemplate": "{account_no} — {member_name}"
+      }
+    },
+    {
+      "name": "ledger_account_id",
+      "label": "Ledger Account",
+      "type": "select",
+      "required": true,
+      "optionsFrom": {
+        "endpoint": "/chart-of-accounts",
+        "labelTemplate": "{account_code} — {name_en}"
+      }
+    },
+    {
+      "name": "opening_deposit",
+      "label": "Opening Deposit",
+      "type": "number",
+      "required": true,
+      "min": 0
+    },
+    {
+      "name": "minimum_balance",
+      "label": "Minimum Balance",
+      "type": "number",
+      "required": true,
+      "min": 0
+    },
+    {
+      "name": "profit_rate",
+      "label": "Profit Rate (%)",
+      "type": "number",
+      "required": true,
+      "min": 0,
+      "max": 100
+    },
+    {
+      "name": "profit_calculation_method",
+      "label": "Calculation Method",
+      "type": "select",
+      "required": true,
+      "options": [
+        { "value": "Daily balance", "label": "Daily balance" },
+        { "value": "Monthly balance", "label": "Monthly balance" },
+        { "value": "Average balance", "label": "Average balance" }
+      ]
+    },
+    {
+      "name": "withdrawal_limit",
+      "label": "Withdrawal Limit",
+      "type": "number",
+      "required": true,
+      "min": 0
+    },
+    {
+      "name": "last_profit_calculation_date",
+      "label": "Last Profit Calculation",
+      "type": "date",
+      "required": true
+    },
+    {
+      "name": "status",
+      "label": "Status",
+      "type": "select",
+      "required": true,
+      "options": [
+        { "value": "Pending", "label": "Pending" },
+        { "value": "Active", "label": "Active" },
+        { "value": "Inactive", "label": "Inactive" },
+        { "value": "Closed", "label": "Closed" },
+        { "value": "Blocked", "label": "Blocked" },
+        { "value": "Stopped", "label": "Stopped" }
+      ]
+    }
+  ]
+}

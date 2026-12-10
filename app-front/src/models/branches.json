@@ -1,0 +1,100 @@
+{
+  "endpoint": "/branches",
+  "title": "Branches",
+  "subtitle": "Society branch offices",
+  "searchPlaceholder": "Search code, name, phone...",
+  "defaults": {
+    "status": "Active",
+    "opening_date": "@today"
+  },
+  "columns": [
+    { "key": "branch_code", "label": "Code" },
+    { "key": "name_en", "label": "Branch" },
+    { "key": "phone", "label": "Phone" },
+    { "key": "opening_date", "label": "Opened", "type": "date" },
+    { "key": "status", "label": "Status", "badge": true }
+  ],
+  "filters": [
+    {
+      "name": "status",
+      "label": "Status",
+      "options": [
+        { "value": "Active", "label": "Active" },
+        { "value": "Inactive", "label": "Inactive" },
+        { "value": "Stopped", "label": "Stopped" }
+      ]
+    }
+  ],
+  "fields": [
+    {
+      "name": "branch_code",
+      "label": "Branch Code",
+      "type": "text",
+      "required": true,
+      "minLength": 2,
+      "maxLength": 30,
+      "pattern": "^[A-Za-z0-9-]+$",
+      "patternMessage": "Use letters, numbers and hyphens only"
+    },
+    {
+      "name": "name_en",
+      "label": "Name",
+      "type": "text",
+      "required": true,
+      "maxLength": 200
+    },
+    {
+      "name": "name_bn",
+      "label": "Name (Bangla)",
+      "type": "text",
+      "maxLength": 200
+    },
+    {
+      "name": "phone",
+      "label": "Phone",
+      "type": "text",
+      "maxLength": 20,
+      "pattern": "^[0-9+\\-() ]{6,20}$",
+      "patternMessage": "Enter a valid phone number"
+    },
+    {
+      "name": "email",
+      "label": "Email",
+      "type": "text",
+      "maxLength": 150,
+      "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+      "patternMessage": "Enter a valid email address"
+    },
+    {
+      "name": "opening_date",
+      "label": "Opening Date",
+      "type": "date",
+      "required": true
+    },
+    {
+      "name": "status",
+      "label": "Status",
+      "type": "select",
+      "required": true,
+      "options": [
+        { "value": "Active", "label": "Active" },
+        { "value": "Inactive", "label": "Inactive" },
+        { "value": "Stopped", "label": "Stopped" }
+      ]
+    },
+    {
+      "name": "address_en",
+      "label": "Address",
+      "type": "textarea",
+      "wide": true,
+      "maxLength": 500
+    },
+    {
+      "name": "address_bn",
+      "label": "Address (Bangla)",
+      "type": "textarea",
+      "wide": true,
+      "maxLength": 500
+    }
+  ]
+}

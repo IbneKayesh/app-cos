@@ -1,0 +1,30 @@
+{
+  "endpoint": "/dps-schedules",
+  "title": "DPS Schedule",
+  "subtitle": "Installments due across all DPS accounts",
+  "searchPlaceholder": "Search...",
+  "readOnly": true,
+  "defaults": {},
+  "columns": [
+    { "key": "account_no", "label": "DPS Account" },
+    { "key": "installment_no", "label": "#" },
+    { "key": "due_date", "label": "Due Date", "type": "date" },
+    { "key": "due_amount", "label": "Due", "type": "money" },
+    { "key": "paid_amount", "label": "Paid", "type": "money" },
+    { "key": "paid_date", "label": "Paid On", "type": "date" },
+    { "key": "status", "label": "Status", "badge": true }
+  ],
+  "filters": [
+    {
+      "name": "status",
+      "label": "Status",
+      "options": [
+        { "value": "Pending", "label": "Pending" },
+        { "value": "Partial", "label": "Partial" },
+        { "value": "Paid", "label": "Paid" },
+        { "value": "Overdue", "label": "Overdue" }
+      ]
+    }
+  ],
+  "fields": []
+}

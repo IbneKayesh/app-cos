@@ -1,0 +1,57 @@
+{
+  "endpoint": "/products",
+  "title": "Products",
+  "subtitle": "Savings, DPS and deposit schemes",
+  "searchPlaceholder": "Search code or name...",
+  "defaults": {
+    "status": "Active"
+  },
+  "columns": [
+    { "key": "code", "label": "Code" },
+    { "key": "name_en", "label": "Product" },
+    { "key": "product_category", "label": "Category" },
+    { "key": "description", "label": "Description" },
+    { "key": "status", "label": "Status", "badge": true }
+  ],
+  "filters": [
+    {
+      "name": "product_category",
+      "label": "Category",
+      "options": [
+        { "value": "SAVINGS", "label": "Savings" },
+        { "value": "DPS", "label": "DPS" },
+        { "value": "FDR", "label": "FDR" },
+        { "value": "LOAN", "label": "Loan" }
+      ]
+    }
+  ],
+  "fields": [
+    { "name": "code", "label": "Product Code", "required": true, "maxLength": 30 },
+    { "name": "name_en", "label": "Name", "required": true, "maxLength": 150 },
+    { "name": "name_bn", "label": "Name (Bangla)", "maxLength": 150 },
+    {
+      "name": "product_category",
+      "label": "Category",
+      "type": "select",
+      "required": true,
+      "options": [
+        { "value": "SAVINGS", "label": "Savings" },
+        { "value": "DPS", "label": "DPS" },
+        { "value": "FDR", "label": "FDR" },
+        { "value": "LOAN", "label": "Loan" }
+      ]
+    },
+    {
+      "name": "status",
+      "label": "Status",
+      "type": "select",
+      "required": true,
+      "options": [
+        { "value": "Active", "label": "Active" },
+        { "value": "Inactive", "label": "Inactive" },
+        { "value": "Stopped", "label": "Stopped" }
+      ]
+    },
+    { "name": "description", "label": "Description", "type": "textarea", "wide": true }
+  ]
+}

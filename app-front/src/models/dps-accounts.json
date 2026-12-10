@@ -1,0 +1,140 @@
+{
+  "endpoint": "/dps-accounts",
+  "title": "DPS Accounts",
+  "subtitle": "Deposit pension schemes",
+  "searchPlaceholder": "Search account no...",
+  "defaults": {
+    "status": "Active",
+    "frequency": "Monthly",
+    "duration_unit": "Months",
+    "duration": 12,
+    "total_installments": 12,
+    "profit_rate": 7.5,
+    "calculation_method": "Monthly compounding",
+    "installment_amount": 1000,
+    "expected_maturity_amount": 0,
+    "start_date": "@today",
+    "maturity_date": "@today"
+  },
+  "columns": [
+    { "key": "account_no", "label": "Account No" },
+    { "key": "member_name", "label": "Member" },
+    { "key": "installment_amount", "label": "Installment", "type": "money" },
+    { "key": "frequency", "label": "Frequency" },
+    { "key": "maturity_date", "label": "Maturity", "type": "date" },
+    { "key": "expected_maturity_amount", "label": "Expected Maturity", "type": "money" },
+    { "key": "status", "label": "Status", "badge": true }
+  ],
+  "filters": [
+    {
+      "name": "status",
+      "label": "Status",
+      "options": [
+        { "value": "Pending", "label": "Pending" },
+        { "value": "Active", "label": "Active" },
+        { "value": "Inactive", "label": "Inactive" },
+        { "value": "Closed", "label": "Closed" },
+        { "value": "Blocked", "label": "Blocked" },
+        { "value": "Stopped", "label": "Stopped" },
+        { "value": "Matured", "label": "Matured" },
+        { "value": "Defaulted", "label": "Defaulted" }
+      ]
+    }
+  ],
+  "fields": [
+    {
+      "name": "member_account_id",
+      "label": "Member Account",
+      "type": "select",
+      "required": true,
+      "wide": true,
+      "optionsFrom": {
+        "endpoint": "/member-accounts",
+        "labelTemplate": "{account_no} — {member_name}"
+      }
+    },
+    {
+      "name": "ledger_account_id",
+      "label": "Ledger Account",
+      "type": "select",
+      "required": true,
+      "optionsFrom": {
+        "endpoint": "/chart-of-accounts",
+        "labelTemplate": "{account_code} — {name_en}"
+      }
+    },
+    {
+      "name": "installment_amount",
+      "label": "Installment Amount",
+      "type": "number",
+      "required": true,
+      "min": 0
+    },
+    {
+      "name": "frequency",
+      "label": "Frequency",
+      "type": "select",
+      "required": true,
+      "options": [
+        { "value": "Daily", "label": "Daily" },
+        { "value": "Weekly", "label": "Weekly" },
+        { "value": "Monthly", "label": "Monthly" },
+        { "value": "Half-yearly", "label": "Half-yearly" },
+        { "value": "Yearly", "label": "Yearly" }
+      ]
+    },
+    { "name": "start_date", "label": "Start Date", "type": "date", "required": true },
+    { "name": "maturity_date", "label": "Maturity Date", "type": "date", "required": true },
+    { "name": "duration", "label": "Duration", "type": "number", "required": true, "min": 1 },
+    {
+      "name": "duration_unit",
+      "label": "Duration Unit",
+      "type": "select",
+      "required": true,
+      "options": [
+        { "value": "Days", "label": "Days" },
+        { "value": "Months", "label": "Months" },
+        { "value": "Years", "label": "Years" }
+      ]
+    },
+    {
+      "name": "total_installments",
+      "label": "Total Installments",
+      "type": "number",
+      "required": true,
+      "min": 1
+    },
+    {
+      "name": "profit_rate",
+      "label": "Profit Rate (%)",
+      "type": "number",
+      "required": true,
+      "min": 0,
+      "max": 100
+    },
+    { "name": "calculation_method", "label": "Calculation Method", "required": true },
+    {
+      "name": "expected_maturity_amount",
+      "label": "Expected Maturity Amount",
+      "type": "number",
+      "required": true,
+      "min": 0
+    },
+    {
+      "name": "status",
+      "label": "Status",
+      "type": "select",
+      "required": true,
+      "options": [
+        { "value": "Pending", "label": "Pending" },
+        { "value": "Active", "label": "Active" },
+        { "value": "Inactive", "label": "Inactive" },
+        { "value": "Closed", "label": "Closed" },
+        { "value": "Blocked", "label": "Blocked" },
+        { "value": "Stopped", "label": "Stopped" },
+        { "value": "Matured", "label": "Matured" },
+        { "value": "Defaulted", "label": "Defaulted" }
+      ]
+    }
+  ]
+}

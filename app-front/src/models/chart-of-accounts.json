@@ -1,0 +1,91 @@
+{
+  "endpoint": "/chart-of-accounts",
+  "title": "Chart of Accounts",
+  "subtitle": "Ledger accounts used by the accounting module",
+  "searchPlaceholder": "Search code or account...",
+  "defaults": {
+    "status": "Active",
+    "is_group": "false",
+    "is_system_account": "false",
+    "normal_balance": "DEBIT"
+  },
+  "columns": [
+    { "key": "account_code", "label": "Code" },
+    { "key": "name_en", "label": "Account" },
+    { "key": "account_type", "label": "Type" },
+    { "key": "normal_balance", "label": "Normal Balance" },
+    { "key": "status", "label": "Status", "badge": true }
+  ],
+  "filters": [
+    {
+      "name": "account_type",
+      "label": "Type",
+      "options": [
+        { "value": "ASSET", "label": "Asset" },
+        { "value": "LIABILITY", "label": "Liability" },
+        { "value": "EQUITY", "label": "Equity" },
+        { "value": "INCOME", "label": "Income" },
+        { "value": "EXPENSE", "label": "Expense" }
+      ]
+    }
+  ],
+  "fields": [
+    { "name": "account_code", "label": "Account Code", "required": true, "maxLength": 30 },
+    { "name": "name_en", "label": "Name", "required": true, "maxLength": 150 },
+    { "name": "name_bn", "label": "Name (Bangla)", "maxLength": 150 },
+    {
+      "name": "account_type",
+      "label": "Account Type",
+      "type": "select",
+      "required": true,
+      "options": [
+        { "value": "ASSET", "label": "Asset" },
+        { "value": "LIABILITY", "label": "Liability" },
+        { "value": "EQUITY", "label": "Equity" },
+        { "value": "INCOME", "label": "Income" },
+        { "value": "EXPENSE", "label": "Expense" }
+      ]
+    },
+    {
+      "name": "normal_balance",
+      "label": "Normal Balance",
+      "type": "select",
+      "required": true,
+      "options": [
+        { "value": "DEBIT", "label": "Debit" },
+        { "value": "CREDIT", "label": "Credit" }
+      ]
+    },
+    {
+      "name": "is_group",
+      "label": "Is Group Account",
+      "type": "select",
+      "required": true,
+      "options": [
+        { "value": "false", "label": "No" },
+        { "value": "true", "label": "Yes" }
+      ]
+    },
+    {
+      "name": "is_system_account",
+      "label": "System Account",
+      "type": "select",
+      "required": true,
+      "options": [
+        { "value": "false", "label": "No" },
+        { "value": "true", "label": "Yes" }
+      ]
+    },
+    {
+      "name": "status",
+      "label": "Status",
+      "type": "select",
+      "required": true,
+      "options": [
+        { "value": "Active", "label": "Active" },
+        { "value": "Inactive", "label": "Inactive" },
+        { "value": "Stopped", "label": "Stopped" }
+      ]
+    }
+  ]
+}
