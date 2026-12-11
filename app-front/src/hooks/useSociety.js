@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
-import { api } from '@/api/client.js';
-import { useConfirm } from '@/components/ConfirmDialog.jsx';
-import { useToast } from '@/components/Toast.jsx';
-import { useAlert } from '@/hooks/useAlert.jsx';
-import { toFormValues, validateField } from '@/lib/useResourcePage.js';
-import config from '@/models/societies.json';
+import { useCallback, useEffect, useState } from "react";
+import { api } from "@/api/client.js";
+import { useConfirm } from "@/components/ConfirmDialog.jsx";
+import { useToast } from "@/components/Toast.jsx";
+import { useAlert } from "@/hooks/useAlert.jsx";
+import { toFormValues, validateField } from "@/lib/useResourcePage.js";
+import config from "@/models/societies.json";
 
 /** State and actions for the Society page (list, create, edit and delete). */
 export function useSociety() {
@@ -12,63 +12,61 @@ export function useSociety() {
   const alert = useAlert();
   const confirm = useConfirm();
 
-  const [rows, setRows] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-
-  const [editing, setEditing] = useState(null);
-  const [values, setValues] = useState({});
-  const [saving, setSaving] = useState(false);
+  const [listData, setListData] = useState([]);
+  const [formData, setFormData] = useState({});
+  const [isBusy, setIsBusy] = useState(false);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     if (error) alert.danger(error);
     else alert.hide();
   }, [error, alert]);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError('');
+  const getAll = useCallback(async () => {
+    setIsBusy(true);
+    setError("");
     try {
-      const payload = await api.post(`${config.endpoint}/list`, { limit: 200 });
-      setRows(payload.data);
+      const payload = await api.post(`/societies/get-all`);
+      setListData(payload.data);
     } catch (loadError) {
       setError(loadError.message);
     } finally {
-      setLoading(false);
+      setIsBusy(false);
     }
   }, []);
 
   useEffect(() => {
-    load();
-  }, [load]);
+    getAll();
+  }, [getAll]);
 
-  const openCreate = () => {
-    setValues(toFormValues({}, config.fields, config.defaults));
-    setError('');
-    setEditing({});
+  const handleCreate = () => {
+    setError("");
+    setFormData(toFormValues({}, config.fields, config.defaults));
   };
 
-  const openEdit = (row) => {
-    setValues(toFormValues(row, config.fields, config.defaults));
-    setError('');
-    setEditing(row);
+  const handleEdit = (row) => {
+    setError("");
+    setFormData(row);
   };
 
-  const closeModal = () => {
-    setEditing(null);
-    setSaving(false);
-    setError('');
+  const handleClose = () => {
+    setIsBusy(false);
+    setError("");
+    setFormData(null);
   };
 
-  const changeField = (name, value) =>
-    setValues((current) => ({ ...current, [name]: value }));
+  const handleChange = (name, value) => {
+    setFormData((current) => ({ ...current, [name]: value }));
+  };
 
   const handleSubmit = async (event) => {
     event?.preventDefault();
-    setError('');
+    setError("");
 
     const errors = config.fields
-      .map((field) => validateField(field, values[field.name], Boolean(editing?.id)))
+      .map((field) =>
+        validateField(field, formData[field.name], Boolean(formData?.id)),
+      )
       .filter(Boolean);
 
     if (errors.length) {
@@ -78,40 +76,47 @@ export function useSociety() {
 
     const payload = {};
     for (const field of config.fields) {
-      const raw = values[field.name];
-      payload[field.name] = raw === undefined || raw === '' ? null : raw;
+      const raw = formData[field.name];
+      payload[field.name] = raw === undefined || raw === "" ? null : raw;
     }
 
-    setSaving(true);
+    setIsBusy(true);
     try {
-      if (editing.id) {
-        await api.post(`${config.endpoint}/update`, { id: editing.id, ...payload });
-        toast.success('Society updated');
+      if (formData.id) {
+        await api.post(`/societies/update`, {
+          id: formData.id,
+          ...payload,
+          user_id: "00000000-0000-0000-0000-000000000000",
+        });
+        toast.success("Society updated");
       } else {
-        await api.post(`${config.endpoint}/create`, payload);
-        toast.success('Society created');
+        await api.post(`/societies/create`, {
+          ...payload,
+          user_id: "00000000-0000-0000-0000-000000000000",
+        });
+        toast.success("Society created");
       }
-      closeModal();
-      await load();
+      handleClose();
+      await getAll();
     } catch (saveError) {
       setError(saveError.message);
       toast.error(saveError.message);
-      setSaving(false);
+      setIsBusy(false);
     }
   };
 
   const handleDelete = async (row) => {
     const confirmed = await confirm({
-      title: 'Delete society',
-      message: `Delete "${row.name_en || 'this society'}"? This cannot be undone.`,
-      confirmLabel: 'Delete',
+      title: "Delete society",
+      message: `Delete "${row.name_en || "this society"}"? This cannot be undone.`,
+      confirmLabel: "Delete",
     });
     if (!confirmed) return;
 
     try {
-      await api.post(`${config.endpoint}/delete`, { id: row.id });
-      toast.success('Society deleted');
-      await load();
+      await api.post(`/societies/delete`, { id: row.id });
+      toast.success("Society deleted");
+      await getAll();
     } catch (deleteError) {
       setError(deleteError.message);
       toast.error(deleteError.message);
@@ -119,16 +124,14 @@ export function useSociety() {
   };
 
   return {
-    rows,
-    loading,
+    listData,
+    formData,
+    isBusy,
     error,
-    editing,
-    values,
-    saving,
-    openCreate,
-    openEdit,
-    closeModal,
-    changeField,
+    handleClose,
+    handleCreate,
+    handleEdit,
+    handleChange,
     handleSubmit,
     handleDelete,
   };

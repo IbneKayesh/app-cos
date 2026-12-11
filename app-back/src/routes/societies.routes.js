@@ -1,159 +1,236 @@
-import { Router } from 'express';
-import { query } from '../config/db.js';
-import { env } from '../config/env.js';
-import { ApiError, asyncHandler } from '../utils/http.js';
+import { Router } from "express";
+import { query } from "../config/db.js";
+import { asyncHandler } from "../utils/http.js";
 
-export const societiesRouter = Router();
+export const societiesRoutes = Router();
 
-const TABLE = 'a_societies';
-const FROM = 'a_societies t';
-const SELECT = 't.*';
-const ORDER_BY = 't.name_en ASC';
-const WRITABLE = [
-  'society_code', 'name_en', 'name_bn', 'registration_no', 'registration_date',
-  'logo', 'email', 'phone', 'address_en', 'address_bn', 'country',
-  'currency_code', 'timezone', 'financial_year_start', 'status',
-];
 const REQUIRED = [
-  'society_code', 'name_en', 'registration_date', 'logo', 'email',
-  'country', 'currency_code', 'timezone', 'financial_year_start', 'status',
+  "society_code",
+  "name_en",
+  "registration_date",
+  "logo",
+  "email",
+  "country",
+  "currency_code",
+  "timezone",
+  "financial_year_start",
+  "status",
+  "user_id",
 ];
-const SEARCHABLE = ['society_code', 'name_en', 'email'];
-const FILTERS = [];
 
-function serialize(row) {
-  const { __total, ...clean } = row; // eslint-disable-line no-unused-vars
-  return clean;
-}
-
-function pick(body) {
-  const values = {};
-  for (const column of WRITABLE) {
-    if (body[column] !== undefined) values[column] = body[column];
-  }
-  return values;
-}
-
-function validateCreate(body) {
+function validateBody(body) {
   const missing = REQUIRED.filter(
-    (column) => body[column] === undefined || body[column] === null || body[column] === '',
+    (column) =>
+      body[column] === undefined ||
+      body[column] === null ||
+      body[column] === "",
   );
-  if (missing.length) throw new ApiError(400, `Missing required fields: ${missing.join(', ')}`);
+  if (missing.length) return missing.join(", ");
 }
 
-function validateUpdate(body) {
-  const empty = REQUIRED.filter(
-    (column) => body[column] !== undefined && (body[column] === null || body[column] === ''),
-  );
-  if (empty.length) throw new ApiError(400, `Missing required fields: ${empty.join(', ')}`);
-}
-
-societiesRouter.post(
-  '/list',
+societiesRoutes.post(
+  "/get-all",
   asyncHandler(async (req, res) => {
-    const params = req.body ?? {};
-    const page = Math.max(1, Number(params.page) || 1);
-    const limit = Math.min(200, Math.max(1, Number(params.limit) || 20));
-    const values = [];
-    const conditions = [];
+    const reqBody = req.body ?? {};
+    const params = [];
 
-    if (params.q && SEARCHABLE.length) {
-      values.push(`%${params.q}%`);
-      const term = `$${values.length}`;
-      conditions.push(`(${SEARCHABLE.map((column) => `t.${column} ILIKE ${term}`).join(' OR ')})`);
-    }
-    for (const column of FILTERS) {
-      const value = params[column];
-      if (value !== undefined && value !== null && value !== '') {
-        values.push(value);
-        conditions.push(`t.${column} = $${values.length}`);
-      }
-    }
-
-    const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
-    const result = await query(
-      `SELECT ${SELECT}, count(*) OVER() AS __total
-         FROM ${FROM} ${where}
-        ORDER BY ${ORDER_BY}
-        LIMIT $${values.length + 1} OFFSET $${values.length + 2}`,
-      [...values, limit, (page - 1) * limit],
-    );
-    const total = Number(result.rows[0]?.__total ?? 0);
-
+    const sql = `SELECT * FROM a_societies t
+    ORDER BY t.name_en ASC`;
+    const result = await query(sql, params);
     res.json({
-      data: result.rows.map(serialize),
-      meta: { page, limit, total, pages: Math.ceil(total / limit) || 1 },
+      data: result.rows,
+      meta: {
+        success: true,
+        message: "Data retrived successfully",
+        rows: result.rows.length,
+      },
     });
   }),
 );
 
-societiesRouter.post(
-  '/get',
+societiesRoutes.post(
+  "/create",
   asyncHandler(async (req, res) => {
-    const { id } = req.body ?? {};
-    if (!id) throw new ApiError(400, 'id is required');
-    const result = await query(`SELECT ${SELECT} FROM ${FROM} WHERE t.id = $1`, [id]);
-    if (!result.rows[0]) throw new ApiError(404, 'Record not found');
-    res.json({ data: serialize(result.rows[0]) });
-  }),
-);
+    const reqBody = req.body ?? {};
+    const isValid = validateBody(reqBody);
 
-societiesRouter.post(
-  '/create',
-  asyncHandler(async (req, res) => {
-    const body = pick(req.body ?? {});
-    validateCreate(body);
-    body.created_by = body.created_by || env.systemUserId;
-    body.updated_by = body.updated_by || env.systemUserId;
+    if (isValid !== undefined) {
+      return res.json({
+        data: {},
+        meta: {
+          success: false,
+          message: isValid + " is missing",
+          rows: 0,
+        },
+      });
+    }
 
-    const keys = Object.keys(body);
-    const inserted = await query(
-      `INSERT INTO ${TABLE} (${keys.join(', ')})
-       VALUES (${keys.map((_, index) => `$${index + 1}`).join(', ')})
-       RETURNING id`,
-      keys.map((key) => body[key]),
-    );
-    const result = await query(`SELECT ${SELECT} FROM ${FROM} WHERE t.id = $1`, [
-      inserted.rows[0].id,
-    ]);
-    res.status(201).json({ data: serialize(result.rows[0]) });
-  }),
-);
+    const {
+      society_code,
+      name_en,
+      name_bn,
+      registration_no,
+      registration_date,
+      logo,
+      email,
+      phone,
+      address_en,
+      address_bn,
+      country,
+      currency_code,
+      timezone,
+      financial_year_start,
+      status,
+      user_id,
+    } = reqBody;
 
-societiesRouter.post(
-  '/update',
-  asyncHandler(async (req, res) => {
-    const { id, ...rest } = req.body ?? {};
-    if (!id) throw new ApiError(400, 'id is required');
-    const body = pick(rest);
-    const keys = Object.keys(body);
-    if (!keys.length) throw new ApiError(400, 'No updatable fields provided');
-    validateUpdate(body);
-
-    body.updated_by = env.systemUserId;
-    const allKeys = [...keys, 'updated_by'];
     const result = await query(
-      `UPDATE ${TABLE}
-          SET ${allKeys.map((key, index) => `${key} = $${index + 1}`).join(', ')},
-              updated_at = now()
-        WHERE id = $${allKeys.length + 1}
-        RETURNING id`,
-      [...allKeys.map((key) => body[key]), id],
+      `INSERT INTO a_societies (society_code, name_en, name_bn, registration_no, registration_date, logo, 
+                  email, phone, address_en, address_bn, country, currency_code,
+                  timezone, financial_year_start, status, created_by, updated_by, created_at,
+                  updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6,
+                  $7, $8, $9, $10, $11, $12,
+                  $13, $14, $15, $16, $16, now(),
+                  now())
+       RETURNING id`,
+      [
+        society_code,
+        name_en,
+        name_bn,
+        registration_no,
+        registration_date,
+        logo,
+        email,
+        phone,
+        address_en,
+        address_bn,
+        country,
+        currency_code,
+        timezone,
+        financial_year_start,
+        status,
+        user_id,
+      ],
     );
-    if (!result.rows[0]) throw new ApiError(404, 'Record not found');
-
-    const updated = await query(`SELECT ${SELECT} FROM ${FROM} WHERE t.id = $1`, [id]);
-    res.json({ data: serialize(updated.rows[0]) });
+    res.json({
+      data: { id: result.rows[0].id },
+      meta: {
+        success: true,
+        message: "Data insert successfully",
+        rows: result.rows.length,
+      },
+    });
   }),
 );
 
-societiesRouter.post(
-  '/delete',
+societiesRoutes.post(
+  "/update",
   asyncHandler(async (req, res) => {
-    const { id } = req.body ?? {};
-    if (!id) throw new ApiError(400, 'id is required');
-    const result = await query(`DELETE FROM ${TABLE} WHERE id = $1`, [id]);
-    if (!result.rowCount) throw new ApiError(404, 'Record not found');
-    res.json({ data: { id } });
+    const reqBody = req.body ?? {};
+    const isValid = validateBody(reqBody);
+
+    if (isValid !== undefined) {
+      return res.json({
+        data: {},
+        meta: {
+          success: false,
+          message: isValid + " is missing",
+          rows: 0,
+        },
+      });
+    }
+
+    const {
+      id,
+      society_code,
+      name_en,
+      name_bn,
+      registration_no,
+      registration_date,
+      logo,
+      email,
+      phone,
+      address_en,
+      address_bn,
+      country,
+      currency_code,
+      timezone,
+      financial_year_start,
+      status,
+      user_id,
+    } = reqBody;
+
+    const result = await query(
+      `UPDATE a_societies
+      SET society_code = $1,
+          name_en = $2,
+          name_bn = $3,
+          registration_no = $4,
+          registration_date = $5,
+          logo = $6, 
+          email = $7,
+          phone = $8,
+          address_en = $9,
+          address_bn = $10,
+          country = $11,
+          currency_code = $12,
+          timezone = $13,
+          financial_year_start = $14,
+          status = $15,
+          updated_by = $16,
+          updated_at = now()
+      WHERE id = $17
+      RETURNING id`,
+      [
+        society_code,
+        name_en,
+        name_bn,
+        registration_no,
+        registration_date,
+        logo,
+        email,
+        phone,
+        address_en,
+        address_bn,
+        country,
+        currency_code,
+        timezone,
+        financial_year_start,
+        status,
+        user_id,
+        id,
+      ],
+    );
+    res.json({
+      data: { id: result.rows[0].id },
+      meta: {
+        success: true,
+        message: "Data updated successfully",
+        rows: result.rows.length,
+      },
+    });
+  }),
+);
+
+societiesRoutes.post(
+  "/delete",
+  asyncHandler(async (req, res) => {
+    const reqBody = req.body ?? {};
+    const { id } = reqBody;
+
+    const result = await query(
+      `DELETE FROM a_societies
+      WHERE id = $1`,
+      [id],
+    );
+    res.json({
+      data: { id: id },
+      meta: {
+        success: true,
+        message: "Data deleted successfully",
+        rows: result.rows.length,
+      },
+    });
   }),
 );

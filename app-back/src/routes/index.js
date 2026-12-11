@@ -8,7 +8,7 @@ import { transactionsRouter } from './transactions.routes.js';
 import { loanRouter } from './loans.routes.js';
 
 // One router per table: POST /{path}/{list|get|create|update|delete}.
-import { societiesRouter } from './societies.routes.js';
+import { societiesRoutes } from './societies.routes.js';
 import { branchesRouter } from './branches.routes.js';
 import { chartOfAccountsRouter } from './chart-of-accounts.routes.js';
 import { branchLedgersRouter } from './branch-ledgers.routes.js';
@@ -31,43 +31,43 @@ import { memberGroupsRouter } from './member-groups.routes.js';
 
 export const apiRouter = Router();
 
-apiRouter.post('/', (req, res) => {
-  res.json({
-    name: 'Society Management API',
-    method: 'POST only',
-    endpoints: [
-      'POST /api/login',
-      'POST /api/auth/login',
-      'POST /api/dashboard/summary',
-      'POST /api/societies/{list|get|create|update|delete}',
-      'POST /api/branches/{list|get|create|update|delete}',
-      'POST /api/chart-of-accounts/{list|get|create|update|delete}',
-      'POST /api/branch-ledgers/{list|get|create|update|delete}',
-      'POST /api/financial-years/{list|get|create|update|delete}',
-      'POST /api/accounting-periods/{list|get|create|update|delete}',
-      'POST /api/parties/{list|get|create|update|delete}',
-      'POST /api/expense-categories/{list|get|create|update|delete}',
-      'POST /api/members/{list|get|create|update|delete}',
-      'POST /api/members/profile',
-      'POST /api/member-accounts/{list|get|create|update|delete}',
-      'POST /api/products/{list|get|create|update|delete}',
-      'POST /api/savings-accounts/{list|get|create|update|delete}',
-      'POST /api/dps-accounts/{list|get|create|update|delete}',
-      'POST /api/dps-schedules/{list|get|create|update|delete}',
-      'POST /api/fdr-accounts/{list|get|create|update|delete}',
-      'POST /api/loans/{list|get|create|update|delete}',
-      'POST /api/loan-schedules/{list|get|create|update|delete}',
-      'POST /api/loan-penalties/{list|get|create|update|delete}',
-      'POST /api/audit-logs/{list|get}',
-      'POST /api/member-groups/{list|get|detail|create|update|delete}',
-      'POST /api/member-groups/{add-member|remove-member|collect|draw}',
-      'POST /api/journals/{list|get|create}',
-      'POST /api/loans/{approve|disburse|collect|penalty}',
-      'POST /api/reports/{profit-loss|balances|ledger|sub-ledger}',
-      'POST /api/transactions/{savings|dps|fdr|transfer|member-transfer|expense}',
-    ],
-  });
-});
+// apiRouter.post('/', (req, res) => {
+//   res.json({
+//     name: 'Society Management API',
+//     method: 'POST only',
+//     endpoints: [
+//       'POST /api/login',
+//       'POST /api/auth/login',
+//       'POST /api/dashboard/summary',
+//       'POST /api/societies/{list|get|create|update|delete}',
+//       'POST /api/branches/{list|get|create|update|delete}',
+//       'POST /api/chart-of-accounts/{list|get|create|update|delete}',
+//       'POST /api/branch-ledgers/{list|get|create|update|delete}',
+//       'POST /api/financial-years/{list|get|create|update|delete}',
+//       'POST /api/accounting-periods/{list|get|create|update|delete}',
+//       'POST /api/parties/{list|get|create|update|delete}',
+//       'POST /api/expense-categories/{list|get|create|update|delete}',
+//       'POST /api/members/{list|get|create|update|delete}',
+//       'POST /api/members/profile',
+//       'POST /api/member-accounts/{list|get|create|update|delete}',
+//       'POST /api/products/{list|get|create|update|delete}',
+//       'POST /api/savings-accounts/{list|get|create|update|delete}',
+//       'POST /api/dps-accounts/{list|get|create|update|delete}',
+//       'POST /api/dps-schedules/{list|get|create|update|delete}',
+//       'POST /api/fdr-accounts/{list|get|create|update|delete}',
+//       'POST /api/loans/{list|get|create|update|delete}',
+//       'POST /api/loan-schedules/{list|get|create|update|delete}',
+//       'POST /api/loan-penalties/{list|get|create|update|delete}',
+//       'POST /api/audit-logs/{list|get}',
+//       'POST /api/member-groups/{list|get|detail|create|update|delete}',
+//       'POST /api/member-groups/{add-member|remove-member|collect|draw}',
+//       'POST /api/journals/{list|get|create}',
+//       'POST /api/loans/{approve|disburse|collect|penalty}',
+//       'POST /api/reports/{profit-loss|balances|ledger|sub-ledger}',
+//       'POST /api/transactions/{savings|dps|fdr|transfer|member-transfer|expense}',
+//     ],
+//   });
+// });
 
 // Auth, dashboard, journals, reports and transaction helpers.
 apiRouter.use('/auth', authRouter);
@@ -80,7 +80,7 @@ apiRouter.use('/members', memberProfileRouter);
 apiRouter.use('/loans', loanRouter);
 
 // Table routes.
-apiRouter.use('/societies', societiesRouter);
+apiRouter.use('/societies', societiesRoutes);
 apiRouter.use('/branches', branchesRouter);
 apiRouter.use('/chart-of-accounts', chartOfAccountsRouter);
 apiRouter.use('/branch-ledgers', branchLedgersRouter);

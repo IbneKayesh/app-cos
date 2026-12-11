@@ -1,71 +1,78 @@
+
 -- 4.2 number sequences
--- Backing sequences for auto-generated numbers. Each sequence starts after the
--- highest suffix already present, so generated values never collide.
+-- Initialize sequences safely, including when tables are empty.
 
 BEGIN;
 
-CREATE SEQUENCE IF NOT EXISTS seq_member_no;
-CREATE SEQUENCE IF NOT EXISTS seq_member_account_no;
-CREATE SEQUENCE IF NOT EXISTS seq_product_code;
-CREATE SEQUENCE IF NOT EXISTS seq_fdr_no;
-CREATE SEQUENCE IF NOT EXISTS seq_loan_no;
-CREATE SEQUENCE IF NOT EXISTS seq_expense_category_code;
-CREATE SEQUENCE IF NOT EXISTS seq_journal_no;
+CREATE SEQUENCE IF NOT EXISTS seq_member_no MINVALUE 1 START WITH 1;
+CREATE SEQUENCE IF NOT EXISTS seq_member_account_no MINVALUE 1 START WITH 1;
+CREATE SEQUENCE IF NOT EXISTS seq_product_code MINVALUE 1 START WITH 1;
+CREATE SEQUENCE IF NOT EXISTS seq_fdr_no MINVALUE 1 START WITH 1;
+CREATE SEQUENCE IF NOT EXISTS seq_loan_no MINVALUE 1 START WITH 1;
+CREATE SEQUENCE IF NOT EXISTS seq_expense_category_code MINVALUE 1 START WITH 1;
+CREATE SEQUENCE IF NOT EXISTS seq_journal_no MINVALUE 1 START WITH 1;
 
 SELECT setval(
   'seq_member_no',
-  COALESCE((
-    SELECT max((substring(member_no from '([0-9]+)$'))::bigint) FROM c_members
-  ), 0),
-  true
+  GREATEST(COALESCE((
+    SELECT max((substring(member_no from '([0-9]+)$'))::bigint)
+    FROM c_members
+  ), 1), 1),
+  EXISTS (SELECT 1 FROM c_members)
 );
 
 SELECT setval(
   'seq_member_account_no',
-  COALESCE((
-    SELECT max((substring(account_no from '([0-9]+)$'))::bigint) FROM c_member_accounts
-  ), 0),
-  true
+  GREATEST(COALESCE((
+    SELECT max((substring(account_no from '([0-9]+)$'))::bigint)
+    FROM c_member_accounts
+  ), 1), 1),
+  EXISTS (SELECT 1 FROM c_member_accounts)
 );
 
 SELECT setval(
   'seq_product_code',
-  COALESCE((
-    SELECT max((substring(code from '([0-9]+)$'))::bigint) FROM c_products
-  ), 0),
-  true
+  GREATEST(COALESCE((
+    SELECT max((substring(code from '([0-9]+)$'))::bigint)
+    FROM c_products
+  ), 1), 1),
+  EXISTS (SELECT 1 FROM c_products)
 );
 
 SELECT setval(
   'seq_fdr_no',
-  COALESCE((
-    SELECT max((substring(fdr_no from '([0-9]+)$'))::bigint) FROM c_fdr_accounts
-  ), 0),
-  true
+  GREATEST(COALESCE((
+    SELECT max((substring(fdr_no from '([0-9]+)$'))::bigint)
+    FROM c_fdr_accounts
+  ), 1), 1),
+  EXISTS (SELECT 1 FROM c_fdr_accounts)
 );
 
 SELECT setval(
   'seq_loan_no',
-  COALESCE((
-    SELECT max((substring(loan_no from '([0-9]+)$'))::bigint) FROM c_loans
-  ), 0),
-  true
+  GREATEST(COALESCE((
+    SELECT max((substring(loan_no from '([0-9]+)$'))::bigint)
+    FROM c_loans
+  ), 1), 1),
+  EXISTS (SELECT 1 FROM c_loans)
 );
 
 SELECT setval(
   'seq_expense_category_code',
-  COALESCE((
-    SELECT max((substring(code from '([0-9]+)$'))::bigint) FROM b_expense_categories
-  ), 0),
-  true
+  GREATEST(COALESCE((
+    SELECT max((substring(code from '([0-9]+)$'))::bigint)
+    FROM b_expense_categories
+  ), 1), 1),
+  EXISTS (SELECT 1 FROM b_expense_categories)
 );
 
 SELECT setval(
   'seq_journal_no',
-  COALESCE((
-    SELECT max((substring(journal_no from '([0-9]+)$'))::bigint) FROM b_journal_entries
-  ), 0),
-  true
+  GREATEST(COALESCE((
+    SELECT max((substring(journal_no from '([0-9]+)$'))::bigint)
+    FROM b_journal_entries
+  ), 1), 1),
+  EXISTS (SELECT 1 FROM b_journal_entries)
 );
 
 COMMIT;

@@ -9,6 +9,7 @@ CREATE TABLE IF NOT EXISTS b_parties (
   id                    UUID PRIMARY KEY DEFAULT gen_random_uuid(),            -- Party ID
   society_id            UUID NOT NULL,                                         -- Society
   branch_id             UUID NOT NULL,                                         -- Branch
+  account_id            UUID NOT NULL,
   source_type           VARCHAR(50) NOT NULL,                                  -- Source module
   party_name            VARCHAR(50) NOT NULL,                                  -- Party name
   party_date            DATE NOT NULL,                                         -- Party date

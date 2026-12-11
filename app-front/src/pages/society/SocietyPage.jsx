@@ -12,15 +12,14 @@ import SocietyList from '@/pages/society/SocietyList.jsx';
 
 export default function SocietyPage() {
   const {
-    rows,
-    loading,
-    editing,
-    values,
-    saving,
-    openCreate,
-    openEdit,
-    closeModal,
-    changeField,
+    listData,
+    formData,
+    isBusy,
+    error,
+    handleClose,
+    handleCreate,
+    handleEdit,
+    handleChange,
     handleSubmit,
     handleDelete,
   } = useSociety();
@@ -28,20 +27,20 @@ export default function SocietyPage() {
   return (
     <PageCard>
       <PageCardHeader
-        title={editing ? (editing.id ? 'Edit Society' : 'New Society') : config.title}
-        subtitle={editing ? 'Update the society profile and settings' : config.subtitle}
+        title={formData ? (formData.id ? 'Edit Society' : 'New Society') : config.title}
+        subtitle={formData ? 'Update the society profile and settings' : config.subtitle}
         actions={
-          editing ? (
+          formData ? (
             <Button
               variant="secondary"
               size="sm"
               icon={<IconArrowLeft />}
-              onClick={closeModal}
+              onClick={handleClose}
             >
               Back to list
             </Button>
           ) : (
-            <Button size="sm" icon={<IconPlus />} onClick={openCreate}>
+            <Button size="sm" icon={<IconPlus />} onClick={handleCreate}>
               New society
             </Button>
           )
@@ -49,27 +48,27 @@ export default function SocietyPage() {
       />
 
       <PageCardBody>
-        {editing ? (
-          <SocietyForm values={values} onChange={changeField} />
+        {formData ? (
+          <SocietyForm values={formData} onChange={handleChange} />
         ) : (
           <SocietyList
-            rows={rows}
-            loading={loading}
-            onEdit={openEdit}
+            rows={listData}
+            loading={isBusy}
+            onEdit={handleEdit}
             onDelete={handleDelete}
           />
         )}
       </PageCardBody>
 
-      {editing && (
+      {formData && (
         <PageCardFooter
           right={
             <>
-              <Button variant="secondary" onClick={closeModal}>
+              <Button variant="secondary" onClick={handleClose}>
                 Cancel
               </Button>
-              <Button icon={<IconCheck />} onClick={handleSubmit} disabled={saving}>
-                {saving ? 'Saving...' : editing.id ? 'Save changes' : 'Create'}
+              <Button icon={<IconCheck />} onClick={handleSubmit} disabled={isBusy}>
+                {isBusy ? 'Saving...' : formData.id ? 'Save changes' : 'Create'}
               </Button>
             </>
           }

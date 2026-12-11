@@ -1,4 +1,4 @@
--- 2.9 parties as sub-ledgers
+-- 3.12 parties as sub-ledgers
 -- A party (b_parties) is a sub-ledger under one chart-of-accounts account.
 -- Savings and DPS accounts carry the party that owns the member sub-ledger.
 

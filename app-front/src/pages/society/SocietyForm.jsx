@@ -29,7 +29,7 @@ const MONTH_OPTIONS = [
 export default function SocietyForm({ values, onChange }) {
   return (
     <FormGrid>
-      <FormColumn span={3}>
+      <FormColumn span={2}>
         <InputText
           label="Society Code"
           required
@@ -38,7 +38,7 @@ export default function SocietyForm({ values, onChange }) {
         />
       </FormColumn>
 
-      <FormColumn span={3}>
+      <FormColumn span={2}>
         <InputText
           label="Registration No"
           value={values.registration_no ?? ''}
@@ -46,7 +46,7 @@ export default function SocietyForm({ values, onChange }) {
         />
       </FormColumn>
 
-      <FormColumn span={3}>
+      <FormColumn span={2}>
         <InputCalendar
           label="Registration Date"
           required
@@ -55,7 +55,7 @@ export default function SocietyForm({ values, onChange }) {
         />
       </FormColumn>
 
-      <FormColumn span={3}>
+      <FormColumn span={1}>
         <Dropdown
           label="Status"
           required
@@ -65,7 +65,7 @@ export default function SocietyForm({ values, onChange }) {
         />
       </FormColumn>
 
-      <FormColumn span={6}>
+      <FormColumn span={5}>
         <InputText
           label="Society Name"
           required
@@ -74,7 +74,7 @@ export default function SocietyForm({ values, onChange }) {
         />
       </FormColumn>
 
-      <FormColumn span={6}>
+      <FormColumn span={3}>
         <InputText
           label="Society Name (Bangla)"
           value={values.name_bn ?? ''}
@@ -82,7 +82,7 @@ export default function SocietyForm({ values, onChange }) {
         />
       </FormColumn>
 
-      <FormColumn span={4}>
+      <FormColumn span={2}>
         <InputText
           label="Email"
           type="email"
@@ -92,7 +92,7 @@ export default function SocietyForm({ values, onChange }) {
         />
       </FormColumn>
 
-      <FormColumn span={4}>
+      <FormColumn span={3}>
         <InputText
           label="Phone"
           type="tel"
@@ -101,7 +101,7 @@ export default function SocietyForm({ values, onChange }) {
         />
       </FormColumn>
 
-      <FormColumn span={4}>
+      <FormColumn span={2}>
         <InputText
           label="Logo Path"
           required
@@ -110,7 +110,7 @@ export default function SocietyForm({ values, onChange }) {
         />
       </FormColumn>
 
-      <FormColumn span={4}>
+      <FormColumn span={2}>
         <InputText
           label="Country"
           required
@@ -119,7 +119,7 @@ export default function SocietyForm({ values, onChange }) {
         />
       </FormColumn>
 
-      <FormColumn span={4}>
+      <FormColumn span={1}>
         <InputText
           label="Currency Code"
           required
@@ -128,7 +128,7 @@ export default function SocietyForm({ values, onChange }) {
         />
       </FormColumn>
 
-      <FormColumn span={4}>
+      <FormColumn span={2}>
         <InputText
           label="Timezone"
           required
@@ -137,7 +137,7 @@ export default function SocietyForm({ values, onChange }) {
         />
       </FormColumn>
 
-      <FormColumn span={4}>
+      <FormColumn span={2}>
         <Dropdown
           label="Financial Year Starts"
           required
@@ -147,7 +147,7 @@ export default function SocietyForm({ values, onChange }) {
         />
       </FormColumn>
 
-      <FormColumn span={8}>
+      <FormColumn span={4}>
         <InputTextArea
           label="Address"
           value={values.address_en ?? ''}
@@ -155,7 +155,7 @@ export default function SocietyForm({ values, onChange }) {
         />
       </FormColumn>
 
-      <FormColumn span={4}>
+      <FormColumn span={3}>
         <InputTextArea
           label="Address (Bangla)"
           value={values.address_bn ?? ''}

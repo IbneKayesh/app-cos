@@ -235,6 +235,32 @@ async function seed() {
       });
     }
 
+    
+    const parties = [
+      [ID.partyRahim, ID.branchMain, ID.savingsPayable, 'Member Accounts', 'Abdur Rahim'],
+      [ID.partyKarim, ID.branchCity, ID.savingsPayable, 'Member Accounts', 'Karim Uddin'],
+      [ID.partyRahimFdr, ID.branchMain, ID.fdrPayable, 'Member Accounts', 'Abdur Rahim'],
+      [ID.partyRahimLoan, ID.branchMain, ID.loanReceivable, 'Member Accounts', 'Abdur Rahim'],
+      [ID.partySupplies, ID.branchMain, ID.stationeryExpense, 'Expenses', 'Stationery Vendor'],
+      [ID.partySalary, ID.branchMain, ID.salaryExpense, 'Expenses', 'Office Staff'],
+    ];
+
+    for (const [id, branchId, accountId, sourceType, partyName] of parties) {
+      await insert(client, 'b_parties', {
+        id,
+        society_id: ID.society,
+        branch_id: branchId,
+        account_id: accountId,
+        source_type: sourceType,
+        party_name: partyName,
+        party_date: '2026-11-01',
+        party_address: 'Dhaka',
+        status: 'Active',
+        created_by: USER,
+        updated_by: USER,
+      });
+    }
+
     const memberAccounts = [
       [ID.accRahimSavings, ID.memberRahim, ID.productSavings, 'SAV-1001', 'Abdur Rahim — Savings', ID.savingsPayable],
       [ID.accRahimDps, ID.memberRahim, ID.productDps, 'DPS-1001', 'Abdur Rahim — Monthly DPS', ID.dpsPayable],
@@ -321,30 +347,6 @@ async function seed() {
       });
     }
 
-    const parties = [
-      [ID.partyRahim, ID.branchMain, ID.savingsPayable, 'Member Accounts', 'Abdur Rahim'],
-      [ID.partyKarim, ID.branchCity, ID.savingsPayable, 'Member Accounts', 'Karim Uddin'],
-      [ID.partyRahimFdr, ID.branchMain, ID.fdrPayable, 'Member Accounts', 'Abdur Rahim'],
-      [ID.partyRahimLoan, ID.branchMain, ID.loanReceivable, 'Member Accounts', 'Abdur Rahim'],
-      [ID.partySupplies, ID.branchMain, ID.stationeryExpense, 'Expenses', 'Stationery Vendor'],
-      [ID.partySalary, ID.branchMain, ID.salaryExpense, 'Expenses', 'Office Staff'],
-    ];
-
-    for (const [id, branchId, accountId, sourceType, partyName] of parties) {
-      await insert(client, 'b_parties', {
-        id,
-        society_id: ID.society,
-        branch_id: branchId,
-        account_id: accountId,
-        source_type: sourceType,
-        party_name: partyName,
-        party_date: '2026-11-01',
-        party_address: 'Dhaka',
-        status: 'Active',
-        created_by: USER,
-        updated_by: USER,
-      });
-    }
 
     for (const [id, code, name, accountId, partyId] of [
       [ID.expenseSupplies, 'EXP-001', 'Stationery', ID.stationeryExpense, ID.partySupplies],
