@@ -33,10 +33,10 @@ SELECT setval(
 SELECT setval(
   'seq_product_code',
   GREATEST(COALESCE((
-    SELECT max((substring(code from '([0-9]+)$'))::bigint)
-    FROM c_products
+    SELECT max((substring(product_code from '([0-9]+)$'))::bigint)
+    FROM a_products
   ), 1), 1),
-  EXISTS (SELECT 1 FROM c_products)
+  EXISTS (SELECT 1 FROM a_products)
 );
 
 SELECT setval(

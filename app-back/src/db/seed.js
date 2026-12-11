@@ -75,7 +75,7 @@ async function seed() {
     await insert(client, 'a_societies', {
       id: ID.society,
       society_code: 'SOM-001',
-      name_en: 'Samriddhi Multipurpose Co-operative Society',
+      name_en: 'My Life Style',
       name_bn: 'সমৃদ্ধি বহুমুখী সমবায় সমিতি',
       registration_no: 'REG-2026-001',
       registration_date: '2026-07-01',
@@ -113,7 +113,7 @@ async function seed() {
       id: ID.branchCity,
       society_id: ID.society,
       branch_code: 'BR-002',
-      name_en: 'Uttara Branch',
+      name_en: 'Outside Branch',
       name_bn: 'উত্তরা শাখা',
       phone: '+8801722222222',
       email: 'uttara@samriddhi.example',
@@ -192,11 +192,11 @@ async function seed() {
       [ID.productFdr, 'FDR-001', 'Fixed Deposit Receipt', 'FDR', 'Term deposit'],
     ];
 
-    for (const [id, code, name, category, description] of products) {
-      await insert(client, 'c_products', {
+    for (const [id, product_code, name, category, description] of products) {
+      await insert(client, 'a_products', {
         id,
         society_id: ID.society,
-        code,
+        product_code,
         name_en: name,
         product_category: category,
         description,
@@ -208,8 +208,8 @@ async function seed() {
 
     const members = [
       [ID.admin, 'ADM-0001', 'Admin User', 'admin123', 'Users', 'male', '+8801700000000'],
-      [ID.memberRahim, 'MEM-0001', 'Abdur Rahim', 'member123', 'General', 'male', '+8801712345678'],
-      [ID.memberKarim, 'MEM-0002', 'Karim Uddin', 'member123', 'General', 'male', '+8801798765432'],
+      [ID.memberRahim, 'MEM-0001', 'Jony', 'member123', 'General', 'male', '+8801712345678'],
+      [ID.memberKarim, 'MEM-0002', 'Job', 'member123', 'General', 'male', '+8801798765432']
     ];
 
     for (const [index, [id, memberNo, name, password, group, gender, phone]] of members.entries()) {

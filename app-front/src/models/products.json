@@ -7,7 +7,7 @@
     "status": "Active"
   },
   "columns": [
-    { "key": "code", "label": "Code" },
+    { "key": "product_code", "label": "Code" },
     { "key": "name_en", "label": "Product" },
     { "key": "product_category", "label": "Category" },
     { "key": "description", "label": "Description" },
@@ -26,7 +26,7 @@
     }
   ],
   "fields": [
-    { "name": "code", "label": "Product Code (auto)", "maxLength": 30 },
+    { "name": "product_code", "label": "Product Code (auto)", "maxLength": 30 },
     { "name": "name_en", "label": "Name", "required": true, "maxLength": 150 },
     { "name": "name_bn", "label": "Name (Bangla)", "maxLength": 150 },
     {

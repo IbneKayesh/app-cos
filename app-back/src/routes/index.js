@@ -44,6 +44,8 @@ apiRouter.use('/loans', loansRoutes);
 // Table routes.
 apiRouter.use('/societies', societiesRoutes);
 apiRouter.use('/branches', branchesRoutes);
+apiRouter.use('/products', productsRoutes);
+
 apiRouter.use('/chart-of-accounts', chartOfAccountsRoutes);
 apiRouter.use('/branch-ledgers', branchLedgersRoutes);
 apiRouter.use('/financial-years', financialYearsRoutes);
@@ -52,7 +54,6 @@ apiRouter.use('/parties', partiesRoutes);
 apiRouter.use('/expense-categories', expenseCategoriesRoutes);
 apiRouter.use('/members', membersCrudRoutes);
 apiRouter.use('/member-accounts', memberAccountsRoutes);
-apiRouter.use('/products', productsRoutes);
 apiRouter.use('/savings-accounts', savingsAccountsRoutes);
 apiRouter.use('/dps-accounts', dpsAccountsRoutes);
 apiRouter.use('/dps-schedules', dpsSchedulesRoutes);

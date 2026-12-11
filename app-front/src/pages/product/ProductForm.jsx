@@ -2,34 +2,22 @@ import FormGrid, { FormColumn } from '@/components/FormGrid.jsx';
 import Dropdown from '@/components/Dropdown.jsx';
 import InputText from '@/components/InputText.jsx';
 import InputTextArea from '@/components/InputTextArea.jsx';
-
-const CATEGORY_OPTIONS = [
-  { value: 'SAVINGS', label: 'Savings' },
-  { value: 'DPS', label: 'DPS' },
-  { value: 'FDR', label: 'FDR' },
-  { value: 'LOAN', label: 'Loan' },
-];
-
-const STATUS_OPTIONS = [
-  { value: 'Active', label: 'Active' },
-  { value: 'Inactive', label: 'Inactive' },
-  { value: 'Stopped', label: 'Stopped' },
-];
+import { PRODUCT_CATEGORY_OPTIONS, STATUS_OPTIONS } from "@/lib/utils.js";
 
 /** Product form on the shared 12-column form grid. */
 export default function ProductForm({ values, onChange }) {
   return (
     <FormGrid>
-      <FormColumn span={3}>
+      <FormColumn span={2}>
         <InputText
           label="Product Code (auto)"
           disabled
           placeholder="Auto-generated"
-          value={values.code ?? ''}
+          value={values.product_code ?? ''}
         />
       </FormColumn>
 
-      <FormColumn span={6}>
+      <FormColumn span={4}>
         <InputText
           label="Name"
           required
@@ -38,7 +26,7 @@ export default function ProductForm({ values, onChange }) {
         />
       </FormColumn>
 
-      <FormColumn span={3}>
+      <FormColumn span={1}>
         <Dropdown
           label="Status"
           required
@@ -48,7 +36,7 @@ export default function ProductForm({ values, onChange }) {
         />
       </FormColumn>
 
-      <FormColumn span={6}>
+      <FormColumn span={5}>
         <InputText
           label="Name (Bangla)"
           value={values.name_bn ?? ''}
@@ -56,17 +44,17 @@ export default function ProductForm({ values, onChange }) {
         />
       </FormColumn>
 
-      <FormColumn span={6}>
+      <FormColumn span={2}>
         <Dropdown
           label="Category"
           required
-          options={CATEGORY_OPTIONS}
+          options={PRODUCT_CATEGORY_OPTIONS}
           value={values.product_category ?? ''}
           onChange={(event) => onChange('product_category', event.target.value)}
         />
       </FormColumn>
 
-      <FormColumn span={12}>
+      <FormColumn span={10}>
         <InputTextArea
           label="Description"
           value={values.description ?? ''}

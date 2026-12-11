@@ -1,21 +1,22 @@
-import Button from '@/components/Button.jsx';
-import { IconCheck, IconArrowLeft, IconPlus } from '@/icons/index.jsx';
+import Button from "@/components/Button.jsx";
+import { IconCheck, IconArrowLeft, IconPlus } from "@/icons/index.jsx";
 import PageCard, {
   PageCardBody,
   PageCardFooter,
   PageCardHeader,
-} from '@/components/PageCard.jsx';
-import { useSociety } from '@/hooks/useSociety.js';
-import config from '@/models/societies.json';
-import SocietyForm from '@/pages/society/SocietyForm.jsx';
-import SocietyList from '@/pages/society/SocietyList.jsx';
+} from "@/components/PageCard.jsx";
+import { useSociety } from "@/hooks/useSociety.js";
+import SocietyForm from "@/pages/society/SocietyForm.jsx";
+import SocietyList from "@/pages/society/SocietyList.jsx";
 
 export default function SocietyPage() {
   const {
-    listData,
-    formData,
+    pgView,
+    pgName,
     isBusy,
     error,
+    listData,
+    formData,
     handleClose,
     handleCreate,
     handleEdit,
@@ -27,10 +28,10 @@ export default function SocietyPage() {
   return (
     <PageCard>
       <PageCardHeader
-        title={formData ? (formData.id ? 'Edit Society' : 'New Society') : config.title}
-        subtitle={formData ? 'Update the society profile and settings' : config.subtitle}
+        title={pgName.title}
+        subtitle={pgName.subtitle}
         actions={
-          formData ? (
+          pgView === "form" ? (
             <Button
               variant="secondary"
               size="sm"
@@ -48,7 +49,7 @@ export default function SocietyPage() {
       />
 
       <PageCardBody>
-        {formData ? (
+        {pgView === "form" ? (
           <SocietyForm values={formData} onChange={handleChange} />
         ) : (
           <SocietyList
@@ -60,15 +61,19 @@ export default function SocietyPage() {
         )}
       </PageCardBody>
 
-      {formData && (
+      {pgView === "form" && (
         <PageCardFooter
           right={
             <>
               <Button variant="secondary" onClick={handleClose}>
                 Cancel
               </Button>
-              <Button icon={<IconCheck />} onClick={handleSubmit} disabled={isBusy}>
-                {isBusy ? 'Saving...' : formData.id ? 'Save changes' : 'Create'}
+              <Button
+                icon={<IconCheck />}
+                onClick={handleSubmit}
+                disabled={isBusy}
+              >
+                {isBusy ? "Saving..." : formData.id ? "Save changes" : "Create"}
               </Button>
             </>
           }

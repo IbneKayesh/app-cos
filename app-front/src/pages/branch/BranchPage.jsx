@@ -1,24 +1,25 @@
-import Button from '@/components/Button.jsx';
-import { IconCheck, IconArrowLeft, IconPlus } from '@/icons/index.jsx';
+import Button from "@/components/Button.jsx";
+import { IconCheck, IconArrowLeft, IconPlus } from "@/icons/index.jsx";
 import PageCard, {
   PageCardBody,
   PageCardFooter,
   PageCardHeader,
-} from '@/components/PageCard.jsx';
-import { useBranch } from '@/hooks/useBranch.js';
-import config from '@/models/branches.json';
-import BranchForm from './BranchForm.jsx';
-import BranchList from './BranchList.jsx';
+} from "@/components/PageCard.jsx";
+import { useBranch } from "@/hooks/useBranch.js";
+import BranchForm from "./BranchForm.jsx";
+import BranchList from "./BranchList.jsx";
 
 export default function BranchPage() {
   const {
-    listData,
+    pgView,
+    pgName,
     isBusy,
     error,
+    listData,
     formData,
+    handleClose,
     handleCreate,
     handleEdit,
-    handleClose,
     handleChange,
     handleSubmit,
     handleDelete,
@@ -27,10 +28,10 @@ export default function BranchPage() {
   return (
     <PageCard>
       <PageCardHeader
-        title={formData ? (formData.id ? 'Edit Branch' : 'New Branch') : config.title}
-        subtitle={formData ? 'Update the branch details' : config.subtitle}
+        title={pgName.title}
+        subtitle={pgName.subtitle}
         actions={
-          formData ? (
+          pgView === "form" ? (
             <Button
               variant="secondary"
               size="sm"
@@ -48,7 +49,7 @@ export default function BranchPage() {
       />
 
       <PageCardBody>
-        {formData ? (
+        {pgView === "form" ? (
           <BranchForm values={formData} onChange={handleChange} />
         ) : (
           <BranchList
@@ -60,15 +61,19 @@ export default function BranchPage() {
         )}
       </PageCardBody>
 
-      {formData && (
+      {pgView === "form" && (
         <PageCardFooter
           right={
             <>
               <Button variant="secondary" onClick={handleClose}>
                 Cancel
               </Button>
-              <Button icon={<IconCheck />} onClick={handleSubmit} disabled={isBusy}>
-                {isBusy ? 'Saving...' : formData.id ? 'Save changes' : 'Create'}
+              <Button
+                icon={<IconCheck />}
+                onClick={handleSubmit}
+                disabled={isBusy}
+              >
+                {isBusy ? "Saving..." : formData.id ? "Save changes" : "Create"}
               </Button>
             </>
           }

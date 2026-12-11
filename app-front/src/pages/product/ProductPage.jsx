@@ -1,36 +1,38 @@
-import Button from '@/components/Button.jsx';
-import { IconCheck, IconArrowLeft, IconPlus } from '@/icons/index.jsx';
+import Button from "@/components/Button.jsx";
+import { IconCheck, IconArrowLeft, IconPlus } from "@/icons/index.jsx";
 import PageCard, {
   PageCardBody,
   PageCardFooter,
   PageCardHeader,
-} from '@/components/PageCard.jsx';
-import { useProduct } from '@/hooks/useProduct.js';
-import config from '@/models/products.json';
-import ProductForm from './ProductForm.jsx';
-import ProductList from './ProductList.jsx';
+} from "@/components/PageCard.jsx";
+import { useProducts } from "@/hooks/useProducts.js";
+import config from "@/models/products.json";
+import ProductForm from "./ProductForm.jsx";
+import ProductList from "./ProductList.jsx";
 
 export default function ProductPage() {
   const {
-    listData,
+    pgView,
+    pgName,
     isBusy,
     error,
+    listData,
     formData,
+    handleClose,
     handleCreate,
     handleEdit,
-    handleClose,
     handleChange,
     handleSubmit,
     handleDelete,
-  } = useProduct();
+  } = useProducts();
 
   return (
     <PageCard>
       <PageCardHeader
-        title={formData ? (formData.id ? 'Edit Product' : 'New Product') : config.title}
-        subtitle={formData ? 'Update the product' : config.subtitle}
+        title={pgName.title}
+        subtitle={pgName.subtitle}
         actions={
-          formData ? (
+          pgView === "form" ? (
             <Button
               variant="secondary"
               size="sm"
@@ -48,7 +50,7 @@ export default function ProductPage() {
       />
 
       <PageCardBody>
-        {formData ? (
+        {pgView === "form" ? (
           <ProductForm values={formData} onChange={handleChange} />
         ) : (
           <ProductList
@@ -60,15 +62,19 @@ export default function ProductPage() {
         )}
       </PageCardBody>
 
-      {formData && (
+      {pgView === "form" && (
         <PageCardFooter
           right={
             <>
               <Button variant="secondary" onClick={handleClose}>
                 Cancel
               </Button>
-              <Button icon={<IconCheck />} onClick={handleSubmit} disabled={isBusy}>
-                {isBusy ? 'Saving...' : formData.id ? 'Save changes' : 'Create'}
+              <Button
+                icon={<IconCheck />}
+                onClick={handleSubmit}
+                disabled={isBusy}
+              >
+                {isBusy ? "Saving..." : formData.id ? "Save changes" : "Create"}
               </Button>
             </>
           }

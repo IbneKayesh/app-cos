@@ -30,7 +30,7 @@
       "name": "branch_code",
       "label": "Branch Code",
       "type": "text",
-      "required": true,
+      "required": false,
       "minLength": 2,
       "maxLength": 30,
       "pattern": "^[A-Za-z0-9-]+$",

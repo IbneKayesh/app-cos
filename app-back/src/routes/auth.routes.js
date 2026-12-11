@@ -35,6 +35,7 @@ export const loginHandler = asyncHandler(async (req, res) => {
     throw new ApiError(403, `This member is ${member.status.toLowerCase()}`);
   }
 
+  //const login_log_sql = 'INSERT INTO a_user_login (society_id,branch_id,user_id,status)'
   delete member.login_password;
 
   res.json({

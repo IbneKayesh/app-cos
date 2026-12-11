@@ -16,6 +16,11 @@ export function useSociety() {
   const [formData, setFormData] = useState({});
   const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState("");
+  const [pgView, setPgView] = useState("list");
+  const [pgName, setPgName] = useState({
+    title: "Society List",
+    subtitle: "Registered society profile and settings",
+  });
 
   useEffect(() => {
     if (error) alert.danger(error);
@@ -42,17 +47,32 @@ export function useSociety() {
   const handleCreate = () => {
     setError("");
     setFormData(toFormValues({}, config.fields, config.defaults));
+    setPgView("form");
+    setPgName({
+      title: "New Society",
+      subtitle: "Create new society profile",
+    });
   };
 
   const handleEdit = (row) => {
     setError("");
     setFormData(row);
+    setPgView("form");
+    setPgName({
+      title: "Edit Society",
+      subtitle: "Update the society profile and settings",
+    });
   };
 
   const handleClose = () => {
     setIsBusy(false);
     setError("");
     setFormData(null);
+    setPgView("list");
+    setPgName({
+      title: "Society List",
+      subtitle: "Registered society profile and settings",
+    });
   };
 
   const handleChange = (name, value) => {
@@ -86,13 +106,11 @@ export function useSociety() {
         await api.post(`/societies/update`, {
           id: formData.id,
           ...payload,
-          user_id: "00000000-0000-0000-0000-000000000000",
         });
         toast.success("Society updated");
       } else {
         await api.post(`/societies/create`, {
           ...payload,
-          user_id: "00000000-0000-0000-0000-000000000000",
         });
         toast.success("Society created");
       }
@@ -124,10 +142,12 @@ export function useSociety() {
   };
 
   return {
-    listData,
-    formData,
+    pgView,
+    pgName,
     isBusy,
     error,
+    listData,
+    formData,
     handleClose,
     handleCreate,
     handleEdit,

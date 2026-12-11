@@ -1,14 +1,14 @@
--- 3.3 products
+-- 1.3 products
 -- Group 3
 -- Generated from pre-tables/ — table is created without foreign keys;
 -- all FKs, composite uniques and indexes live in 99_constraints.sql.
 
 BEGIN;
 
-CREATE TABLE IF NOT EXISTS c_products (
+CREATE TABLE IF NOT EXISTS a_products (
   id                UUID PRIMARY KEY DEFAULT gen_random_uuid(),                -- Product ID
   society_id        UUID NOT NULL,                                             -- Society
-  code              VARCHAR(30) NOT NULL,                                      -- Product code
+  product_code      VARCHAR(30) NOT NULL,                                      -- Product code
   name_en           VARCHAR(150) NOT NULL,                                     -- Product name
   name_bn           VARCHAR(150),                                     -- Bangla name
   product_category  VARCHAR(30),                                      -- SAVINGS, DPS, FDR, LOAN

@@ -156,14 +156,14 @@ CREATE INDEX idx_members_branch ON c_members (branch_id);
 CREATE INDEX idx_members_name ON c_members (name_en);
 CREATE INDEX idx_members_phone ON c_members (phone);
 
-ALTER TABLE c_products
+ALTER TABLE a_products
   ADD CONSTRAINT fk_products_society
   FOREIGN KEY (society_id) REFERENCES a_societies (id) ON DELETE RESTRICT;
 
-ALTER TABLE c_products
-  ADD CONSTRAINT uq_products_code UNIQUE (society_id, code);
+ALTER TABLE a_products
+  ADD CONSTRAINT uq_products_code UNIQUE (society_id, product_code);
 
-CREATE INDEX idx_products_category ON c_products (society_id, product_category);
+CREATE INDEX idx_products_category ON a_products (society_id, product_category);
 
 ALTER TABLE c_member_accounts
   ADD CONSTRAINT fk_member_accounts_society
@@ -179,7 +179,7 @@ ALTER TABLE c_member_accounts
 
 ALTER TABLE c_member_accounts
   ADD CONSTRAINT fk_member_accounts_product
-  FOREIGN KEY (product_id) REFERENCES c_products (id) ON DELETE RESTRICT;
+  FOREIGN KEY (product_id) REFERENCES a_products (id) ON DELETE RESTRICT;
 
 ALTER TABLE c_member_accounts
   ADD CONSTRAINT fk_member_accounts_ledger

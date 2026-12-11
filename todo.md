@@ -1,2 +1,11 @@
-society -
-- Society Code : auto generate
+society
+branch
+products
+
+
+members
+
+savings
+dps
+fdr
+loan

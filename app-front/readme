@@ -1,6 +1,0 @@
-- react js + vite (will create manually)
-- src/components/Button.jsx (generate required html elements)
-- 100% raw css
-- generate index.css for css vairables, App.css for app css
-- mobile + web both view must be optimized
-- Layout.jsx for UI holder

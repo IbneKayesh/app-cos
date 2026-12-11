@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
-import { api } from '@/api/client.js';
-import { useConfirm } from '@/components/ConfirmDialog.jsx';
-import { useToast } from '@/components/Toast.jsx';
-import { useAlert } from '@/hooks/useAlert.jsx';
-import { toFormValues, validateField } from '@/lib/useResourcePage.js';
-import config from '@/models/branches.json';
+import { useCallback, useEffect, useState } from "react";
+import { api } from "@/api/client.js";
+import { useConfirm } from "@/components/ConfirmDialog.jsx";
+import { useToast } from "@/components/Toast.jsx";
+import { useAlert } from "@/hooks/useAlert.jsx";
+import { toFormValues, validateField } from "@/lib/useResourcePage.js";
+import config from "@/models/branches.json";
 
 /** State and actions for the Branch page (list, create, edit and delete). */
 export function useBranch() {
@@ -13,10 +13,14 @@ export function useBranch() {
   const confirm = useConfirm();
 
   const [listData, setListData] = useState([]);
-  const [isBusy, setIsBusy] = useState(false);
-  const [error, setError] = useState('');
-
   const [formData, setFormData] = useState({});
+  const [isBusy, setIsBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [pgView, setPgView] = useState("list");
+  const [pgName, setPgName] = useState({
+    title: "Branch List",
+    subtitle: "Registered branch profile and settings",
+  });
 
   useEffect(() => {
     if (error) alert.danger(error);
@@ -25,9 +29,9 @@ export function useBranch() {
 
   const getAll = useCallback(async () => {
     setIsBusy(true);
-    setError('');
+    setError("");
     try {
-      const payload = await api.post(`${config.endpoint}/get-all`, { limit: 200 });
+      const payload = await api.post(`/branches/get-all`);
       setListData(payload.data);
     } catch (loadError) {
       setError(loadError.message);
@@ -41,30 +45,48 @@ export function useBranch() {
   }, [getAll]);
 
   const handleCreate = () => {
+    setError("");
     setFormData(toFormValues({}, config.fields, config.defaults));
-    setError('');
+    setPgView("form");
+    setPgName({
+      title: "New Branch",
+      subtitle: "Create new branch profile",
+    });
   };
 
   const handleEdit = (row) => {
-    setFormData({ ...toFormValues(row, config.fields, config.defaults), id: row.id });
-    setError('');
+    setError("");
+    setFormData(row);
+    setPgView("form");
+    setPgName({
+      title: "Edit Branch",
+      subtitle: "Update the branch profile and settings",
+    });
   };
 
   const handleClose = () => {
     setIsBusy(false);
-    setError('');
+    setError("");
     setFormData(null);
+    setPgView("list");
+    setPgName({
+      title: "Branch List",
+      subtitle: "Registered branch profile and settings",
+    });
   };
 
-  const handleChange = (name, value) =>
+  const handleChange = (name, value) => {
     setFormData((current) => ({ ...current, [name]: value }));
+  };
 
   const handleSubmit = async (event) => {
     event?.preventDefault();
-    setError('');
+    setError("");
 
     const errors = config.fields
-      .map((field) => validateField(field, formData[field.name], Boolean(formData?.id)))
+      .map((field) =>
+        validateField(field, formData[field.name], Boolean(formData?.id)),
+      )
       .filter(Boolean);
 
     if (errors.length) {
@@ -75,17 +97,22 @@ export function useBranch() {
     const payload = {};
     for (const field of config.fields) {
       const raw = formData[field.name];
-      payload[field.name] = raw === undefined || raw === '' ? null : raw;
+      payload[field.name] = raw === undefined || raw === "" ? null : raw;
     }
 
     setIsBusy(true);
     try {
       if (formData.id) {
-        await api.post(`${config.endpoint}/update`, { id: formData.id, ...payload });
-        toast.success('Branch updated');
+        await api.post(`/branches/update`, {
+          id: formData.id,
+          ...payload,
+        });
+        toast.success("Branch updated");
       } else {
-        await api.post(`${config.endpoint}/create`, payload);
-        toast.success('Branch created');
+        await api.post(`/branches/create`, {
+          ...payload,
+        });
+        toast.success("Branch created");
       }
       handleClose();
       await getAll();
@@ -98,15 +125,15 @@ export function useBranch() {
 
   const handleDelete = async (row) => {
     const confirmed = await confirm({
-      title: 'Delete branch',
-      message: `Delete "${row.name_en || 'this branch'}"? This cannot be undone.`,
-      confirmLabel: 'Delete',
+      title: "Delete branch",
+      message: `Delete "${row.name_en || "this branch"}"? This cannot be undone.`,
+      confirmLabel: "Delete",
     });
     if (!confirmed) return;
 
     try {
-      await api.post(`${config.endpoint}/delete`, { id: row.id });
-      toast.success('Branch deleted');
+      await api.post(`/branches/delete`, { id: row.id });
+      toast.success("Branch deleted");
       await getAll();
     } catch (deleteError) {
       setError(deleteError.message);
@@ -115,13 +142,15 @@ export function useBranch() {
   };
 
   return {
-    listData,
+    pgView,
+    pgName,
     isBusy,
     error,
+    listData,
     formData,
+    handleClose,
     handleCreate,
     handleEdit,
-    handleClose,
     handleChange,
     handleSubmit,
     handleDelete,
