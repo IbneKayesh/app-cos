@@ -48,6 +48,13 @@
       }
     },
     {
+      "name": "party_id",
+      "label": "Sub-ledger Party",
+      "type": "select",
+      "required": true,
+      "optionsFrom": { "endpoint": "/parties", "labelKey": "party_name" }
+    },
+    {
       "name": "ledger_account_id",
       "label": "Ledger Account",
       "type": "select",

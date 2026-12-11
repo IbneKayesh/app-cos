@@ -1,5 +1,5 @@
 import { createContext, useContext, useMemo, useState } from 'react';
-import { api } from '../api/client.js';
+import { api } from '@/api/client.js';
 
 const STORAGE_KEY = 'coop_member';
 const AuthContext = createContext(null);

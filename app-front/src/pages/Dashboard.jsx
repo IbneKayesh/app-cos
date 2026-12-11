@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
+import { useAlert } from '@/hooks/useAlert.jsx';
 import { Link } from 'react-router-dom';
-import { api } from '../api/client.js';
-import { formatDate, formatMoney, statusClass } from '../lib/format.js';
+import { api } from '@/api/client.js';
+import { formatDate, formatMoney, statusClass } from '@/lib/format.js';
 
 function StatCard({ label, value, hint, accent }) {
   return (
@@ -14,6 +15,7 @@ function StatCard({ label, value, hint, accent }) {
 }
 
 export default function Dashboard() {
+  const { danger, hide } = useAlert();
   const [summary, setSummary] = useState(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
@@ -26,8 +28,13 @@ export default function Dashboard() {
       .finally(() => setLoading(false));
   }, []);
 
+  useEffect(() => {
+    if (error) danger(error);
+    else hide();
+  }, [error, danger, hide]);
+
   if (loading) return <div className="card empty-state">Loading dashboard...</div>;
-  if (error) return <div className="alert alert-danger">{error}</div>;
+  if (error) return null;
   if (!summary) return null;
 
   return (
@@ -144,8 +151,8 @@ export default function Dashboard() {
             <strong>{summary.schedules.overdue}</strong> DPS installment(s) are overdue.
           </p>
         </div>
-        <Link className="btn btn-secondary btn-sm" to="/schedules">
-          Review schedule
+        <Link className="btn btn-secondary btn-sm" to="/dps">
+          Review DPS accounts
         </Link>
       </div>
     </section>

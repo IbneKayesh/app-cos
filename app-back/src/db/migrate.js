@@ -27,12 +27,23 @@ async function migrate() {
     if (fresh) {
       await client.query(`
         DROP TABLE IF EXISTS
+          b_audit_logs,
+          c_member_group_payouts, c_member_group_deposits,
+          c_member_group_members, c_member_groups,
+          c_loan_penalties, c_loan_schedules, c_loans, c_fdr_accounts,
           c_dps_schedules, c_dps_accounts, c_savings_accounts, c_member_accounts,
-          c_products, c_members,
+          c_products, c_members, b_expense_categories,
           b_journal_lines, b_journal_entries, b_parties, b_accounting_periods,
           b_financial_years, b_branches_coa, b_chart_of_accounts,
           a_branches, a_societies
         CASCADE
+      `);
+      // Keep this even though 4.3 drops the sequences: a --fresh database that
+      // never ran 4.3 would otherwise fail when 4.2 recreates them.
+      await client.query(`
+        DROP SEQUENCE IF EXISTS
+          seq_member_no, seq_member_account_no, seq_product_code, seq_fdr_no,
+          seq_loan_no, seq_expense_category_code, seq_journal_no
       `);
       await client.query('DELETE FROM schema_migrations');
       console.log('Dropped existing tables (--fresh)');

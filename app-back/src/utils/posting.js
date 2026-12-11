@@ -1,0 +1,209 @@
+import { env } from '../config/env.js';
+import { ApiError } from './http.js';
+import { nextNumber } from './numbers.js';
+
+/** Rounds a positive amount to 4 decimals, rejecting zero/negative input. */
+export function toAmount(value, label = 'Amount') {
+  const amount = Number(value ?? 0);
+  if (!Number.isFinite(amount) || amount <= 0) {
+    throw new ApiError(400, `${label} must be a positive number`);
+  }
+  return Math.round(amount * 10000) / 10000;
+}
+
+export function roundMoney(value) {
+  return Math.round(Number(value ?? 0) * 10000) / 10000;
+}
+
+export function today() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+/** Finds the financial year and accounting period that cover a date. */
+export async function findPeriodForDate(client, date) {
+  const year = await client.query(
+    `SELECT id FROM b_financial_years
+      WHERE $1 BETWEEN start_date AND end_date
+      ORDER BY start_date DESC LIMIT 1`,
+    [date],
+  );
+  const period = await client.query(
+    `SELECT id FROM b_accounting_periods
+      WHERE $1 BETWEEN start_date AND end_date
+      ORDER BY start_date DESC LIMIT 1`,
+    [date],
+  );
+
+  if (!year.rows[0] || !period.rows[0]) {
+    throw new ApiError(
+      400,
+      `No financial year and accounting period cover ${date}. Create them first.`,
+    );
+  }
+  return { financialYearId: year.rows[0].id, periodId: period.rows[0].id };
+}
+
+/** Returns the party (sub-ledger) id for a name, creating it when missing. */
+export async function findOrCreateParty(
+  client,
+  { name, branchId, societyId, date, sourceType = 'Member Accounts', accountId = null },
+) {
+  const existing = await client.query(
+    `SELECT id, account_id FROM b_parties
+      WHERE party_name = $1 AND branch_id = $2
+      ORDER BY created_at LIMIT 1`,
+    [name, branchId],
+  );
+
+  if (existing.rows[0]) {
+    const party = existing.rows[0];
+    if (accountId && !party.account_id) {
+      await client.query(
+        `UPDATE b_parties SET account_id = $1, updated_at = now() WHERE id = $2`,
+        [accountId, party.id],
+      );
+    }
+    return party.id;
+  }
+
+  const created = await client.query(
+    `INSERT INTO b_parties
+       (society_id, branch_id, account_id, source_type, party_name, party_date,
+        party_address, status, created_by, updated_by)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,'Active',$8,$8)
+     RETURNING id`,
+    [
+      societyId || env.defaultSocietyId,
+      branchId,
+      accountId,
+      sourceType,
+      name,
+      date,
+      'Sub-ledger',
+      env.systemUserId,
+    ],
+  );
+  return created.rows[0].id;
+}
+
+/**
+ * Inserts a balanced journal entry and its lines inside an existing
+ * transaction client. Lines: [{ account_id, party_id, description, debit, credit }].
+ */
+export async function insertJournal(
+  client,
+  {
+    societyId,
+    branchId,
+    date,
+    journalType,
+    sourceType,
+    sourceId = null,
+    narration,
+    prefix = 'JV',
+    lines,
+    userId,
+    status = 'Active',
+  },
+) {
+  const { financialYearId, periodId } = await findPeriodForDate(client, date);
+  const actor = userId || env.systemUserId;
+
+  const prepared = lines.map((line, index) => {
+    if (!line.account_id) throw new ApiError(400, `Line ${index + 1} needs an account`);
+    if (!line.party_id) throw new ApiError(400, `Line ${index + 1} needs a party`);
+    if (!line.description) throw new ApiError(400, `Line ${index + 1} needs a description`);
+
+    const debit = roundMoney(line.debit ?? 0);
+    const credit = roundMoney(line.credit ?? 0);
+    if ((debit > 0 && credit > 0) || (debit === 0 && credit === 0)) {
+      throw new ApiError(
+        400,
+        `Line ${index + 1} must have either a debit or a credit amount`,
+      );
+    }
+
+    return {
+      account_id: line.account_id,
+      party_id: line.party_id,
+      description: line.description,
+      debit,
+      credit,
+      line_no: line.line_no ?? index + 1,
+    };
+  });
+
+  const totalDebit = roundMoney(prepared.reduce((sum, line) => sum + line.debit, 0));
+  const totalCredit = roundMoney(prepared.reduce((sum, line) => sum + line.credit, 0));
+
+  if (Math.abs(totalDebit - totalCredit) > 0.0001) {
+    throw new ApiError(
+      400,
+      `Journal is not balanced: debit ${totalDebit} vs credit ${totalCredit}`,
+    );
+  }
+
+  const journalNo = await nextNumber(client, {
+    table: 'b_journal_entries',
+    column: 'journal_no',
+    prefix,
+    pad: 4,
+    societyId,
+    date,
+    filterColumn: 'journal_date',
+    filterValue: date,
+    includeDate: true,
+  });
+
+  const entry = await client.query(
+    `INSERT INTO b_journal_entries
+       (society_id, branch_id, financial_year_id, accounting_period_id,
+        journal_no, journal_date, journal_type, source_type, source_id,
+        narration, total_debit, total_credit, status,
+        created_by, updated_by, approved_by)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$14,$14)
+     RETURNING id`,
+    [
+      societyId || env.defaultSocietyId,
+      branchId,
+      financialYearId,
+      periodId,
+      journalNo,
+      date,
+      journalType,
+      sourceType,
+      sourceId,
+      narration,
+      totalDebit,
+      totalCredit,
+      status,
+      actor,
+    ],
+  );
+
+  const id = entry.rows[0].id;
+
+  for (const line of prepared) {
+    await client.query(
+      `INSERT INTO b_journal_lines
+         (society_id, branch_id, journal_entry_id, account_id, party_id,
+          description, debit, credit, line_no, status, created_by, updated_by)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$11)`,
+      [
+        societyId || env.defaultSocietyId,
+        branchId,
+        id,
+        line.account_id,
+        line.party_id,
+        line.description,
+        line.debit,
+        line.credit,
+        line.line_no,
+        status,
+        actor,
+      ],
+    );
+  }
+
+  return { id, journalNo, totalDebit, totalCredit };
+}

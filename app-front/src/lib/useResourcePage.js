@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { api } from '../api/client.js';
-import { useToast } from '../components/Toast.jsx';
+import { api } from '@/api/client.js';
+import { useConfirm } from '@/components/ConfirmDialog.jsx';
+import { useToast } from '@/components/Toast.jsx';
 
 const TODAY = '@today';
 
@@ -68,6 +69,7 @@ export function validateField(field, raw, isEdit) {
 export function useResourcePage(config) {
   const { endpoint, fields = [], title } = config;
   const toast = useToast();
+  const confirm = useConfirm();
   const singular = config.singular || title.replace(/s$/, '');
 
   const [rows, setRows] = useState([]);
@@ -81,8 +83,6 @@ export function useResourcePage(config) {
   const [saving, setSaving] = useState(false);
   const [options, setOptions] = useState({});
 
-  const [confirming, setConfirming] = useState(null);
-  const [deleting, setDeleting] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -209,35 +209,26 @@ export function useResourcePage(config) {
     }
   };
 
-  // Opens ConfirmDialog; the actual call happens in confirmDelete.
-  const handleDelete = (row) => setConfirming(row);
+  const handleDelete = async (row) => {
+    const label =
+      row.name_en || row.account_no || row.member_no || 'this record';
 
-  const cancelDelete = () => {
-    if (deleting) return;
-    setConfirming(null);
-  };
+    const confirmed = await confirm({
+      title: `Delete ${singular.toLowerCase()}`,
+      message: `Delete "${label}"? This cannot be undone.`,
+      confirmLabel: 'Delete',
+    });
+    if (!confirmed) return;
 
-  const confirmDelete = async () => {
-    if (!confirming) return;
-
-    setDeleting(true);
     try {
-      await api.post(`${endpoint}/delete`, { id: confirming.id });
+      await api.post(`${endpoint}/delete`, { id: row.id });
       toast.success(`${singular} deleted`);
-      setConfirming(null);
       await load();
     } catch (deleteError) {
       setError(deleteError.message);
       toast.error(deleteError.message);
-      setConfirming(null);
-    } finally {
-      setDeleting(false);
     }
   };
-
-  const deleteLabel = confirming
-    ? confirming.name_en || confirming.account_no || confirming.member_no || 'this record'
-    : '';
 
   return {
     rows,
@@ -251,11 +242,6 @@ export function useResourcePage(config) {
     formError,
     saving,
     optionsFor,
-    confirming,
-    deleting,
-    deleteLabel,
-    confirmDelete,
-    cancelDelete,
     openCreate,
     openEdit,
     closeModal,

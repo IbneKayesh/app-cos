@@ -17,18 +17,29 @@ export function formatMoney(value) {
   });
 }
 
+export function formatDateTime(value) {
+  if (!value) return '—';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return String(value);
+  return date.toISOString().slice(0, 19).replace('T', ' ');
+}
+
 export function formatCell(value, type) {
   if (type === 'date') return formatDate(value);
+  if (type === 'datetime') return formatDateTime(value);
   if (type === 'money') return formatMoney(value);
+  if (type === 'boolean') return value ? 'Yes' : 'No';
   if (value === null || value === undefined || value === '') return '—';
   return String(value);
 }
 
 export function statusClass(status) {
   const value = String(status || '').toLowerCase();
-  if (['active', 'paid', 'approved', 'completed'].includes(value)) return 'badge badge-success';
-  if (['pending', 'partial', 'draft'].includes(value)) return 'badge badge-warning';
-  if (['overdue', 'defaulted', 'blocked', 'stopped', 'inactive'].includes(value)) {
+  if (['active', 'paid', 'approved', 'completed', 'insert'].includes(value)) {
+    return 'badge badge-success';
+  }
+  if (['pending', 'partial', 'draft', 'update'].includes(value)) return 'badge badge-warning';
+  if (['overdue', 'defaulted', 'blocked', 'stopped', 'inactive', 'delete'].includes(value)) {
     return 'badge badge-danger';
   }
   if (['closed', 'matured'].includes(value)) return 'badge badge-neutral';

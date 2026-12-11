@@ -1,0 +1,61 @@
+{
+  "endpoint": "/expense-categories",
+  "title": "Expense Categories",
+  "subtitle": "Expense ledgers and their sub-ledger parties",
+  "searchPlaceholder": "Search code or name...",
+  "defaults": {
+    "status": "Active"
+  },
+  "columns": [
+    { "key": "code", "label": "Code" },
+    { "key": "name_en", "label": "Category" },
+    { "key": "account_name", "label": "Expense Ledger" },
+    { "key": "party_name", "label": "Sub-ledger Party" },
+    { "key": "description", "label": "Description" },
+    { "key": "status", "label": "Status", "badge": true }
+  ],
+  "filters": [
+    {
+      "name": "status",
+      "label": "Status",
+      "options": [
+        { "value": "Active", "label": "Active" },
+        { "value": "Inactive", "label": "Inactive" },
+        { "value": "Stopped", "label": "Stopped" }
+      ]
+    }
+  ],
+  "fields": [
+    {
+      "name": "account_id",
+      "label": "Expense Ledger",
+      "type": "select",
+      "required": true,
+      "optionsFrom": {
+        "endpoint": "/chart-of-accounts",
+        "labelTemplate": "{account_code} — {name_en}"
+      }
+    },
+    {
+      "name": "party_id",
+      "label": "Sub-ledger Party",
+      "type": "select",
+      "required": true,
+      "optionsFrom": { "endpoint": "/parties", "labelKey": "party_name" }
+    },
+    { "name": "code", "label": "Category Code (auto)", "maxLength": 30 },
+    { "name": "name_en", "label": "Category Name", "required": true, "maxLength": 150 },
+    { "name": "description", "label": "Description", "type": "textarea", "wide": true },
+    {
+      "name": "status",
+      "label": "Status",
+      "type": "select",
+      "required": true,
+      "options": [
+        { "value": "Active", "label": "Active" },
+        { "value": "Inactive", "label": "Inactive" },
+        { "value": "Stopped", "label": "Stopped" }
+      ]
+    }
+  ]
+}

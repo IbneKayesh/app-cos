@@ -1,0 +1,71 @@
+{
+  "endpoint": "/member-groups",
+  "title": "Member Groups",
+  "subtitle": "Rotating savings groups — equal monthly share, one winner each month",
+  "searchPlaceholder": "Search group no or name...",
+  "defaults": {
+    "status": "Active",
+    "start_date": "@today",
+    "share_value": "1000",
+    "member_limit": "12"
+  },
+  "columns": [
+    { "key": "group_no", "label": "Group No" },
+    { "key": "group_name", "label": "Group" },
+    { "key": "branch_name", "label": "Branch" },
+    { "key": "share_value", "label": "Share", "type": "money", "align": "right" },
+    { "key": "member_count", "label": "Members", "align": "right" },
+    { "key": "member_limit", "label": "Members Needed", "align": "right" },
+    { "key": "payout_amount", "label": "Monthly Payout", "type": "money", "align": "right" },
+    { "key": "collected_months", "label": "Months Collected", "align": "right" },
+    { "key": "status", "label": "Status", "badge": true }
+  ],
+  "filters": [
+    {
+      "name": "status",
+      "label": "Status",
+      "options": [
+        { "value": "Active", "label": "Active" },
+        { "value": "Completed", "label": "Completed" },
+        { "value": "Stopped", "label": "Stopped" }
+      ]
+    }
+  ],
+  "fields": [
+    { "name": "group_no", "label": "Group No (auto)", "maxLength": 50 },
+    {
+      "name": "branch_id",
+      "label": "Branch",
+      "type": "select",
+      "required": true,
+      "optionsFrom": { "endpoint": "/branches", "labelKey": "name_en" }
+    },
+    { "name": "group_name", "label": "Group Name", "required": true, "maxLength": 200 },
+    {
+      "name": "share_value",
+      "label": "Share Value (per member, per month)",
+      "type": "number",
+      "required": true,
+      "min": 1
+    },
+    {
+      "name": "member_limit",
+      "label": "Members in Group",
+      "type": "number",
+      "required": true,
+      "min": 2,
+      "max": 100
+    },
+    { "name": "start_date", "label": "Start Date", "type": "date", "required": true },
+    {
+      "name": "status",
+      "label": "Status",
+      "type": "select",
+      "required": true,
+      "options": [
+        { "value": "Active", "label": "Active" },
+        { "value": "Stopped", "label": "Stopped" }
+      ]
+    }
+  ]
+}

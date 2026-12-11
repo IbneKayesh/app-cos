@@ -26,7 +26,7 @@
     }
   ],
   "fields": [
-    { "name": "code", "label": "Product Code", "required": true, "maxLength": 30 },
+    { "name": "code", "label": "Product Code (auto)", "maxLength": 30 },
     { "name": "name_en", "label": "Name", "required": true, "maxLength": 150 },
     { "name": "name_bn", "label": "Name (Bangla)", "maxLength": 150 },
     {

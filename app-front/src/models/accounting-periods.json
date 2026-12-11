@@ -1,0 +1,48 @@
+{
+  "endpoint": "/accounting-periods",
+  "title": "Accounting Periods",
+  "subtitle": "Monthly periods inside each financial year",
+  "searchPlaceholder": "Search period name...",
+  "defaults": {
+    "status": "Active"
+  },
+  "columns": [
+    { "key": "period_name", "label": "Period" },
+    { "key": "financial_year_name", "label": "Financial Year" },
+    { "key": "start_date", "label": "Start Date", "type": "date" },
+    { "key": "end_date", "label": "End Date", "type": "date" },
+    { "key": "status", "label": "Status", "badge": true }
+  ],
+  "filters": [
+    {
+      "name": "status",
+      "label": "Status",
+      "options": [
+        { "value": "Active", "label": "Active" },
+        { "value": "Inactive", "label": "Inactive" }
+      ]
+    }
+  ],
+  "fields": [
+    {
+      "name": "financial_year_id",
+      "label": "Financial Year",
+      "type": "select",
+      "required": true,
+      "optionsFrom": { "endpoint": "/financial-years", "labelKey": "year_name" }
+    },
+    { "name": "period_name", "label": "Period Name", "maxLength": 100, "required": true },
+    { "name": "start_date", "label": "Start Date", "type": "date", "required": true },
+    { "name": "end_date", "label": "End Date", "type": "date", "required": true },
+    {
+      "name": "status",
+      "label": "Status",
+      "type": "select",
+      "required": true,
+      "options": [
+        { "value": "Active", "label": "Active" },
+        { "value": "Inactive", "label": "Inactive" }
+      ]
+    }
+  ]
+}

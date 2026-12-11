@@ -3,6 +3,7 @@ export default function Button({
   size = 'md',
   type = 'button',
   className = '',
+  icon,
   children,
   ...props
 }) {
@@ -12,6 +13,7 @@ export default function Button({
 
   return (
     <button type={type} className={classes} {...props}>
+      {icon}
       {children}
     </button>
   );

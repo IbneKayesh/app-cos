@@ -25,11 +25,9 @@ export function PageCardHeader({ title, subtitle, actions, children, className =
   );
 }
 
-export function PageCardBody({ children, padded = true, className = '' }) {
+export function PageCardBody({ children, className = '' }) {
   return (
-    <div
-      className={`page-card-body ${padded ? 'page-card-body-padded' : ''} ${className}`.trim()}
-    >
+    <div className={`page-card-body page-card-body-content ${className}`.trim()}>
       {children}
     </div>
   );
@@ -52,16 +50,12 @@ export default function PageCard({
   actions,
   footer,
   children,
-  padded = true,
   className = '',
-  bodyClassName = '',
 }) {
   return (
     <section className={`page-card ${className}`.trim()}>
       <PageCardHeader title={title} subtitle={subtitle} actions={actions} />
-      <PageCardBody padded={padded} className={bodyClassName}>
-        {children}
-      </PageCardBody>
+      {children}
       <PageCardFooter>{footer}</PageCardFooter>
     </section>
   );

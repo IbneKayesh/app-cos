@@ -1,0 +1,154 @@
+{
+  "endpoint": "/loans",
+  "title": "Loans",
+  "subtitle": "Applications, disbursements, collections and penalties",
+  "searchPlaceholder": "Search loan no, member or purpose...",
+  "defaults": {
+    "status": "Applied",
+    "application_date": "@today",
+    "duration": 12,
+    "duration_unit": "Months",
+    "total_installments": 12,
+    "profit_rate": 10,
+    "calculation_method": "Flat annual profit",
+    "principal_amount": 0,
+    "outstanding_principal": 0
+  },
+  "columns": [
+    { "key": "loan_no", "label": "Loan No" },
+    { "key": "member_name", "label": "Member" },
+    { "key": "principal_amount", "label": "Principal", "type": "money" },
+    { "key": "profit_rate", "label": "Profit Rate %" },
+    { "key": "total_installments", "label": "Installments" },
+    { "key": "outstanding_principal", "label": "Outstanding", "type": "money" },
+    { "key": "disbursement_date", "label": "Disbursed", "type": "date" },
+    { "key": "status", "label": "Status", "badge": true }
+  ],
+  "filters": [
+    {
+      "name": "status",
+      "label": "Status",
+      "options": [
+        { "value": "Applied", "label": "Applied" },
+        { "value": "Approved", "label": "Approved" },
+        { "value": "Active", "label": "Active" },
+        { "value": "Closed", "label": "Closed" },
+        { "value": "Rejected", "label": "Rejected" },
+        { "value": "Defaulted", "label": "Defaulted" }
+      ]
+    }
+  ],
+  "fields": [
+    {
+      "name": "branch_id",
+      "label": "Branch",
+      "type": "select",
+      "required": true,
+      "optionsFrom": { "endpoint": "/branches", "labelKey": "name_en" }
+    },
+    {
+      "name": "member_account_id",
+      "label": "Member Account",
+      "type": "select",
+      "required": true,
+      "optionsFrom": {
+        "endpoint": "/member-accounts",
+        "labelTemplate": "{account_no} — {member_name}"
+      }
+    },
+    {
+      "name": "party_id",
+      "label": "Sub-ledger Party",
+      "type": "select",
+      "required": true,
+      "optionsFrom": { "endpoint": "/parties", "labelKey": "party_name" }
+    },
+    { "name": "loan_no", "label": "Loan No (auto)", "maxLength": 50 },
+    {
+      "name": "principal_amount",
+      "label": "Principal Amount",
+      "type": "number",
+      "required": true,
+      "min": 0
+    },
+    {
+      "name": "profit_rate",
+      "label": "Profit Rate (%)",
+      "type": "number",
+      "required": true,
+      "min": 0,
+      "max": 100
+    },
+    { "name": "calculation_method", "label": "Calculation Method", "required": true },
+    {
+      "name": "application_date",
+      "label": "Application Date",
+      "type": "date",
+      "required": true
+    },
+    { "name": "duration", "label": "Duration", "type": "number", "required": true, "min": 1 },
+    {
+      "name": "duration_unit",
+      "label": "Duration Unit",
+      "type": "select",
+      "required": true,
+      "options": [
+        { "value": "Days", "label": "Days" },
+        { "value": "Months", "label": "Months" },
+        { "value": "Years", "label": "Years" }
+      ]
+    },
+    {
+      "name": "total_installments",
+      "label": "Total Installments",
+      "type": "number",
+      "required": true,
+      "min": 1
+    },
+    {
+      "name": "ledger_account_id",
+      "label": "Loan Receivable Ledger",
+      "type": "select",
+      "required": true,
+      "optionsFrom": {
+        "endpoint": "/chart-of-accounts",
+        "labelTemplate": "{account_code} — {name_en}"
+      }
+    },
+    {
+      "name": "income_account_id",
+      "label": "Profit Income Ledger",
+      "type": "select",
+      "required": true,
+      "optionsFrom": {
+        "endpoint": "/chart-of-accounts",
+        "labelTemplate": "{account_code} — {name_en}"
+      }
+    },
+    {
+      "name": "penalty_account_id",
+      "label": "Penalty Income Ledger",
+      "type": "select",
+      "required": true,
+      "optionsFrom": {
+        "endpoint": "/chart-of-accounts",
+        "labelTemplate": "{account_code} — {name_en}"
+      }
+    },
+    { "name": "purpose", "label": "Purpose", "type": "textarea", "wide": true },
+    {
+      "name": "status",
+      "label": "Status",
+      "type": "select",
+      "required": true,
+      "options": [
+        { "value": "Applied", "label": "Applied" },
+        { "value": "Approved", "label": "Approved" },
+        { "value": "Active", "label": "Active" },
+        { "value": "Closed", "label": "Closed" },
+        { "value": "Rejected", "label": "Rejected" },
+        { "value": "Defaulted", "label": "Defaulted" }
+      ]
+    }
+  ]
+}

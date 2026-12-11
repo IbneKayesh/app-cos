@@ -41,8 +41,8 @@
   --shadow-lg: 0 24px 60px rgba(13, 43, 40, 0.18);
 
   /* Layout */
-  --sidebar-width: 264px;
-  --topbar-height: 68px;
+  --sidebar-width: 244px;
+  --topbar-height: 60px;
   --content-max: 1280px;
 
   color-scheme: light;

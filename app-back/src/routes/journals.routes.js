@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { query, withTransaction } from '../config/db.js';
 import { env } from '../config/env.js';
 import { ApiError, asyncHandler } from '../utils/http.js';
+import { nextNumber } from '../utils/numbers.js';
 
 export const journalRouter = Router();
 
@@ -115,7 +116,7 @@ journalRouter.post(
     const lines = Array.isArray(body.lines) ? body.lines : [];
 
     const required = [
-      'branch_id', 'financial_year_id', 'accounting_period_id', 'journal_no',
+      'branch_id', 'financial_year_id', 'accounting_period_id',
       'journal_date', 'journal_type', 'source_type', 'narration',
     ];
     const missing = required.filter((field) => !body[field]);
@@ -166,6 +167,19 @@ journalRouter.post(
 
     const societyId = body.society_id || env.defaultSocietyId;
     const userId = body.created_by || env.systemUserId;
+    const journalNo =
+      body.journal_no ||
+      (await nextNumber(query, {
+        table: 'b_journal_entries',
+        column: 'journal_no',
+        prefix: 'JV',
+        pad: 4,
+        societyId,
+        date: body.journal_date,
+        filterColumn: 'journal_date',
+        filterValue: body.journal_date,
+        includeDate: true,
+      }));
 
     const entryId = await withTransaction(async (client) => {
       const entry = await client.query(
@@ -178,7 +192,7 @@ journalRouter.post(
          RETURNING id`,
         [
           societyId, body.branch_id, body.financial_year_id,
-          body.accounting_period_id, body.journal_no, body.journal_date,
+          body.accounting_period_id, journalNo, body.journal_date,
           body.journal_type, body.source_type, body.source_id ?? null,
           body.narration, totalDebit, totalCredit, body.status || 'Active',
           userId, body.approved_by || userId,

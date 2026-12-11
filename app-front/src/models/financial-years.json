@@ -1,0 +1,57 @@
+{
+  "endpoint": "/financial-years",
+  "title": "Financial Years",
+  "subtitle": "Accounting years of the society",
+  "searchPlaceholder": "Search year name...",
+  "defaults": {
+    "is_current": "false",
+    "status": "Active"
+  },
+  "columns": [
+    { "key": "year_name", "label": "Financial Year" },
+    { "key": "start_date", "label": "Start Date", "type": "date" },
+    { "key": "end_date", "label": "End Date", "type": "date" },
+    { "key": "is_current", "label": "Current", "type": "boolean" },
+    { "key": "status", "label": "Status", "badge": true }
+  ],
+  "filters": [
+    {
+      "name": "status",
+      "label": "Status",
+      "options": [
+        { "value": "Active", "label": "Active" },
+        { "value": "Inactive", "label": "Inactive" }
+      ]
+    }
+  ],
+  "fields": [
+    {
+      "name": "year_name",
+      "label": "Financial Year",
+      "maxLength": 30,
+      "required": true
+    },
+    { "name": "start_date", "label": "Start Date", "type": "date", "required": true },
+    { "name": "end_date", "label": "End Date", "type": "date", "required": true },
+    {
+      "name": "is_current",
+      "label": "Current Year",
+      "type": "select",
+      "required": true,
+      "options": [
+        { "value": "true", "label": "Yes" },
+        { "value": "false", "label": "No" }
+      ]
+    },
+    {
+      "name": "status",
+      "label": "Status",
+      "type": "select",
+      "required": true,
+      "options": [
+        { "value": "Active", "label": "Active" },
+        { "value": "Inactive", "label": "Inactive" }
+      ]
+    }
+  ]
+}

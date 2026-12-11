@@ -1,0 +1,77 @@
+{
+  "endpoint": "/parties",
+  "title": "Parties",
+  "subtitle": "Sub-ledgers maintained under each chart-of-accounts ledger",
+  "searchPlaceholder": "Search party or source...",
+  "defaults": {
+    "status": "Active",
+    "source_type": "Member Accounts",
+    "party_date": "@today"
+  },
+  "columns": [
+    { "key": "party_name", "label": "Party" },
+    { "key": "source_type", "label": "Source" },
+    { "key": "account_code", "label": "Ledger Code" },
+    { "key": "account_name", "label": "Ledger Account" },
+    { "key": "branch_name", "label": "Branch" },
+    { "key": "party_date", "label": "Date", "type": "date" },
+    { "key": "status", "label": "Status", "badge": true }
+  ],
+  "filters": [
+    {
+      "name": "status",
+      "label": "Status",
+      "options": [
+        { "value": "Active", "label": "Active" },
+        { "value": "Inactive", "label": "Inactive" },
+        { "value": "Stopped", "label": "Stopped" }
+      ]
+    }
+  ],
+  "fields": [
+    {
+      "name": "account_id",
+      "label": "Ledger Account",
+      "type": "select",
+      "required": true,
+      "wide": true,
+      "optionsFrom": {
+        "endpoint": "/chart-of-accounts",
+        "labelTemplate": "{account_code} — {name_en}"
+      }
+    },
+    {
+      "name": "branch_id",
+      "label": "Branch",
+      "type": "select",
+      "required": true,
+      "optionsFrom": { "endpoint": "/branches", "labelKey": "name_en" }
+    },
+    {
+      "name": "source_type",
+      "label": "Source",
+      "type": "select",
+      "required": true,
+      "options": [
+        { "value": "Member Accounts", "label": "Member Accounts" },
+        { "value": "Expenses", "label": "Expenses" },
+        { "value": "Loans", "label": "Loans" },
+        { "value": "Other", "label": "Other" }
+      ]
+    },
+    { "name": "party_name", "label": "Party Name", "required": true, "maxLength": 50 },
+    { "name": "party_date", "label": "Party Date", "type": "date", "required": true },
+    { "name": "party_address", "label": "Address", "wide": true },
+    {
+      "name": "status",
+      "label": "Status",
+      "type": "select",
+      "required": true,
+      "options": [
+        { "value": "Active", "label": "Active" },
+        { "value": "Inactive", "label": "Inactive" },
+        { "value": "Stopped", "label": "Stopped" }
+      ]
+    }
+  ]
+}

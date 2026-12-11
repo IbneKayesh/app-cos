@@ -15,6 +15,10 @@ const ID = {
   serviceIncome: '33333333-3333-3333-3333-333333333306',
   salaryExpense: '33333333-3333-3333-3333-333333333307',
   stationeryExpense: '33333333-3333-3333-3333-333333333308',
+  fdrPayable: '33333333-3333-3333-3333-333333333310',
+  loanReceivable: '33333333-3333-3333-3333-333333333311',
+  loanIncome: '33333333-3333-3333-3333-333333333312',
+  penaltyIncome: '33333333-3333-3333-3333-333333333313',
   financialYear: '44444444-4444-4444-4444-444444444401',
   periodDec: '55555555-5555-5555-5555-555555555501',
   periodNov: '55555555-5555-5555-5555-555555555502',
@@ -30,7 +34,16 @@ const ID = {
   savingsRahim: '99999999-9999-9999-9999-999999999901',
   savingsKarim: '99999999-9999-9999-9999-999999999902',
   dpsRahim: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaa01',
+  fdrRahim: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaa02',
+  loanRahim: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaa03',
   partyRahim: 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbb01',
+  partyKarim: 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbb02',
+  partyRahimFdr: 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbb03',
+  partyRahimLoan: 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbb04',
+  partySupplies: 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbb05',
+  partySalary: 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbb06',
+  expenseSupplies: 'ffffffff-ffff-ffff-ffff-fffffffff001',
+  expenseSalary: 'ffffffff-ffff-ffff-ffff-fffffffff002',
   subledgerRahim: '33333333-3333-3333-3333-333333333309',
   journalOpening: 'cccccccc-cccc-cccc-cccc-cccccccccc01',
 };
@@ -122,6 +135,10 @@ async function seed() {
       [ID.serviceIncome, '4010', 'Service Charge Income', 'INCOME', 'CREDIT', false],
       [ID.salaryExpense, '5010', 'Salary Expense', 'EXPENSE', 'DEBIT', false],
       [ID.stationeryExpense, '5020', 'Stationery Expense', 'EXPENSE', 'DEBIT', false],
+      [ID.fdrPayable, '2030', 'FDR Payable', 'LIABILITY', 'CREDIT', false],
+      [ID.loanReceivable, '1030', 'Loan Receivable', 'ASSET', 'DEBIT', false],
+      [ID.loanIncome, '4020', 'Loan Profit Income', 'INCOME', 'CREDIT', false],
+      [ID.penaltyIncome, '4030', 'Loan Penalty Income', 'INCOME', 'CREDIT', false],
     ];
 
     for (const [id, code, name, type, normalBalance] of accounts) {
@@ -253,6 +270,7 @@ async function seed() {
         ledger_account_id: ID.savingsPayable,
         minimum_balance: 500,
         opening_deposit: deposit,
+        party_id: memberAccountId === ID.accKarimSavings ? ID.partyKarim : ID.partyRahim,
         profit_rate: 4.5,
         profit_calculation_method: 'Daily balance',
         withdrawal_limit: 20000,
@@ -268,6 +286,7 @@ async function seed() {
       society_id: ID.society,
       branch_id: ID.branchMain,
       member_account_id: ID.accRahimDps,
+      party_id: ID.partyRahim,
       ledger_account_id: ID.dpsPayable,
       installment_amount: 1000,
       frequency: 'Monthly',
@@ -302,15 +321,89 @@ async function seed() {
       });
     }
 
-    await insert(client, 'b_parties', {
-      id: ID.partyRahim,
+    const parties = [
+      [ID.partyRahim, ID.branchMain, ID.savingsPayable, 'Member Accounts', 'Abdur Rahim'],
+      [ID.partyKarim, ID.branchCity, ID.savingsPayable, 'Member Accounts', 'Karim Uddin'],
+      [ID.partyRahimFdr, ID.branchMain, ID.fdrPayable, 'Member Accounts', 'Abdur Rahim'],
+      [ID.partyRahimLoan, ID.branchMain, ID.loanReceivable, 'Member Accounts', 'Abdur Rahim'],
+      [ID.partySupplies, ID.branchMain, ID.stationeryExpense, 'Expenses', 'Stationery Vendor'],
+      [ID.partySalary, ID.branchMain, ID.salaryExpense, 'Expenses', 'Office Staff'],
+    ];
+
+    for (const [id, branchId, accountId, sourceType, partyName] of parties) {
+      await insert(client, 'b_parties', {
+        id,
+        society_id: ID.society,
+        branch_id: branchId,
+        account_id: accountId,
+        source_type: sourceType,
+        party_name: partyName,
+        party_date: '2026-11-01',
+        party_address: 'Dhaka',
+        status: 'Active',
+        created_by: USER,
+        updated_by: USER,
+      });
+    }
+
+    for (const [id, code, name, accountId, partyId] of [
+      [ID.expenseSupplies, 'EXP-001', 'Stationery', ID.stationeryExpense, ID.partySupplies],
+      [ID.expenseSalary, 'EXP-002', 'Salary', ID.salaryExpense, ID.partySalary],
+    ]) {
+      await insert(client, 'b_expense_categories', {
+        id,
+        society_id: ID.society,
+        account_id: accountId,
+        party_id: partyId,
+        code,
+        name_en: name,
+        status: 'Active',
+        created_by: USER,
+        updated_by: USER,
+      });
+    }
+
+    await insert(client, 'c_fdr_accounts', {
+      id: ID.fdrRahim,
       society_id: ID.society,
       branch_id: ID.branchMain,
-      source_type: 'Member Accounts',
-      party_name: 'Abdur Rahim',
-      party_date: '2026-11-01',
-      party_address: 'Dhaka',
+      member_account_id: ID.accRahimSavings,
+      party_id: ID.partyRahimFdr,
+      ledger_account_id: ID.fdrPayable,
+      fdr_no: 'FDR-2026-0001',
+      principal_amount: 50000,
+      profit_rate: 8.5,
+      start_date: '2026-11-01',
+      maturity_date: '2027-11-01',
+      duration: 12,
+      duration_unit: 'Months',
+      profit_payment_frequency: 'On maturity',
+      expected_maturity_amount: 54250,
       status: 'Active',
+      created_by: USER,
+      updated_by: USER,
+    });
+
+    await insert(client, 'c_loans', {
+      id: ID.loanRahim,
+      society_id: ID.society,
+      branch_id: ID.branchMain,
+      member_account_id: ID.accRahimSavings,
+      party_id: ID.partyRahimLoan,
+      ledger_account_id: ID.loanReceivable,
+      income_account_id: ID.loanIncome,
+      penalty_account_id: ID.penaltyIncome,
+      loan_no: 'LN-2026-0001',
+      purpose: 'Small business working capital',
+      principal_amount: 100000,
+      profit_rate: 10,
+      calculation_method: 'Flat annual profit',
+      application_date: '2026-12-01',
+      duration: 12,
+      duration_unit: 'Months',
+      total_installments: 12,
+      outstanding_principal: 0,
+      status: 'Applied',
       created_by: USER,
       updated_by: USER,
     });
@@ -367,6 +460,98 @@ async function seed() {
       created_by: USER,
       updated_by: USER,
     });
+
+    // Older savings/DPS rows may predate the sub-ledger party link.
+    await client.query(`
+      UPDATE c_savings_accounts s
+         SET party_id = (
+           SELECT p.id FROM c_member_accounts ma
+             JOIN c_members m ON m.id = ma.member_id
+             JOIN b_parties p ON p.party_name = m.name_en
+              AND p.branch_id = s.branch_id
+              AND p.source_type = 'Member Accounts'
+            WHERE ma.id = s.member_account_id LIMIT 1)
+       WHERE s.party_id IS NULL
+    `);
+    await client.query(`
+      UPDATE c_dps_accounts d
+         SET party_id = (
+           SELECT p.id FROM c_member_accounts ma
+             JOIN c_members m ON m.id = ma.member_id
+             JOIN b_parties p ON p.party_name = m.name_en
+              AND p.branch_id = d.branch_id
+              AND p.source_type = 'Member Accounts'
+            WHERE ma.id = d.member_account_id LIMIT 1)
+       WHERE d.party_id IS NULL
+    `);
+
+    // Sample audit entries: member updated, member added, member removed.
+    const auditExamples = [
+      {
+        id: 'abababab-abab-abab-abab-ababababab01',
+        society_id: ID.society,
+        branch_id: ID.branchMain,
+        table_name: 'c_members',
+        record_id: ID.memberRahim,
+        action: 'UPDATE',
+        changed_by: USER,
+        changed_at: '2026-12-10T09:15:00Z',
+        old_data: {
+          id: ID.memberRahim,
+          member_no: 'MEM-0001',
+          name_en: 'Abdur Rahim',
+          phone: '+8801712345678',
+          branch_id: ID.branchMain,
+        },
+        new_data: {
+          id: ID.memberRahim,
+          member_no: 'MEM-0001',
+          name_en: 'Abdur Rahim',
+          phone: '+8801712999999',
+          branch_id: ID.branchMain,
+        },
+      },
+      {
+        id: 'abababab-abab-abab-abab-ababababab02',
+        society_id: ID.society,
+        branch_id: ID.branchCity,
+        table_name: 'c_members',
+        record_id: 'abababab-abab-abab-abab-ababababac01',
+        action: 'INSERT',
+        changed_by: USER,
+        changed_at: '2026-12-10T11:40:00Z',
+        old_data: null,
+        new_data: {
+          id: 'abababab-abab-abab-abab-ababababac01',
+          member_no: 'MEM-0004',
+          name_en: 'Jasim Ahmed',
+          phone: '+8801812345678',
+          branch_id: ID.branchCity,
+        },
+      },
+      {
+        id: 'abababab-abab-abab-abab-ababababab03',
+        society_id: ID.society,
+        branch_id: ID.branchMain,
+        table_name: 'c_members',
+        record_id: 'abababab-abab-abab-abab-ababababac02',
+        action: 'DELETE',
+        changed_by: USER,
+        changed_at: '2026-12-10T16:05:00Z',
+        old_data: {
+          id: 'abababab-abab-abab-abab-ababababac02',
+          member_no: 'MEM-0005',
+          name_en: 'Jakia Sultana',
+          phone: '+8801912345678',
+          branch_id: ID.branchMain,
+        },
+        new_data: null,
+      },
+    ];
+
+    for (const example of auditExamples) {
+      await insert(client, 'b_audit_logs', example);
+    }
 
     console.log('Seed data ready');
     console.log('  Login: ADM-0001 / admin123  (or MEM-0001 / member123)');

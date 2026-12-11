@@ -37,7 +37,7 @@
     }
   ],
   "fields": [
-    { "name": "member_no", "label": "Member No", "required": true, "maxLength": 50 },
+    { "name": "member_no", "label": "Member No (auto)", "maxLength": 50 },
     { "name": "name_en", "label": "Full Name", "required": true, "maxLength": 200 },
     { "name": "name_bn", "label": "Name (Bangla)", "maxLength": 200 },
     {

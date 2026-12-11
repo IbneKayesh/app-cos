@@ -1,0 +1,194 @@
+import FormGrid, { FormColumn } from '@/components/FormGrid.jsx';
+import Button from '@/components/Button.jsx';
+import Dropdown from '@/components/Dropdown.jsx';
+import InputCalendar from '@/components/InputCalendar.jsx';
+import InputNumber from '@/components/InputNumber.jsx';
+import InputText from '@/components/InputText.jsx';
+import Modal from '@/components/Modal.jsx';
+import { IconCheck, IconPlus } from '@/icons/index.jsx';
+import { formatMoney } from '@/lib/format.js';
+
+const JOURNAL_TYPES = [
+  { value: 'Receipt', label: 'Receipt' },
+  { value: 'Payment', label: 'Payment' },
+  { value: 'Journal', label: 'Journal' },
+  { value: 'Contra', label: 'Contra' },
+];
+
+const SOURCE_TYPES = [
+  { value: 'Savings', label: 'Savings' },
+  { value: 'DPS', label: 'DPS' },
+  { value: 'FDR', label: 'FDR' },
+  { value: 'Loan', label: 'Loan' },
+  { value: 'Member Accounts', label: 'Member Accounts' },
+  { value: 'Manual', label: 'Manual' },
+];
+
+/** Modal form for posting a balanced journal entry with dynamic lines. */
+export default function JournalForm({ journal }) {
+  const {
+    form,
+    lines,
+    totals,
+    balanced,
+    options,
+    optionsError,
+    formError,
+    saving,
+    updateForm,
+    updateLine,
+    addLine,
+    removeLine,
+    handleCreate,
+    closeCreate,
+  } = journal;
+
+  return (
+    <Modal
+      title="New journal entry"
+      label="New journal entry"
+      size="lg"
+      onClose={closeCreate}
+      onSubmit={handleCreate}
+      footer={
+        <>
+          <Button variant="secondary" onClick={closeCreate}>
+            Cancel
+          </Button>
+          <Button icon={<IconCheck />} onClick={handleCreate} disabled={saving || !balanced}>
+            {saving ? 'Posting...' : 'Post entry'}
+          </Button>
+        </>
+      }
+    >
+      <FormGrid>
+        <Dropdown
+          label="Branch"
+          required
+          value={form.branch_id}
+          options={options.branches}
+          onChange={(event) => updateForm('branch_id', event.target.value)}
+        />
+        <InputText
+          label="Journal No (auto)"
+          disabled
+          value={form.journal_no}
+          placeholder="Auto-generated"
+        />
+        <InputCalendar
+          label="Date"
+          required
+          value={form.journal_date}
+          onChange={(event) => updateForm('journal_date', event.target.value)}
+        />
+        <Dropdown
+          label="Journal Type"
+          required
+          value={form.journal_type}
+          options={JOURNAL_TYPES}
+          onChange={(event) => updateForm('journal_type', event.target.value)}
+        />
+        <Dropdown
+          label="Financial Year"
+          required
+          value={form.financial_year_id}
+          options={options.years}
+          onChange={(event) => updateForm('financial_year_id', event.target.value)}
+        />
+        <Dropdown
+          label="Accounting Period"
+          required
+          value={form.accounting_period_id}
+          options={options.periods}
+          onChange={(event) => updateForm('accounting_period_id', event.target.value)}
+        />
+        <Dropdown
+          label="Source"
+          required
+          value={form.source_type}
+          options={SOURCE_TYPES}
+          onChange={(event) => updateForm('source_type', event.target.value)}
+        />
+        <InputText
+          label="Narration"
+          required
+          wide
+          value={form.narration}
+          placeholder="What is this voucher for?"
+          onChange={(event) => updateForm('narration', event.target.value)}
+        />
+      </FormGrid>
+
+      <div className="journal-lines">
+        <div className="journal-line journal-line-head">
+          <span>Account</span>
+          <span>Party</span>
+          <span>Description</span>
+          <span>Debit</span>
+          <span>Credit</span>
+          <span />
+        </div>
+
+        {lines.map((line) => (
+          <div className="journal-line" key={line.key}>
+            <Dropdown
+              value={line.account_id}
+              placeholder="Account"
+              options={options.accounts}
+              onChange={(event) => updateLine(line.key, 'account_id', event.target.value)}
+            />
+            <Dropdown
+              value={line.party_id}
+              placeholder="Party"
+              options={options.parties}
+              onChange={(event) => updateLine(line.key, 'party_id', event.target.value)}
+            />
+            <InputText
+              value={line.description}
+              placeholder="Description"
+              onChange={(event) => updateLine(line.key, 'description', event.target.value)}
+            />
+            <InputNumber
+              step="any"
+              min="0"
+              value={line.debit}
+              placeholder="0.00"
+              onChange={(event) => updateLine(line.key, 'debit', event.target.value)}
+            />
+            <InputNumber
+              step="any"
+              min="0"
+              value={line.credit}
+              placeholder="0.00"
+              onChange={(event) => updateLine(line.key, 'credit', event.target.value)}
+            />
+            <button
+              type="button"
+              className="line-remove"
+              aria-label="Remove line"
+              disabled={lines.length <= 2}
+              onClick={() => removeLine(line.key)}
+            >
+              ×
+            </button>
+          </div>
+        ))}
+      </div>
+
+      <div className="journal-totals">
+        <span>
+          Debit: <strong>{formatMoney(totals.debit)}</strong>
+        </span>
+        <span>
+          Credit: <strong>{formatMoney(totals.credit)}</strong>
+        </span>
+        <span className={balanced ? 'badge badge-success' : 'badge badge-danger'}>
+          {balanced ? 'Balanced' : 'Not balanced'}
+        </span>
+        <Button variant="secondary" size="sm" icon={<IconPlus />} onClick={addLine}>
+          Add line
+        </Button>
+      </div>
+    </Modal>
+  );
+}

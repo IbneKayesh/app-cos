@@ -1,9 +1,13 @@
-import { useState } from 'react';
-import { useAuth } from '../context/AuthContext.jsx';
-import Button from '../components/Button.jsx';
+import { useEffect, useState } from 'react';
+import { useAlert } from '@/hooks/useAlert.jsx';
+import { useAuth } from '@/context/AuthContext.jsx';
+import Button from '@/components/Button.jsx';
+import InputPassword from '@/components/InputPassword.jsx';
+import InputText from '@/components/InputText.jsx';
 
 export default function Login() {
   const { login } = useAuth();
+  const { danger, hide } = useAlert();
   const [memberNo, setMemberNo] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -20,6 +24,11 @@ export default function Login() {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (error) danger(error);
+    else hide();
+  }, [error, danger, hide]);
 
   return (
     <div className="login-page">
@@ -48,32 +57,23 @@ export default function Login() {
           <h2>Sign in</h2>
           <p className="muted">Use your membership number and password.</p>
 
-          {error && <div className="alert alert-danger">{error}</div>}
+          <InputText
+            label="Member No"
+            value={memberNo}
+            onChange={(event) => setMemberNo(event.target.value)}
+            placeholder="ADM-0001"
+            autoComplete="username"
+            required
+          />
 
-          <label className="field">
-            <span>Member No</span>
-            <input
-              className="input"
-              value={memberNo}
-              onChange={(event) => setMemberNo(event.target.value)}
-              placeholder="ADM-0001"
-              autoComplete="username"
-              required
-            />
-          </label>
-
-          <label className="field">
-            <span>Password</span>
-            <input
-              className="input"
-              type="password"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              placeholder="••••••••"
-              autoComplete="current-password"
-              required
-            />
-          </label>
+          <InputPassword
+            label="Password"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            placeholder="••••••••"
+            autoComplete="current-password"
+            required
+          />
 
           <Button type="submit" disabled={loading} className="btn-block">
             {loading ? 'Signing in...' : 'Sign in'}

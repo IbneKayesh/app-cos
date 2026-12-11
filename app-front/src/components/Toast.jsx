@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import { IconClose } from '@/icons/index.jsx';
 
 const ToastContext = createContext(null);
 let nextId = 0;
@@ -34,7 +35,15 @@ export function ToastProvider({ children }) {
       <div className="toast-stack" role="status" aria-live="polite">
         {toasts.map((toast) => (
           <div key={toast.id} className={`toast toast-${toast.type}`}>
-            {toast.message}
+            <span className="toast-message">{toast.message}</span>
+            <button
+              type="button"
+              className="toast-close"
+              aria-label="Dismiss notification"
+              onClick={() => dismiss(toast.id)}
+            >
+              <IconClose size={14} />
+            </button>
           </div>
         ))}
       </div>

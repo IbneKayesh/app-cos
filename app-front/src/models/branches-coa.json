@@ -1,0 +1,59 @@
+{
+  "endpoint": "/branch-ledgers",
+  "title": "Branch Ledgers",
+  "subtitle": "Chart of accounts allowed for each branch",
+  "searchPlaceholder": "Search branch or account...",
+  "singular": "Branch ledger",
+  "defaults": {
+    "status": "Active"
+  },
+  "columns": [
+    { "key": "branch_name", "label": "Branch" },
+    { "key": "account_code", "label": "Code" },
+    { "key": "account_name", "label": "Account" },
+    { "key": "status", "label": "Status", "badge": true },
+    { "key": "created_at", "label": "Created", "type": "date" }
+  ],
+  "filters": [
+    {
+      "name": "status",
+      "label": "Status",
+      "options": [
+        { "value": "Active", "label": "Active" },
+        { "value": "Inactive", "label": "Inactive" }
+      ]
+    }
+  ],
+  "fields": [
+    {
+      "name": "branch_id",
+      "label": "Branch",
+      "type": "select",
+      "required": true,
+      "optionsFrom": {
+        "endpoint": "/branches",
+        "labelTemplate": "{branch_code} — {name_en}"
+      }
+    },
+    {
+      "name": "account_id",
+      "label": "Ledger Account",
+      "type": "select",
+      "required": true,
+      "optionsFrom": {
+        "endpoint": "/chart-of-accounts",
+        "labelTemplate": "{account_code} — {name_en}"
+      }
+    },
+    {
+      "name": "status",
+      "label": "Status",
+      "type": "select",
+      "required": true,
+      "options": [
+        { "value": "Active", "label": "Active" },
+        { "value": "Inactive", "label": "Inactive" }
+      ]
+    }
+  ]
+}

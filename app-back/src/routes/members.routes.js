@@ -36,8 +36,39 @@ const DPS_SQL = `
    ORDER BY ma.account_no
 `;
 
+const FDR_SQL = `
+  SELECT f.*, ma.account_no, ma.opening_date, p.name_en AS product_name
+    FROM c_fdr_accounts f
+    JOIN c_member_accounts ma ON ma.id = f.member_account_id
+ LEFT JOIN c_products p ON p.id = ma.product_id
+   WHERE ma.member_id = $1
+   ORDER BY ma.account_no
+`;
+
 const ACCOUNTS_SQL = `
   SELECT id FROM c_member_accounts WHERE member_id = $1
+`;
+
+const GROUPS_SQL = `
+  SELECT gm.id AS membership_id, gm.group_id, gm.joined_date,
+         gm.status AS membership_status,
+         g.group_no, g.group_name, g.share_value, g.member_limit,
+         g.start_date, g.status AS group_status,
+         (SELECT count(*)::int FROM c_member_group_members x
+           WHERE x.group_id = g.id AND x.status = 'Active') AS member_count,
+         (SELECT count(DISTINCT d.cycle_month)::int
+            FROM c_member_group_deposits d WHERE d.group_id = g.id) AS collected_months,
+         (SELECT coalesce(sum(d.amount), 0)
+            FROM c_member_group_deposits d
+           WHERE d.group_id = g.id AND d.member_id = gm.member_id) AS total_deposited,
+         CASE WHEN p.cycle_month IS NULL THEN NULL
+              ELSE 'M' || p.cycle_month END AS won_month
+    FROM c_member_group_members gm
+    JOIN c_member_groups g ON g.id = gm.group_id
+ LEFT JOIN c_member_group_payouts p
+         ON p.group_id = gm.group_id AND p.winner_member_id = gm.member_id
+   WHERE gm.member_id = $1
+   ORDER BY g.group_no
 `;
 
 /**
@@ -71,16 +102,19 @@ memberProfileRouter.post(
     const member = memberResult.rows[0];
     if (!member) throw new ApiError(404, 'Member not found');
 
-    const [savings, dps, accounts] = await Promise.all([
+    const [savings, dps, fdr, accounts, groups] = await Promise.all([
       query(SAVINGS_SQL, [id]),
       query(DPS_SQL, [id]),
+      query(FDR_SQL, [id]),
       query(ACCOUNTS_SQL, [id]),
+      query(GROUPS_SQL, [id]),
     ]);
 
     const sourceIds = [
       ...accounts.rows.map((row) => row.id),
       ...savings.rows.map((row) => row.id),
       ...dps.rows.map((row) => row.id),
+      ...fdr.rows.map((row) => row.id),
     ];
 
     const journals = await query(JOURNALS_SQL, [
@@ -94,6 +128,8 @@ memberProfileRouter.post(
         member,
         savings: savings.rows,
         dps: dps.rows,
+        fdr: fdr.rows,
+        groups: groups.rows,
         journals: journals.rows,
       },
     });

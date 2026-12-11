@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import Button from './Button.jsx';
-import Input from './Input.jsx';
-import { formatCell, statusClass } from '../lib/format.js';
+import Button from '@/components/Button.jsx';
+import InputText from '@/components/InputText.jsx';
+import { formatCell, statusClass } from '@/lib/format.js';
 
 function downloadCsv(columns, rows, fileName) {
   const escape = (value) =>
@@ -151,7 +151,7 @@ export default function DataTable({
       {(searchable || exportable) && (
         <div className="data-table-toolbar">
           {searchable ? (
-            <Input
+            <InputText
               className="data-table-search"
               type="search"
               placeholder={searchPlaceholder}

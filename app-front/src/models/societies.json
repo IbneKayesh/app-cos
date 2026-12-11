@@ -1,0 +1,166 @@
+{
+  "endpoint": "/societies",
+  "title": "Society",
+  "subtitle": "Registered society profile and settings",
+  "searchPlaceholder": "Search code, name, email...",
+  "defaults": {
+    "registration_date": "@today",
+    "logo": "/uploads/logo.png",
+    "country": "Bangladesh",
+    "currency_code": "BDT",
+    "timezone": "Asia/Dhaka",
+    "financial_year_start": "7",
+    "status": "Active"
+  },
+  "columns": [
+    { "key": "society_code", "label": "Code" },
+    { "key": "name_en", "label": "Society" },
+    { "key": "registration_no", "label": "Registration No" },
+    { "key": "email", "label": "Email" },
+    { "key": "currency_code", "label": "Currency" },
+    { "key": "status", "label": "Status", "badge": true }
+  ],
+  "fields": [
+    {
+      "name": "society_code",
+      "label": "Society Code",
+      "type": "text",
+      "span": 3,
+      "required": true,
+      "minLength": 2,
+      "maxLength": 30,
+      "pattern": "^[A-Za-z0-9-]+$",
+      "patternMessage": "Use letters, numbers and hyphens only"
+    },
+    {
+      "name": "registration_no",
+      "label": "Registration No",
+      "type": "text",
+      "span": 3,
+      "maxLength": 100
+    },
+    {
+      "name": "registration_date",
+      "label": "Registration Date",
+      "type": "date",
+      "span": 3,
+      "required": true
+    },
+    {
+      "name": "status",
+      "label": "Status",
+      "type": "select",
+      "span": 3,
+      "required": true,
+      "options": [
+        { "value": "Active", "label": "Active" },
+        { "value": "Inactive", "label": "Inactive" },
+        { "value": "Stopped", "label": "Stopped" }
+      ]
+    },
+    {
+      "name": "name_en",
+      "label": "Society Name",
+      "type": "text",
+      "span": 6,
+      "required": true,
+      "maxLength": 200
+    },
+    {
+      "name": "name_bn",
+      "label": "Society Name (Bangla)",
+      "type": "text",
+      "span": 6,
+      "maxLength": 200
+    },
+    {
+      "name": "email",
+      "label": "Email",
+      "type": "text",
+      "span": 4,
+      "required": true,
+      "maxLength": 150,
+      "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+      "patternMessage": "Enter a valid email address"
+    },
+    {
+      "name": "phone",
+      "label": "Phone",
+      "type": "text",
+      "span": 4,
+      "maxLength": 20,
+      "pattern": "^[0-9+\\-() ]{6,20}$",
+      "patternMessage": "Enter a valid phone number"
+    },
+    {
+      "name": "logo",
+      "label": "Logo Path",
+      "type": "text",
+      "span": 4,
+      "required": true,
+      "maxLength": 300
+    },
+    {
+      "name": "country",
+      "label": "Country",
+      "type": "text",
+      "span": 4,
+      "required": true,
+      "maxLength": 100
+    },
+    {
+      "name": "currency_code",
+      "label": "Currency Code",
+      "type": "text",
+      "span": 4,
+      "required": true,
+      "minLength": 3,
+      "maxLength": 3,
+      "pattern": "^[A-Z]{3}$",
+      "patternMessage": "Use a 3-letter ISO code, e.g. BDT"
+    },
+    {
+      "name": "timezone",
+      "label": "Timezone",
+      "type": "text",
+      "span": 4,
+      "required": true,
+      "maxLength": 50
+    },
+    {
+      "name": "financial_year_start",
+      "label": "Financial Year Starts",
+      "type": "select",
+      "span": 4,
+      "required": true,
+      "options": [
+        { "value": "1", "label": "January" },
+        { "value": "2", "label": "February" },
+        { "value": "3", "label": "March" },
+        { "value": "4", "label": "April" },
+        { "value": "5", "label": "May" },
+        { "value": "6", "label": "June" },
+        { "value": "7", "label": "July" },
+        { "value": "8", "label": "August" },
+        { "value": "9", "label": "September" },
+        { "value": "10", "label": "October" },
+        { "value": "11", "label": "November" },
+        { "value": "12", "label": "December" }
+      ]
+    },
+    {
+      "name": "address_en",
+      "label": "Address",
+      "type": "textarea",
+      "span": 8,
+      "maxLength": 500
+    },
+    {
+      "name": "address_bn",
+      "label": "Address (Bangla)",
+      "type": "textarea",
+      "span": 4,
+      "maxLength": 500
+    }
+  ]
+}
