@@ -25,14 +25,14 @@ export default function ExpenseEntryPage() {
   return (
     <PageCard>
       <PageCardHeader
-        title={expense.open ? 'New Expense Entry' : 'Expenses'}
+        title={expense.formData ? 'New Expense Entry' : 'Expenses'}
         subtitle={
-          expense.open
+          expense.formData
             ? 'Post an expense to its ledger and sub-ledger party'
             : 'Expense vouchers posted to the ledger'
         }
         actions={
-          expense.open ? (
+          expense.formData ? (
             <Button
               variant="secondary"
               size="sm"
@@ -42,7 +42,7 @@ export default function ExpenseEntryPage() {
               Back to list
             </Button>
           ) : (
-            <Button size="sm" icon={<IconPlus />} onClick={expense.openEntry}>
+            <Button size="sm" icon={<IconPlus />} onClick={expense.formDataEntry}>
               New expense
             </Button>
           )
@@ -50,10 +50,10 @@ export default function ExpenseEntryPage() {
       />
 
       <PageCardBody>
-        {expense.open ? (
+        {expense.formData ? (
           <ExpenseEntryForm
-            values={expense.values}
-            onChange={expense.changeField}
+            values={expense.formData}
+            onChange={expense.handleChange}
             categories={expense.categories}
             branches={expense.branches}
             cashAccounts={expense.cashAccounts}
@@ -61,8 +61,8 @@ export default function ExpenseEntryPage() {
         ) : (
           <DataTable
             columns={COLUMNS}
-            rows={expense.rows}
-            loading={expense.loading}
+            rows={expense.listData}
+            loading={expense.isBusy}
             emptyText="No expenses found"
             searchPlaceholder="Search voucher or expense..."
             exportFileName="expenses"
@@ -70,15 +70,15 @@ export default function ExpenseEntryPage() {
         )}
       </PageCardBody>
 
-      {expense.open && (
+      {expense.formData && (
         <PageCardFooter
           right={
             <>
               <Button variant="secondary" onClick={expense.closeEntry}>
                 Cancel
               </Button>
-              <Button icon={<IconCheck />} onClick={expense.handleSubmit} disabled={expense.saving}>
-                {expense.saving ? 'Posting...' : 'Post expense'}
+              <Button icon={<IconCheck />} onClick={expense.handleSubmit} disabled={expense.isBusy}>
+                {expense.isBusy ? 'Posting...' : 'Post expense'}
               </Button>
             </>
           }

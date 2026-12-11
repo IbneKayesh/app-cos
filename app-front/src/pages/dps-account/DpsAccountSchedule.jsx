@@ -10,9 +10,9 @@ import config from '@/models/dps-schedules.json';
 const STATUS_FILTER = (config.filters || []).find((filter) => filter.name === 'status');
 
 export default function DpsAccountSchedule({ account, onClose }) {
-  const { rows, loading, error } = useDpsSchedule(account.id);
+  const { listData, isBusy, error } = useDpsSchedule(account.id);
   const [status, setStatus] = useState('');
-  const visibleRows = status ? rows.filter((row) => row.status === status) : rows;
+  const visibleRows = status ? listData.filter((row) => row.status === status) : listData;
 
   return (
     <Modal
@@ -40,7 +40,7 @@ export default function DpsAccountSchedule({ account, onClose }) {
       <DataTable
         columns={config.columns}
         rows={visibleRows}
-        loading={loading}
+        loading={isBusy}
         emptyText="This DPS account has no installments"
         searchPlaceholder="Search installments..."
         exportFileName={`dps-schedule-${account.account_no || 'account'}`}

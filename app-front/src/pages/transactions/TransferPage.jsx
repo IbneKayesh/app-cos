@@ -25,14 +25,14 @@ export default function TransferPage() {
   return (
     <PageCard>
       <PageCardHeader
-        title={transfer.open ? 'New Inter-product Transfer' : 'Inter-product Transfers'}
+        title={transfer.formData ? 'New Inter-product Transfer' : 'Inter-product Transfers'}
         subtitle={
-          transfer.open
+          transfer.formData
             ? 'Move money between savings, DPS, FDR and loan accounts'
             : 'Transfers posted between product accounts'
         }
         actions={
-          transfer.open ? (
+          transfer.formData ? (
             <Button
               variant="secondary"
               size="sm"
@@ -42,7 +42,7 @@ export default function TransferPage() {
               Back to list
             </Button>
           ) : (
-            <Button size="sm" icon={<IconPlus />} onClick={transfer.openTransfer}>
+            <Button size="sm" icon={<IconPlus />} onClick={transfer.formDataTransfer}>
               New transfer
             </Button>
           )
@@ -50,17 +50,17 @@ export default function TransferPage() {
       />
 
       <PageCardBody>
-        {transfer.open ? (
+        {transfer.formData ? (
           <TransferForm
-            values={transfer.values}
-            onChange={transfer.changeField}
+            values={transfer.formData}
+            onChange={transfer.handleChange}
             accountsFor={transfer.accountsFor}
           />
         ) : (
           <DataTable
             columns={COLUMNS}
-            rows={transfer.rows}
-            loading={transfer.loading}
+            rows={transfer.listData}
+            loading={transfer.isBusy}
             emptyText="No transfers found"
             searchPlaceholder="Search voucher or narration..."
             exportFileName="inter-product-transfers"
@@ -68,15 +68,15 @@ export default function TransferPage() {
         )}
       </PageCardBody>
 
-      {transfer.open && (
+      {transfer.formData && (
         <PageCardFooter
           right={
             <>
               <Button variant="secondary" onClick={transfer.closeTransfer}>
                 Cancel
               </Button>
-              <Button icon={<IconCheck />} onClick={transfer.handleSubmit} disabled={transfer.saving}>
-                {transfer.saving ? 'Posting...' : 'Post transfer'}
+              <Button icon={<IconCheck />} onClick={transfer.handleSubmit} disabled={transfer.isBusy}>
+                {transfer.isBusy ? 'Posting...' : 'Post transfer'}
               </Button>
             </>
           }

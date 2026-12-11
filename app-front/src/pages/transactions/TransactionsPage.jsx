@@ -13,34 +13,32 @@ import TransactionList from './TransactionList.jsx';
 export default function TransactionsPage({ kind }) {
   const {
     label,
-    rows,
-    loading,
-    open,
-    values,
-    saving,
+    listData,
+    isBusy,
+    formData,
     accounts,
     cashAccounts,
     openEntry,
     closeEntry,
-    changeField,
+    handleChange,
     handleSubmit,
   } = useTransactions(kind);
 
-  const entryTitle = values.transaction_type
-    ? `${label} ${values.transaction_type}`
+  const entryTitle = formData?.transaction_type
+    ? `${label} ${formData?.transaction_type}`
     : `${label} Transaction`;
 
   return (
     <PageCard>
       <PageCardHeader
-        title={open ? entryTitle : `${label} Transactions`}
+        title={formData ? entryTitle : `${label} Transactions`}
         subtitle={
-          open
+          formData
             ? 'Post a collection or withdrawal to the ledger'
             : `Collections, withdrawals and their journal entries`
         }
         actions={
-          open ? (
+          formData ? (
             <Button
               variant="secondary"
               size="sm"
@@ -68,28 +66,28 @@ export default function TransactionsPage({ kind }) {
       />
 
       <PageCardBody>
-        {open ? (
+        {formData ? (
           <TransactionForm
             label={label}
-            values={values}
-            onChange={changeField}
+            values={formData}
+            onChange={handleChange}
             accounts={accounts}
             cashAccounts={cashAccounts}
           />
         ) : (
-          <TransactionList rows={rows} loading={loading} label={label} />
+          <TransactionList rows={listData} loading={isBusy} label={label} />
         )}
       </PageCardBody>
 
-      {open && (
+      {formData && (
         <PageCardFooter
           right={
             <>
               <Button variant="secondary" onClick={closeEntry}>
                 Cancel
               </Button>
-              <Button icon={<IconCheck />} onClick={handleSubmit} disabled={saving}>
-                {saving ? 'Posting...' : 'Post entry'}
+              <Button icon={<IconCheck />} onClick={handleSubmit} disabled={isBusy}>
+                {isBusy ? 'Posting...' : 'Post entry'}
               </Button>
             </>
           }

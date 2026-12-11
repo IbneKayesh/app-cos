@@ -5,13 +5,13 @@ import { formatDate, formatMoney } from '@/lib/format.js';
 
 export default function MemberStatement() {
   const { id } = useParams();
-  const { data, error, loading, totals } = useMemberProfile(id);
+  const { listData, error, isBusy, totals } = useMemberProfile(id);
 
-  if (loading) return <div className="card empty-state">Loading statement...</div>;
+  if (isBusy) return <div className="card empty-state">Loading statement...</div>;
   if (error) return null;
-  if (!data) return null;
+  if (!listData) return null;
 
-  const { member, savings, dps, journals } = data;
+  const { member, savings, dps, journals } = listData;
   const { openingDeposit: openingTotal, maturityAmount: maturityTotal, journalDebit: journalTotal } =
     totals;
 

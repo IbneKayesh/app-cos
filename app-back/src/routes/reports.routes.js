@@ -2,9 +2,7 @@ import { Router } from 'express';
 import { query } from '../config/db.js';
 import { ApiError, asyncHandler } from '../utils/http.js';
 
-export const reportsRouter = Router();
-
-const ACCOUNT_TYPES = ['ASSET', 'LIABILITY', 'EQUITY', 'INCOME', 'EXPENSE'];
+export const reportsRoutes = Router();
 
 /** Builds the shared journal-line WHERE clause for report filters. */
 function journalFilters(params, values, alias = {}) {
@@ -12,7 +10,7 @@ function journalFilters(params, values, alias = {}) {
   const line = alias.line || 'l';
   const conditions = [`${entry}.status = 'Active'`, `${line}.status = 'Active'`];
 
-  if (params.from) {
+    if (params.from) {
     values.push(params.from);
     conditions.push(`${entry}.journal_date >= $${values.length}`);
   }
@@ -36,7 +34,7 @@ const BALANCE_EXPR = `
 `;
 
 /** Profit & loss: income and expense account movements, net profit. */
-reportsRouter.post(
+reportsRoutes.post(
   '/profit-loss',
   asyncHandler(async (req, res) => {
     const params = req.body ?? {};
@@ -73,12 +71,13 @@ reportsRouter.post(
           netProfit: total(income) - total(expense),
         },
       },
+      meta: { success: true, message: 'Data retrieved successfully', rows: rows.length },
     });
   }),
 );
 
 /** Assets or liabilities: account balances for one account type. */
-reportsRouter.post(
+reportsRoutes.post(
   '/balances',
   asyncHandler(async (req, res) => {
     const params = req.body ?? {};
@@ -114,12 +113,13 @@ reportsRouter.post(
         rows,
         total: rows.reduce((sum, row) => sum + row.balance, 0),
       },
+      meta: { success: true, message: 'Data retrieved successfully', rows: rows.length },
     });
   }),
 );
 
 /** Ledger: opening balance plus dated lines with a running balance. */
-reportsRouter.post(
+reportsRoutes.post(
   '/ledger',
   asyncHandler(async (req, res) => {
     const params = req.body ?? {};
@@ -197,12 +197,13 @@ reportsRouter.post(
         closingBalance: running,
         rows,
       },
+      meta: { success: true, message: 'Data retrieved successfully', rows: rows.length },
     });
   }),
 );
 
 /** Party trial balance: every ledger/party pair with its movement and balance. */
-reportsRouter.post(
+reportsRoutes.post(
   '/party-trial-balance',
   asyncHandler(async (req, res) => {
     const params = req.body ?? {};
@@ -249,12 +250,13 @@ reportsRouter.post(
           credit: rows.reduce((sum, row) => sum + row.credit, 0),
         },
       },
+      meta: { success: true, message: 'Data retrieved successfully', rows: rows.length },
     });
   }),
 );
 
 /** Member groups: the month-by-month collection and winner for each group. */
-reportsRouter.post(
+reportsRoutes.post(
   '/member-groups',
   asyncHandler(async (req, res) => {
     const params = req.body ?? {};
@@ -318,12 +320,13 @@ reportsRouter.post(
           payout: rows.reduce((sum, row) => sum + row.payout, 0),
         },
       },
+      meta: { success: true, message: 'Data retrieved successfully', rows: rows.length },
     });
   }),
 );
 
 /** Sub-ledger: account movement grouped by party. */
-reportsRouter.post(
+reportsRoutes.post(
   '/sub-ledger',
   asyncHandler(async (req, res) => {
     const params = req.body ?? {};
@@ -378,6 +381,7 @@ reportsRouter.post(
           balance: rows.reduce((sum, row) => sum + row.balance, 0),
         },
       },
+      meta: { success: true, message: 'Data retrieved successfully', rows: rows.length },
     });
   }),
 );

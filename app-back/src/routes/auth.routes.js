@@ -9,7 +9,7 @@ import { ApiError, asyncHandler } from '../utils/http.js';
 export const loginHandler = asyncHandler(async (req, res) => {
   const { member_no, login_password } = req.body ?? {};
 
-  if (!member_no || !login_password) {
+    if (!member_no || !login_password) {
     throw new ApiError(400, 'Member number and password are required');
   }
 
@@ -31,15 +31,18 @@ export const loginHandler = asyncHandler(async (req, res) => {
     throw new ApiError(401, 'Invalid member number or password');
   }
 
-  if (member.status !== 'Active') {
+    if (member.status !== 'Active') {
     throw new ApiError(403, `This member is ${member.status.toLowerCase()}`);
   }
 
   delete member.login_password;
 
-  res.json({ data: member });
+  res.json({
+    data: member,
+    meta: { success: true, message: 'Login successful', rows: 1 },
+  });
 });
 
-export const authRouter = Router();
+export const authRoutes = Router();
 
-authRouter.post('/login', loginHandler);
+authRoutes.post('/login', loginHandler);

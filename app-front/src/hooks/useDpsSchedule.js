@@ -6,8 +6,8 @@ import { useAlert } from '@/hooks/useAlert.jsx';
 /** Installments for one DPS account (or every account when no id is given). */
 export function useDpsSchedule(accountId) {
   const alert = useAlert();
-  const [rows, setRows] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [listData, setListData] = useState([]);
+  const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -15,25 +15,25 @@ export function useDpsSchedule(accountId) {
     else alert.hide();
   }, [error, alert]);
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  const getAll = useCallback(async () => {
+    setIsBusy(true);
     setError('');
     try {
-      const payload = await api.post(`${config.endpoint}/list`, {
+      const payload = await api.post(`${config.endpoint}/get-all`, {
         limit: 200,
         ...(accountId ? { dps_account_id: accountId } : {}),
       });
-      setRows(payload.data);
+      setListData(payload.data);
     } catch (loadError) {
       setError(loadError.message);
     } finally {
-      setLoading(false);
+      setIsBusy(false);
     }
   }, [accountId]);
 
   useEffect(() => {
-    load();
-  }, [load]);
+    getAll();
+  }, [getAll]);
 
-  return { rows, loading, error, reload: load };
+  return { listData, isBusy, error, reload: getAll };
 }

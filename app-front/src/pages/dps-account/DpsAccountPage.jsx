@@ -14,19 +14,17 @@ import DpsAccountSchedule from './DpsAccountSchedule.jsx';
 
 export default function DpsAccountPage() {
   const {
-    rows,
-    loading,
+    listData,
+    isBusy,
     error,
     memberAccountOptions,
     partyOptions,
     ledgerOptions,
-    editing,
-    values,
-    saving,
-    openCreate,
-    openEdit,
-    closeModal,
-    changeField,
+    formData,
+    handleCreate,
+    handleEdit,
+    handleClose,
+    handleChange,
     handleSubmit,
     handleDelete,
   } = useDpsAccount();
@@ -36,20 +34,20 @@ export default function DpsAccountPage() {
   return (
     <PageCard>
       <PageCardHeader
-        title={editing ? (editing.id ? 'Edit DPS Account' : 'New DPS Account') : config.title}
-        subtitle={editing ? 'Update the DPS account' : config.subtitle}
+        title={formData ? (formData.id ? 'Edit DPS Account' : 'New DPS Account') : config.title}
+        subtitle={formData ? 'Update the DPS account' : config.subtitle}
         actions={
-          editing ? (
+          formData ? (
             <Button
               variant="secondary"
               size="sm"
               icon={<IconArrowLeft />}
-              onClick={closeModal}
+              onClick={handleClose}
             >
               Back to list
             </Button>
           ) : (
-            <Button size="sm" icon={<IconPlus />} onClick={openCreate}>
+            <Button size="sm" icon={<IconPlus />} onClick={handleCreate}>
               New DPS
             </Button>
           )
@@ -57,34 +55,34 @@ export default function DpsAccountPage() {
       />
 
       <PageCardBody>
-        {editing ? (
+        {formData ? (
           <DpsAccountForm
-            values={values}
-            onChange={changeField}
+            values={formData}
+            onChange={handleChange}
             memberAccounts={memberAccountOptions}
             parties={partyOptions}
             ledgers={ledgerOptions}
           />
         ) : (
           <DpsAccountList
-            rows={rows}
-            loading={loading}
-            onEdit={openEdit}
+            rows={listData}
+            loading={isBusy}
+            onEdit={handleEdit}
             onDelete={handleDelete}
             onSchedules={setSchedulesFor}
           />
         )}
       </PageCardBody>
 
-      {editing && (
+      {formData && (
         <PageCardFooter
           right={
             <>
-              <Button variant="secondary" onClick={closeModal}>
+              <Button variant="secondary" onClick={handleClose}>
                 Cancel
               </Button>
-              <Button icon={<IconCheck />} onClick={handleSubmit} disabled={saving}>
-                {saving ? 'Saving...' : editing.id ? 'Save changes' : 'Create'}
+              <Button icon={<IconCheck />} onClick={handleSubmit} disabled={isBusy}>
+                {isBusy ? 'Saving...' : formData.id ? 'Save changes' : 'Create'}
               </Button>
             </>
           }

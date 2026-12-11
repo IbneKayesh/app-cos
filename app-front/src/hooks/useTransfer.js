@@ -21,40 +21,38 @@ export function useTransfer() {
   const toast = useToast();
   const alert = useAlert();
 
-  const [rows, setRows] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [listData, setListData] = useState([]);
+  const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState('');
   const [accountsByType, setAccountsByType] = useState({});
-  const [open, setOpen] = useState(false);
-  const [values, setValues] = useState({});
-  const [saving, setSaving] = useState(false);
+  const [formData, setFormData] = useState(null);
 
   useEffect(() => {
     if (error) alert.danger(error);
     else alert.hide();
   }, [error, alert]);
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  const getAll = useCallback(async () => {
+    setIsBusy(true);
     setError('');
     try {
-      const payload = await api.post('/journals/list', { limit: 200 });
-      setRows(payload.data.filter((entry) => entry.source_type === 'Transfer'));
+      const payload = await api.post('/journals/get-all', { limit: 200 });
+      setListData(payload.data.filter((entry) => entry.source_type === 'Transfer'));
     } catch (loadError) {
       setError(loadError.message);
     } finally {
-      setLoading(false);
+      setIsBusy(false);
     }
   }, []);
 
   useEffect(() => {
-    load();
-  }, [load]);
+    getAll();
+  }, [getAll]);
 
   useEffect(() => {
     Promise.all(
       TRANSFER_TYPES.map(async (type) => {
-        const payload = await api.post(`${type.endpoint}/list`, { limit: 200 });
+        const payload = await api.post(`${type.endpoint}/get-all`, { limit: 200 });
         return [
           type.value,
           payload.data.map((row) => ({ value: row.id, label: accountLabel(row) })),
@@ -66,7 +64,7 @@ export function useTransfer() {
   }, []);
 
   const openTransfer = () => {
-    setValues({
+    setFormData({
       from_type: 'savings',
       from_account_id: '',
       to_type: 'loan',
@@ -76,16 +74,15 @@ export function useTransfer() {
       narration: '',
     });
     setError('');
-    setOpen(true);
   };
 
   const closeTransfer = () => {
-    setOpen(false);
-    setSaving(false);
+    setIsBusy(false);
+    setFormData(null);
   };
 
-  const changeField = (name, value) => {
-    setValues((current) => {
+  const handleChange = (name, value) => {
+    setFormData((current) => {
       const next = { ...current, [name]: value };
       if (name === 'from_type') next.from_account_id = '';
       if (name === 'to_type') next.to_account_id = '';
@@ -97,45 +94,43 @@ export function useTransfer() {
     event?.preventDefault();
     setError('');
 
-    if (!values.from_account_id || !values.to_account_id) {
+    if (!formData.from_account_id || !formData.to_account_id) {
       return setError('Select both the source and destination accounts');
     }
-    if (!values.amount || Number(values.amount) <= 0) {
+    if (!formData.amount || Number(formData.amount) <= 0) {
       return setError('Amount must be greater than zero');
     }
 
-    setSaving(true);
+    setIsBusy(true);
     try {
       await api.post('/transactions/transfer', {
-        from_type: values.from_type,
-        from_account_id: values.from_account_id,
-        to_type: values.to_type,
-        to_account_id: values.to_account_id,
-        amount: Number(values.amount),
-        date: values.date,
-        narration: values.narration || undefined,
+        from_type: formData.from_type,
+        from_account_id: formData.from_account_id,
+        to_type: formData.to_type,
+        to_account_id: formData.to_account_id,
+        amount: Number(formData.amount),
+        date: formData.date,
+        narration: formData.narration || undefined,
       });
       toast.success('Transfer posted');
-      setSaving(false);
+      setIsBusy(false);
       closeTransfer();
-      await load();
+      await getAll();
     } catch (saveError) {
       setError(saveError.message);
       toast.error(saveError.message);
-      setSaving(false);
+      setIsBusy(false);
     }
   };
 
   return {
-    rows,
-    loading,
+    listData,
+    isBusy,
     accountsByType,
-    open,
-    values,
-    saving,
+    formData,
     openTransfer,
     closeTransfer,
-    changeField,
+    handleChange,
     handleSubmit,
     accountsFor: (type) => accountsByType[type] ?? [],
   };

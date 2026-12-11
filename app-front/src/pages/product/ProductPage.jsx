@@ -12,16 +12,14 @@ import ProductList from './ProductList.jsx';
 
 export default function ProductPage() {
   const {
-    rows,
-    loading,
+    listData,
+    isBusy,
     error,
-    editing,
-    values,
-    saving,
-    openCreate,
-    openEdit,
-    closeModal,
-    changeField,
+    formData,
+    handleCreate,
+    handleEdit,
+    handleClose,
+    handleChange,
     handleSubmit,
     handleDelete,
   } = useProduct();
@@ -29,20 +27,20 @@ export default function ProductPage() {
   return (
     <PageCard>
       <PageCardHeader
-        title={editing ? (editing.id ? 'Edit Product' : 'New Product') : config.title}
-        subtitle={editing ? 'Update the product' : config.subtitle}
+        title={formData ? (formData.id ? 'Edit Product' : 'New Product') : config.title}
+        subtitle={formData ? 'Update the product' : config.subtitle}
         actions={
-          editing ? (
+          formData ? (
             <Button
               variant="secondary"
               size="sm"
               icon={<IconArrowLeft />}
-              onClick={closeModal}
+              onClick={handleClose}
             >
               Back to list
             </Button>
           ) : (
-            <Button size="sm" icon={<IconPlus />} onClick={openCreate}>
+            <Button size="sm" icon={<IconPlus />} onClick={handleCreate}>
               New product
             </Button>
           )
@@ -50,27 +48,27 @@ export default function ProductPage() {
       />
 
       <PageCardBody>
-        {editing ? (
-          <ProductForm values={values} onChange={changeField} />
+        {formData ? (
+          <ProductForm values={formData} onChange={handleChange} />
         ) : (
           <ProductList
-            rows={rows}
-            loading={loading}
-            onEdit={openEdit}
+            rows={listData}
+            loading={isBusy}
+            onEdit={handleEdit}
             onDelete={handleDelete}
           />
         )}
       </PageCardBody>
 
-      {editing && (
+      {formData && (
         <PageCardFooter
           right={
             <>
-              <Button variant="secondary" onClick={closeModal}>
+              <Button variant="secondary" onClick={handleClose}>
                 Cancel
               </Button>
-              <Button icon={<IconCheck />} onClick={handleSubmit} disabled={saving}>
-                {saving ? 'Saving...' : editing.id ? 'Save changes' : 'Create'}
+              <Button icon={<IconCheck />} onClick={handleSubmit} disabled={isBusy}>
+                {isBusy ? 'Saving...' : formData.id ? 'Save changes' : 'Create'}
               </Button>
             </>
           }

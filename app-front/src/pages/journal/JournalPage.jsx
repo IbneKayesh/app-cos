@@ -16,7 +16,7 @@ export default function JournalPage() {
           title="Journals"
           subtitle="Double-entry vouchers posted to the ledger"
           actions={
-            <Button size="sm" icon={<IconPlus />} onClick={journal.openCreate}>
+            <Button size="sm" icon={<IconPlus />} onClick={journal.handleCreate}>
               New journal
             </Button>
           }
@@ -24,15 +24,15 @@ export default function JournalPage() {
 
         <PageCardBody>
           <JournalList
-            rows={journal.rows}
-            loading={journal.loading}
+            rows={journal.listData}
+            loading={journal.isBusy}
             onRowClick={journal.openDetail}
           />
         </PageCardBody>
       </PageCard>
 
       {journal.detail && <JournalDetail journal={journal} />}
-      {journal.creating && <JournalForm journal={journal} />}
+      {journal.formData && <JournalForm journal={journal} />}
     </>
   );
 }

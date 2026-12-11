@@ -4,19 +4,7 @@ import { env } from '../config/env.js';
 import { ApiError, asyncHandler } from '../utils/http.js';
 import { nextNumber } from '../utils/numbers.js';
 
-export const journalRouter = Router();
-
-const ENTRY_COLUMNS = `
-  j.*, b.name_en AS branch_name, p.period_name, f.year_name AS financial_year_name,
-  (SELECT count(*) FROM b_journal_lines l WHERE l.journal_entry_id = j.id)::int AS line_count
-`;
-
-const ENTRY_FROM = `
-  b_journal_entries j
-  LEFT JOIN a_branches b ON b.id = j.branch_id
-  LEFT JOIN b_accounting_periods p ON p.id = j.accounting_period_id
-  LEFT JOIN b_financial_years f ON f.id = j.financial_year_id
-`;
+export const journalsRoutes = Router();
 
 function toAmount(value, label) {
   const amount = Number(value ?? 0);
@@ -28,7 +16,13 @@ function toAmount(value, label) {
 
 async function loadEntry(client, id) {
   const entry = await client.query(
-    `SELECT ${ENTRY_COLUMNS} FROM ${ENTRY_FROM} WHERE j.id = $1`,
+    `SELECT j.*, b.name_en AS branch_name, p.period_name, f.year_name AS financial_year_name,
+            (SELECT count(*) FROM b_journal_lines l WHERE l.journal_entry_id = j.id)::int AS line_count
+       FROM b_journal_entries j
+       LEFT JOIN a_branches b ON b.id = j.branch_id
+       LEFT JOIN b_accounting_periods p ON p.id = j.accounting_period_id
+       LEFT JOIN b_financial_years f ON f.id = j.financial_year_id
+      WHERE j.id = $1`,
     [id],
   );
   if (!entry.rows[0]) throw new ApiError(404, 'Journal entry not found');
@@ -46,10 +40,8 @@ async function loadEntry(client, id) {
   return { ...entry.rows[0], lines: lines.rows };
 }
 
-journalRouter.post(
-  '/list',
-  asyncHandler(async (req, res) => {
-    const params = req.body ?? {};
+const getAllHandler = asyncHandler(async (req, res) => {
+  const params = req.body ?? {};
     const page = Math.max(1, Number(params.page) || 1);
     const limit = Math.min(200, Math.max(1, Number(params.limit) || 20));
     const offset = (page - 1) * limit;
@@ -63,11 +55,21 @@ journalRouter.post(
         `(j.journal_no ILIKE $${values.length} OR j.narration ILIKE $${values.length})`,
       );
     }
-    for (const filter of ['branch_id', 'accounting_period_id', 'journal_type', 'status']) {
-      if (params[filter]) {
-        values.push(params[filter]);
-        conditions.push(`j.${filter} = $${values.length}`);
-      }
+    if (params.branch_id) {
+      values.push(params.branch_id);
+      conditions.push(`j.branch_id = $${values.length}`);
+    }
+    if (params.accounting_period_id) {
+      values.push(params.accounting_period_id);
+      conditions.push(`j.accounting_period_id = $${values.length}`);
+    }
+    if (params.journal_type) {
+      values.push(params.journal_type);
+      conditions.push(`j.journal_type = $${values.length}`);
+    }
+    if (params.status) {
+      values.push(params.status);
+      conditions.push(`j.status = $${values.length}`);
     }
     if (params.from) {
       values.push(params.from);
@@ -81,8 +83,13 @@ journalRouter.post(
     const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
 
     const result = await query(
-      `SELECT ${ENTRY_COLUMNS}, count(*) OVER() AS __total
-         FROM ${ENTRY_FROM}
+      `SELECT j.*, b.name_en AS branch_name, p.period_name, f.year_name AS financial_year_name,
+              (SELECT count(*) FROM b_journal_lines l WHERE l.journal_entry_id = j.id)::int AS line_count,
+              count(*) OVER() AS __total
+         FROM b_journal_entries j
+         LEFT JOIN a_branches b ON b.id = j.branch_id
+         LEFT JOIN b_accounting_periods p ON p.id = j.accounting_period_id
+         LEFT JOIN b_financial_years f ON f.id = j.financial_year_id
          ${where}
         ORDER BY j.journal_date DESC, j.journal_no DESC
         LIMIT $${values.length + 1} OFFSET $${values.length + 2}`,
@@ -96,20 +103,37 @@ journalRouter.post(
       return clean;
     });
 
-    res.json({ data, meta: { page, limit, total, pages: Math.ceil(total / limit) || 1 } });
-  }),
-);
+    res.json({
+      data,
+      meta: {
+        success: true,
+        message: 'Data retrieved successfully',
+        rows: data.length,
+        page,
+        limit,
+        total,
+        pages: Math.ceil(total / limit) || 1,
+      },
+    });
+});
 
-journalRouter.post(
+journalsRoutes.post('/get-all', getAllHandler);
+// Alias kept so existing frontend calls to /list keep working.
+journalsRoutes.post('/list', getAllHandler);
+
+journalsRoutes.post(
   '/get',
   asyncHandler(async (req, res) => {
     const { id } = req.body ?? {};
     if (!id) throw new ApiError(400, 'id is required');
-    res.json({ data: await loadEntry({ query }, id) });
+    res.json({
+      data: await loadEntry({ query }, id),
+      meta: { success: true, message: 'Data retrieved successfully', rows: 1 },
+    });
   }),
 );
 
-journalRouter.post(
+journalsRoutes.post(
   '/create',
   asyncHandler(async (req, res) => {
     const body = req.body ?? {};
@@ -218,6 +242,9 @@ journalRouter.post(
       return id;
     });
 
-    res.status(201).json({ data: await loadEntry({ query }, entryId) });
+    res.status(201).json({
+      data: await loadEntry({ query }, entryId),
+      meta: { success: true, message: 'Data inserted successfully', rows: 1 },
+    });
   }),
 );

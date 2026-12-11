@@ -32,11 +32,11 @@ export default function AuditLogPage() {
   const [table, setTable] = useState('');
   const [action, setAction] = useState('');
 
-  const tableOptions = [...new Set(audit.rows.map((row) => row.table_name))]
+  const tableOptions = [...new Set(audit.listData.map((row) => row.table_name))]
     .sort()
     .map((name) => ({ value: name, label: name }));
 
-  const visibleRows = audit.rows.filter(
+  const visibleRows = audit.listData.filter(
     (row) =>
       (!table || row.table_name === table) && (!action || row.action === action),
   );
@@ -70,7 +70,7 @@ export default function AuditLogPage() {
           <DataTable
             columns={COLUMNS}
             rows={visibleRows}
-            loading={audit.loading}
+            loading={audit.isBusy}
             emptyText="No audit entries found"
             searchPlaceholder="Search table or action..."
             exportFileName="audit-logs"

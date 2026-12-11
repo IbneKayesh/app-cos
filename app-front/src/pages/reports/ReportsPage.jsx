@@ -78,8 +78,8 @@ export default function ReportsPage() {
     setAccountId,
     partyId,
     setPartyId,
-    data,
-    loading,
+    listData,
+    isBusy,
     branches,
     accounts,
     parties,
@@ -155,46 +155,46 @@ export default function ReportsPage() {
           </div>
 
           <div className="report-body">
-            {loading && <p className="muted">Loading report...</p>}
+            {isBusy && <p className="muted">Loading report...</p>}
 
-            {!loading && accountRequired && !accountId && (
+            {!isBusy && accountRequired && !accountId && (
               <p className="muted">Select a ledger account to run this report.</p>
             )}
 
-            {!loading && tab === 'pnl' && data && (
+            {!isBusy && tab === 'pnl' && listData && (
               <>
                 <ReportSummary
                   items={[
-                    { label: 'Income', value: data.totals.income },
-                    { label: 'Expense', value: data.totals.expense },
-                    { label: 'Net profit', value: data.totals.netProfit },
+                    { label: 'Income', value: listData.totals.income },
+                    { label: 'Expense', value: listData.totals.expense },
+                    { label: 'Net profit', value: listData.totals.netProfit },
                   ]}
                 />
 
                 <section className="report-section">
                   <h3>Income</h3>
-                  <AccountTable rows={data.income} emptyText="No income activity" />
+                  <AccountTable rows={listData.income} emptyText="No income activity" />
                 </section>
 
                 <section className="report-section">
                   <h3>Expenses</h3>
-                  <AccountTable rows={data.expense} emptyText="No expense activity" />
+                  <AccountTable rows={listData.expense} emptyText="No expense activity" />
                 </section>
               </>
             )}
 
-            {!loading && (tab === 'assets' || tab === 'liabilities') && data && (
+            {!isBusy && (tab === 'assets' || tab === 'liabilities') && listData && (
               <section className="report-section">
                 <h3>{tab === 'assets' ? 'Assets' : 'Liabilities'}</h3>
                 <AccountTable
-                  rows={data.rows}
+                  rows={listData.rows}
                   emptyText={`No ${tab} activity`}
-                  total={data.total}
+                  total={listData.total}
                 />
               </section>
             )}
 
-            {!loading && tab === 'party' && data && (
+            {!isBusy && tab === 'party' && listData && (
               <section className="report-section">
                 <h3>Party trial balance</h3>
                 <div className="table-scroll">
@@ -210,8 +210,8 @@ export default function ReportsPage() {
                       </tr>
                     </thead>
                     <tbody>
-                      {data.rows.length ? (
-                        data.rows.map((row) => (
+                      {listData.rows.length ? (
+                        listData.rows.map((row) => (
                           <tr key={`${row.account_id}-${row.party_id}`}>
                             <td>{row.account_code}</td>
                             <td>{row.account_name}</td>
@@ -232,8 +232,8 @@ export default function ReportsPage() {
                     <tfoot>
                       <tr>
                         <td colSpan={3}>Total</td>
-                        <td className="align-right">{formatMoney(data.totals.debit)}</td>
-                        <td className="align-right">{formatMoney(data.totals.credit)}</td>
+                        <td className="align-right">{formatMoney(listData.totals.debit)}</td>
+                        <td className="align-right">{formatMoney(listData.totals.credit)}</td>
                         <td />
                       </tr>
                     </tfoot>
@@ -242,12 +242,12 @@ export default function ReportsPage() {
               </section>
             )}
 
-            {!loading && tab === 'groups' && data && (
+            {!isBusy && tab === 'groups' && listData && (
               <>
                 <ReportSummary
                   items={[
-                    { label: 'Collected', value: data.totals.collected },
-                    { label: 'Paid to winners', value: data.totals.payout },
+                    { label: 'Collected', value: listData.totals.collected },
+                    { label: 'Paid to winners', value: listData.totals.payout },
                   ]}
                 />
 
@@ -268,8 +268,8 @@ export default function ReportsPage() {
                         </tr>
                       </thead>
                       <tbody>
-                        {data.rows.length ? (
-                          data.rows.map((row) => (
+                        {listData.rows.length ? (
+                          listData.rows.map((row) => (
                             <tr key={`${row.group_id}-${row.cycle_month ?? 'none'}`}>
                               <td>
                                 {row.group_no} — {row.group_name}
@@ -298,9 +298,9 @@ export default function ReportsPage() {
                       <tfoot>
                         <tr>
                           <td colSpan={4}>Total</td>
-                          <td className="align-right">{formatMoney(data.totals.collected)}</td>
+                          <td className="align-right">{formatMoney(listData.totals.collected)}</td>
                           <td />
-                          <td className="align-right">{formatMoney(data.totals.payout)}</td>
+                          <td className="align-right">{formatMoney(listData.totals.payout)}</td>
                           <td />
                         </tr>
                       </tfoot>
@@ -310,10 +310,10 @@ export default function ReportsPage() {
               </>
             )}
 
-            {!loading && tab === 'ledger' && accountId && data && (
+            {!isBusy && tab === 'ledger' && accountId && listData && (
               <section className="report-section">
                 <h3>
-                  {data.account.account_code} — {data.account.name_en}
+                  {listData.account.account_code} — {listData.account.name_en}
                 </h3>
                 <div className="table-scroll">
                   <table className="table">
@@ -331,10 +331,10 @@ export default function ReportsPage() {
                     <tbody>
                       <tr>
                         <td colSpan={6}>Opening balance</td>
-                        <td className="align-right">{formatMoney(data.openingBalance)}</td>
+                        <td className="align-right">{formatMoney(listData.openingBalance)}</td>
                       </tr>
-                      {data.rows.length ? (
-                        data.rows.map((row) => (
+                      {listData.rows.length ? (
+                        listData.rows.map((row) => (
                           <tr key={`${row.journal_entry_id}-${row.line_no}`}>
                             <td>{formatDate(row.journal_date)}</td>
                             <td>{row.journal_no}</td>
@@ -356,7 +356,7 @@ export default function ReportsPage() {
                     <tfoot>
                       <tr>
                         <td colSpan={6}>Closing balance</td>
-                        <td className="align-right">{formatMoney(data.closingBalance)}</td>
+                        <td className="align-right">{formatMoney(listData.closingBalance)}</td>
                       </tr>
                     </tfoot>
                   </table>
@@ -364,10 +364,10 @@ export default function ReportsPage() {
               </section>
             )}
 
-            {!loading && tab === 'subledger' && accountId && data && (
+            {!isBusy && tab === 'subledger' && accountId && listData && (
               <section className="report-section">
                 <h3>
-                  {data.account.account_code} — {data.account.name_en}
+                  {listData.account.account_code} — {listData.account.name_en}
                 </h3>
                 <div className="table-scroll">
                   <table className="table">
@@ -380,8 +380,8 @@ export default function ReportsPage() {
                       </tr>
                     </thead>
                     <tbody>
-                      {data.rows.length ? (
-                        data.rows.map((row) => (
+                      {listData.rows.length ? (
+                        listData.rows.map((row) => (
                           <tr key={row.party_id}>
                             <td>{row.party_name}</td>
                             <td className="align-right">{formatMoney(row.debit)}</td>
@@ -400,9 +400,9 @@ export default function ReportsPage() {
                     <tfoot>
                       <tr>
                         <td>Total</td>
-                        <td className="align-right">{formatMoney(data.totals.debit)}</td>
-                        <td className="align-right">{formatMoney(data.totals.credit)}</td>
-                        <td className="align-right">{formatMoney(data.totals.balance)}</td>
+                        <td className="align-right">{formatMoney(listData.totals.debit)}</td>
+                        <td className="align-right">{formatMoney(listData.totals.credit)}</td>
+                        <td className="align-right">{formatMoney(listData.totals.balance)}</td>
                       </tr>
                     </tfoot>
                   </table>

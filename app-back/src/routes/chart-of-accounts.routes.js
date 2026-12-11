@@ -3,157 +3,202 @@ import { query } from '../config/db.js';
 import { env } from '../config/env.js';
 import { ApiError, asyncHandler } from '../utils/http.js';
 
-export const chartOfAccountsRouter = Router();
+export const chartOfAccountsRoutes = Router();
 
-const TABLE = 'b_chart_of_accounts';
-const FROM = 'b_chart_of_accounts t LEFT JOIN b_chart_of_accounts p ON p.id = t.parent_id';
-const SELECT = 't.*, p.name_en AS parent_name';
-const ORDER_BY = 't.account_code ASC';
-const WRITABLE = [
-  'society_id', 'parent_id', 'account_code', 'name_en', 'name_bn',
-  'account_type', 'normal_balance', 'is_group', 'is_system_account', 'status',
-];
 const REQUIRED = [
-  'account_code', 'name_en', 'account_type', 'normal_balance',
-  'is_group', 'is_system_account', 'status',
+  'account_code',
+  'name_en',
+  'account_type',
+  'normal_balance',
+  'is_group',
+  'is_system_account',
+  'status',
 ];
-const SEARCHABLE = ['account_code', 'name_en'];
-const FILTERS = ['society_id', 'account_type', 'status'];
 
-function serialize(row) {
-  const { __total, ...clean } = row; // eslint-disable-line no-unused-vars
-  return clean;
-}
-
-function pick(body) {
-  const values = {};
-  for (const column of WRITABLE) {
-    if (body[column] !== undefined) values[column] = body[column];
-  }
-  return values;
-}
-
-function validateCreate(body) {
+function validateBody(body) {
   const missing = REQUIRED.filter(
-    (column) => body[column] === undefined || body[column] === null || body[column] === '',
+    (column) =>
+      body[column] === undefined ||
+      body[column] === null ||
+      body[column] === '',
   );
-  if (missing.length) throw new ApiError(400, `Missing required fields: ${missing.join(', ')}`);
+  if (missing.length) return missing.join(', ');
 }
 
-function validateUpdate(body) {
-  const empty = REQUIRED.filter(
-    (column) => body[column] !== undefined && (body[column] === null || body[column] === ''),
-  );
-  if (empty.length) throw new ApiError(400, `Missing required fields: ${empty.join(', ')}`);
-}
+const getAllHandler = asyncHandler(async (req, res) => {
+    const reqBody = req.body ?? {};
 
-chartOfAccountsRouter.post(
-  '/list',
-  asyncHandler(async (req, res) => {
-    const params = req.body ?? {};
-    const page = Math.max(1, Number(params.page) || 1);
-    const limit = Math.min(200, Math.max(1, Number(params.limit) || 20));
-    const values = [];
-    const conditions = [];
-
-    if (params.q && SEARCHABLE.length) {
-      values.push(`%${params.q}%`);
-      const term = `$${values.length}`;
-      conditions.push(`(${SEARCHABLE.map((column) => `t.${column} ILIKE ${term}`).join(' OR ')})`);
-    }
-    for (const column of FILTERS) {
-      const value = params[column];
-      if (value !== undefined && value !== null && value !== '') {
-        values.push(value);
-        conditions.push(`t.${column} = $${values.length}`);
-      }
-    }
-
-    const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
     const result = await query(
-      `SELECT ${SELECT}, count(*) OVER() AS __total
-         FROM ${FROM} ${where}
-        ORDER BY ${ORDER_BY}
-        LIMIT $${values.length + 1} OFFSET $${values.length + 2}`,
-      [...values, limit, (page - 1) * limit],
+      `SELECT t.*, p.name_en AS parent_name FROM b_chart_of_accounts t LEFT JOIN b_chart_of_accounts p ON p.id = t.parent_id
+        ORDER BY t.account_code ASC`,
     );
-    const total = Number(result.rows[0]?.__total ?? 0);
 
     res.json({
-      data: result.rows.map(serialize),
-      meta: { page, limit, total, pages: Math.ceil(total / limit) || 1 },
+      data: result.rows,
+      meta: {
+        success: true,
+        message: 'Data retrieved successfully',
+        rows: result.rows.length,
+      },
     });
-  }),
-);
+});
 
-chartOfAccountsRouter.post(
+chartOfAccountsRoutes.post('/get-all', getAllHandler);
+// Alias kept so existing frontend calls to /list keep working.
+chartOfAccountsRoutes.post('/list', getAllHandler);
+
+chartOfAccountsRoutes.post(
   '/get',
   asyncHandler(async (req, res) => {
     const { id } = req.body ?? {};
     if (!id) throw new ApiError(400, 'id is required');
-    const result = await query(`SELECT ${SELECT} FROM ${FROM} WHERE t.id = $1`, [id]);
+    const result = await query(`SELECT t.*, p.name_en AS parent_name FROM b_chart_of_accounts t LEFT JOIN b_chart_of_accounts p ON p.id = t.parent_id WHERE t.id = $1`, [id]);
     if (!result.rows[0]) throw new ApiError(404, 'Record not found');
-    res.json({ data: serialize(result.rows[0]) });
+    res.json({
+      data: result.rows[0],
+      meta: { success: true, message: 'Data retrieved successfully', rows: 1 },
+    });
   }),
 );
 
-chartOfAccountsRouter.post(
+chartOfAccountsRoutes.post(
   '/create',
   asyncHandler(async (req, res) => {
-    const body = pick(req.body ?? {});
-    if (!body.society_id) body.society_id = env.defaultSocietyId;
-    validateCreate(body);
-    body.created_by = body.created_by || env.systemUserId;
-    body.updated_by = body.updated_by || env.systemUserId;
+    const reqBody = req.body ?? {};
+    if (!reqBody.society_id) reqBody.society_id = env.defaultSocietyId;
+    const {
+      society_id,
+      parent_id,
+      account_code,
+      name_en,
+      name_bn,
+      account_type,
+      normal_balance,
+      is_group,
+      is_system_account,
+      status,
+    } = reqBody;
 
-    const keys = Object.keys(body);
+    const missing = validateBody(reqBody);
+    if (missing !== undefined) {
+      throw new ApiError(400, missing + ' is missing');
+    }
+
+    const createdBy = reqBody.created_by || env.systemUserId;
+
     const inserted = await query(
-      `INSERT INTO ${TABLE} (${keys.join(', ')})
-       VALUES (${keys.map((_, index) => `$${index + 1}`).join(', ')})
+      `INSERT INTO b_chart_of_accounts (society_id, parent_id, account_code, name_en, name_bn, account_type, normal_balance, is_group, is_system_account, status, created_by, updated_by)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
        RETURNING id`,
-      keys.map((key) => body[key]),
+      [
+        society_id ?? null,
+        parent_id ?? null,
+        account_code ?? null,
+        name_en ?? null,
+        name_bn ?? null,
+        account_type ?? null,
+        normal_balance ?? null,
+        is_group ?? null,
+        is_system_account ?? null,
+        status ?? null,
+        createdBy,
+        createdBy,
+      ],
     );
-    const result = await query(`SELECT ${SELECT} FROM ${FROM} WHERE t.id = $1`, [
+    const result = await query(`SELECT t.*, p.name_en AS parent_name FROM b_chart_of_accounts t LEFT JOIN b_chart_of_accounts p ON p.id = t.parent_id WHERE t.id = $1`, [
       inserted.rows[0].id,
     ]);
-    res.status(201).json({ data: serialize(result.rows[0]) });
+    res.status(201).json({
+      data: result.rows[0],
+      meta: { success: true, message: 'Data inserted successfully', rows: 1 },
+    });
   }),
 );
 
-chartOfAccountsRouter.post(
+chartOfAccountsRoutes.post(
   '/update',
   asyncHandler(async (req, res) => {
-    const { id, ...rest } = req.body ?? {};
+    const reqBody = req.body ?? {};
+    const { id } = reqBody;
     if (!id) throw new ApiError(400, 'id is required');
-    const body = pick(rest);
-    const keys = Object.keys(body);
-    if (!keys.length) throw new ApiError(400, 'No updatable fields provided');
-    validateUpdate(body);
 
-    body.updated_by = env.systemUserId;
-    const allKeys = [...keys, 'updated_by'];
+    const {
+      society_id,
+      parent_id,
+      account_code,
+      name_en,
+      name_bn,
+      account_type,
+      normal_balance,
+      is_group,
+      is_system_account,
+      status,
+    } = reqBody;
+
+    const provided = ['society_id', 'parent_id', 'account_code', 'name_en', 'name_bn', 'account_type', 'normal_balance', 'is_group', 'is_system_account', 'status'].filter(
+      (column) => reqBody[column] !== undefined,
+    );
+    if (!provided.length) throw new ApiError(400, 'No updatable fields provided');
+
+    const emptyProvided = REQUIRED.filter(
+      (column) =>
+        reqBody[column] !== undefined && (reqBody[column] === null || reqBody[column] === ''),
+    );
+    if (emptyProvided.length) {
+      throw new ApiError(400, emptyProvided.join(', ') + ' is missing');
+    }
+
     const result = await query(
-      `UPDATE ${TABLE}
-          SET ${allKeys.map((key, index) => `${key} = $${index + 1}`).join(', ')},
+      `UPDATE b_chart_of_accounts
+          SET society_id = COALESCE($1, society_id),
+              parent_id = COALESCE($2, parent_id),
+              account_code = COALESCE($3, account_code),
+              name_en = COALESCE($4, name_en),
+              name_bn = COALESCE($5, name_bn),
+              account_type = COALESCE($6, account_type),
+              normal_balance = COALESCE($7, normal_balance),
+              is_group = COALESCE($8, is_group),
+              is_system_account = COALESCE($9, is_system_account),
+              status = COALESCE($10, status),
+              updated_by = COALESCE($11, updated_by),
               updated_at = now()
-        WHERE id = $${allKeys.length + 1}
+        WHERE id = $12
         RETURNING id`,
-      [...allKeys.map((key) => body[key]), id],
+      [
+        society_id ?? null,
+        parent_id ?? null,
+        account_code ?? null,
+        name_en ?? null,
+        name_bn ?? null,
+        account_type ?? null,
+        normal_balance ?? null,
+        is_group ?? null,
+        is_system_account ?? null,
+        status ?? null,
+        env.systemUserId,
+        id ?? null,
+      ],
     );
     if (!result.rows[0]) throw new ApiError(404, 'Record not found');
 
-    const updated = await query(`SELECT ${SELECT} FROM ${FROM} WHERE t.id = $1`, [id]);
-    res.json({ data: serialize(updated.rows[0]) });
+    const updated = await query(`SELECT t.*, p.name_en AS parent_name FROM b_chart_of_accounts t LEFT JOIN b_chart_of_accounts p ON p.id = t.parent_id WHERE t.id = $1`, [id]);
+    res.json({
+      data: updated.rows[0],
+      meta: { success: true, message: 'Data updated successfully', rows: 1 },
+    });
   }),
 );
 
-chartOfAccountsRouter.post(
+chartOfAccountsRoutes.post(
   '/delete',
   asyncHandler(async (req, res) => {
     const { id } = req.body ?? {};
     if (!id) throw new ApiError(400, 'id is required');
-    const result = await query(`DELETE FROM ${TABLE} WHERE id = $1`, [id]);
+    const result = await query(`DELETE FROM b_chart_of_accounts WHERE id = $1`, [id]);
     if (!result.rowCount) throw new ApiError(404, 'Record not found');
-    res.json({ data: { id } });
+    res.json({
+      data: { id },
+      meta: { success: true, message: 'Data deleted successfully', rows: result.rowCount },
+    });
   }),
 );

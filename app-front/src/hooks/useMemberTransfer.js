@@ -10,39 +10,37 @@ export function useMemberTransfer() {
   const toast = useToast();
   const alert = useAlert();
 
-  const [rows, setRows] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [listData, setListData] = useState([]);
+  const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState('');
   const [accounts, setAccounts] = useState([]);
-  const [open, setOpen] = useState(false);
-  const [values, setValues] = useState({});
-  const [saving, setSaving] = useState(false);
+  const [formData, setFormData] = useState(null);
 
   useEffect(() => {
     if (error) alert.danger(error);
     else alert.hide();
   }, [error, alert]);
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  const getAll = useCallback(async () => {
+    setIsBusy(true);
     setError('');
     try {
-      const payload = await api.post('/journals/list', { limit: 200 });
-      setRows(payload.data.filter((entry) => entry.source_type === 'Member Transfer'));
+      const payload = await api.post('/journals/get-all', { limit: 200 });
+      setListData(payload.data.filter((entry) => entry.source_type === 'Member Transfer'));
     } catch (loadError) {
       setError(loadError.message);
     } finally {
-      setLoading(false);
+      setIsBusy(false);
     }
   }, []);
 
   useEffect(() => {
-    load();
-  }, [load]);
+    getAll();
+  }, [getAll]);
 
   useEffect(() => {
     api
-      .post('/savings-accounts/list', { limit: 200 })
+      .post('/savings-accounts/get-all', { limit: 200 })
       .then((payload) =>
         setAccounts(
           payload.data.map((row) => ({
@@ -55,7 +53,7 @@ export function useMemberTransfer() {
   }, []);
 
   const openTransfer = () => {
-    setValues({
+    setFormData({
       from_savings_account_id: '',
       to_savings_account_id: '',
       amount: '',
@@ -63,61 +61,58 @@ export function useMemberTransfer() {
       narration: '',
     });
     setError('');
-    setOpen(true);
   };
 
   const closeTransfer = () => {
-    setOpen(false);
-    setSaving(false);
+    setIsBusy(false);
+    setFormData(null);
   };
 
-  const changeField = (name, value) =>
-    setValues((current) => ({ ...current, [name]: value }));
+  const handleChange = (name, value) =>
+    setFormData((current) => ({ ...current, [name]: value }));
 
   const handleSubmit = async (event) => {
     event?.preventDefault();
     setError('');
 
-    if (!values.from_savings_account_id || !values.to_savings_account_id) {
+    if (!formData.from_savings_account_id || !formData.to_savings_account_id) {
       return setError('Select both savings accounts');
     }
-    if (values.from_savings_account_id === values.to_savings_account_id) {
+    if (formData.from_savings_account_id === formData.to_savings_account_id) {
       return setError('Choose two different savings accounts');
     }
-    if (!values.amount || Number(values.amount) <= 0) {
+    if (!formData.amount || Number(formData.amount) <= 0) {
       return setError('Amount must be greater than zero');
     }
 
-    setSaving(true);
+    setIsBusy(true);
     try {
       await api.post('/transactions/member-transfer', {
-        from_savings_account_id: values.from_savings_account_id,
-        to_savings_account_id: values.to_savings_account_id,
-        amount: Number(values.amount),
-        date: values.date,
-        narration: values.narration || undefined,
+        from_savings_account_id: formData.from_savings_account_id,
+        to_savings_account_id: formData.to_savings_account_id,
+        amount: Number(formData.amount),
+        date: formData.date,
+        narration: formData.narration || undefined,
       });
       toast.success('Member transfer posted');
-      setSaving(false);
+      setIsBusy(false);
       closeTransfer();
-      await load();
+      await getAll();
     } catch (saveError) {
       setError(saveError.message);
       toast.error(saveError.message);
-      setSaving(false);
+      setIsBusy(false);
     }
   };
 
   return {
-    rows,
-    loading,
+    listData,
+    isBusy,
     accounts,
-    open,
-    values,
-    saving,
+    formData,
     openTransfer,
     closeTransfer,
-    changeField,
+    handleChange,
     handleSubmit,
   };
 }

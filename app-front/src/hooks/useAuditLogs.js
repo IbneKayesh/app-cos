@@ -6,8 +6,8 @@ import { useAlert } from '@/hooks/useAlert.jsx';
 export function useAuditLogs() {
   const alert = useAlert();
 
-  const [rows, setRows] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [listData, setListData] = useState([]);
+  const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState('');
   const [selected, setSelected] = useState(null);
 
@@ -16,30 +16,30 @@ export function useAuditLogs() {
     else alert.hide();
   }, [error, alert]);
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  const getAll = useCallback(async () => {
+    setIsBusy(true);
     setError('');
     try {
-      const payload = await api.post('/audit-logs/list', { limit: 200 });
-      setRows(payload.data);
+      const payload = await api.post('/audit-logs/get-all', { limit: 200 });
+      setListData(payload.data);
     } catch (loadError) {
       setError(loadError.message);
     } finally {
-      setLoading(false);
+      setIsBusy(false);
     }
   }, []);
 
   useEffect(() => {
-    load();
-  }, [load]);
+    getAll();
+  }, [getAll]);
 
   return {
-    rows,
-    loading,
+    listData,
+    isBusy,
     error,
     selected,
     openEntry: setSelected,
     closeEntry: () => setSelected(null),
-    reload: load,
+    reload: getAll,
   };
 }

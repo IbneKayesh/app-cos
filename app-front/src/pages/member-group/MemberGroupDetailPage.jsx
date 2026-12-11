@@ -38,10 +38,10 @@ export default function MemberGroupDetailPage() {
   const [drawOpen, setDrawOpen] = useState(false);
   const [winnerToSet, setWinnerToSet] = useState('');
 
-  if (group.loading) return <div className="card empty-state">Loading group...</div>;
-  if (!group.data) return null;
+  if (group.isBusy) return <div className="card empty-state">Loading group...</div>;
+  if (!group.listData) return null;
 
-  const { group: header, members, deposits, payouts, summary } = group.data;
+  const { group: header, members, deposits, payouts, summary } = group.listData;
   const months = Array.from({ length: Number(header.member_limit) }, (_, index) => index + 1);
   const paidCells = new Set(
     deposits.map((row) => `${row.cycle_month}:${row.member_id}`),
@@ -146,7 +146,7 @@ export default function MemberGroupDetailPage() {
               variant="secondary"
               size="sm"
               icon={<IconPlus />}
-              disabled={group.saving || header.status !== 'Active' || summary.member_count >= summary.member_limit}
+              disabled={group.isBusy || header.status !== 'Active' || summary.member_count >= summary.member_limit}
               onClick={() => setAddOpen(true)}
             >
               Add member
@@ -154,7 +154,7 @@ export default function MemberGroupDetailPage() {
             <Button
               variant="secondary"
               size="sm"
-              disabled={group.saving || !summary.can_collect}
+              disabled={group.isBusy || !summary.can_collect}
               onClick={handleCollect}
             >
               {summary.next_collect_month
@@ -163,7 +163,7 @@ export default function MemberGroupDetailPage() {
             </Button>
             <Button
               size="sm"
-              disabled={group.saving || !summary.can_draw}
+              disabled={group.isBusy || !summary.can_draw}
               onClick={() => setDrawOpen(true)}
             >
               {summary.next_draw_month
@@ -224,7 +224,7 @@ export default function MemberGroupDetailPage() {
                           variant="ghost"
                           size="sm"
                           className="link-btn danger"
-                          disabled={group.saving || summary.collected_months > 0}
+                          disabled={group.isBusy || summary.collected_months > 0}
                           onClick={() => group.removeMember(member)}
                         >
                           Remove
@@ -262,7 +262,7 @@ export default function MemberGroupDetailPage() {
               <Button variant="secondary" onClick={() => setAddOpen(false)}>
                 Cancel
               </Button>
-              <Button onClick={handleAdd} disabled={group.saving || !memberToAdd}>
+              <Button onClick={handleAdd} disabled={group.isBusy || !memberToAdd}>
                 Add
               </Button>
             </>
@@ -291,7 +291,7 @@ export default function MemberGroupDetailPage() {
               <Button variant="secondary" onClick={() => setDrawOpen(false)}>
                 Cancel
               </Button>
-              <Button onClick={handleDraw} disabled={group.saving}>
+              <Button onClick={handleDraw} disabled={group.isBusy}>
                 Draw & pay {formatMoney(summary.payout_amount)}
               </Button>
             </>

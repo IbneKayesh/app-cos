@@ -23,8 +23,8 @@ export function useReports() {
   const [accountId, setAccountId] = useState('');
   const [partyId, setPartyId] = useState('');
 
-  const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(false);
+  const [listData, setListData] = useState(null);
+  const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState('');
 
   const [branches, setBranches] = useState([]);
@@ -38,9 +38,9 @@ export function useReports() {
 
   useEffect(() => {
     Promise.all([
-      api.post('/branches/list', { limit: 200 }),
-      api.post('/chart-of-accounts/list', { limit: 200 }),
-      api.post('/parties/list', { limit: 200 }),
+      api.post('/branches/get-all', { limit: 200 }),
+      api.post('/chart-of-accounts/get-all', { limit: 200 }),
+      api.post('/parties/get-all', { limit: 200 }),
     ])
       .then(([branchPayload, accountPayload, partyPayload]) => {
         setBranches(
@@ -82,9 +82,9 @@ export function useReports() {
     }
     if (tab === 'ledger' || tab === 'subledger') {
       if (!accountId) {
-        setData(null);
+        setListData(null);
         setError('');
-        setLoading(false);
+        setIsBusy(false);
         return;
       }
       endpoint = tab === 'ledger' ? '/reports/ledger' : '/reports/sub-ledger';
@@ -97,16 +97,16 @@ export function useReports() {
     }
     if (tab === 'groups') endpoint = '/reports/member-groups';
 
-    setLoading(true);
+    setIsBusy(true);
     setError('');
     try {
       const payload = await api.post(endpoint, body);
-      setData(payload.data);
+      setListData(payload.data);
     } catch (runError) {
-      setData(null);
+      setListData(null);
       setError(runError.message);
     } finally {
-      setLoading(false);
+      setIsBusy(false);
     }
   }, [tab, from, to, branchId, accountId, partyId]);
 
@@ -127,8 +127,8 @@ export function useReports() {
     setAccountId,
     partyId,
     setPartyId,
-    data,
-    loading,
+    listData,
+    isBusy,
     error,
     branches,
     accounts,

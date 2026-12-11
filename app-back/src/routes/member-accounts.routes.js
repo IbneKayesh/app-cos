@@ -4,176 +4,276 @@ import { env } from '../config/env.js';
 import { ApiError, asyncHandler } from '../utils/http.js';
 import { CATEGORY_PREFIX, nextNumber } from '../utils/numbers.js';
 
-export const memberAccountsRouter = Router();
+export const memberAccountsRoutes = Router();
 
-const TABLE = 'c_member_accounts';
-const FROM = `c_member_accounts t
-              LEFT JOIN c_members m ON m.id = t.member_id
-              LEFT JOIN c_products p ON p.id = t.product_id
-              LEFT JOIN a_branches b ON b.id = t.branch_id`;
-const SELECT = `t.*, m.name_en AS member_name, m.member_no,
-                p.name_en AS product_name, p.product_category, b.name_en AS branch_name`;
-const ORDER_BY = 't.account_no ASC';
-const WRITABLE = [
-  'society_id', 'branch_id', 'member_id', 'product_id', 'account_no',
-  'account_name', 'opening_date', 'closing_date', 'ledger_account_id', 'status',
+const REQUIRED = [
+  'member_id',
+  'product_id',
+  'account_no',
+  'account_name',
+  'opening_date',
+  'status',
 ];
-const REQUIRED = ['member_id', 'product_id', 'account_no', 'account_name', 'opening_date', 'status'];
-const SEARCHABLE = ['account_no', 'account_name'];
-const FILTERS = ['society_id', 'branch_id', 'member_id', 'product_id', 'status'];
 
-function serialize(row) {
-  const { __total, ...clean } = row; // eslint-disable-line no-unused-vars
-  return clean;
-}
-
-function pick(body) {
-  const values = {};
-  for (const column of WRITABLE) {
-    if (body[column] !== undefined) values[column] = body[column];
-  }
-  return values;
-}
-
-function validateCreate(body) {
+function validateBody(body) {
   const missing = REQUIRED.filter(
-    (column) => body[column] === undefined || body[column] === null || body[column] === '',
+    (column) =>
+      body[column] === undefined ||
+      body[column] === null ||
+      body[column] === '',
   );
-  if (missing.length) throw new ApiError(400, `Missing required fields: ${missing.join(', ')}`);
+  if (missing.length) return missing.join(', ');
 }
 
-function validateUpdate(body) {
-  const empty = REQUIRED.filter(
-    (column) => body[column] !== undefined && (body[column] === null || body[column] === ''),
-  );
-  if (empty.length) throw new ApiError(400, `Missing required fields: ${empty.join(', ')}`);
-}
+const getAllHandler = asyncHandler(async (req, res) => {
+    const reqBody = req.body ?? {};
 
-memberAccountsRouter.post(
-  '/list',
-  asyncHandler(async (req, res) => {
-    const params = req.body ?? {};
-    const page = Math.max(1, Number(params.page) || 1);
-    const limit = Math.min(200, Math.max(1, Number(params.limit) || 20));
+    const page = Math.max(1, Number(reqBody.page) || 1);
+    const limit = Math.min(200, Math.max(1, Number(reqBody.limit) || 20));
     const values = [];
     const conditions = [];
 
-    if (params.q && SEARCHABLE.length) {
-      values.push(`%${params.q}%`);
-      const term = `$${values.length}`;
-      conditions.push(`(${SEARCHABLE.map((column) => `t.${column} ILIKE ${term}`).join(' OR ')})`);
+    if (reqBody.q) {
+      values.push(`%${reqBody.q}%`);
+      conditions.push(`(t.account_no ILIKE $${values.length} OR t.account_name ILIKE $${values.length})`);
     }
-    for (const column of FILTERS) {
-      const value = params[column];
-      if (value !== undefined && value !== null && value !== '') {
-        values.push(value);
-        conditions.push(`t.${column} = $${values.length}`);
-      }
+    if (reqBody.society_id !== undefined && reqBody.society_id !== null && reqBody.society_id !== '') {
+      values.push(reqBody.society_id);
+      conditions.push(`t.society_id = $${values.length}`);
+    }
+    if (reqBody.branch_id !== undefined && reqBody.branch_id !== null && reqBody.branch_id !== '') {
+      values.push(reqBody.branch_id);
+      conditions.push(`t.branch_id = $${values.length}`);
+    }
+    if (reqBody.member_id !== undefined && reqBody.member_id !== null && reqBody.member_id !== '') {
+      values.push(reqBody.member_id);
+      conditions.push(`t.member_id = $${values.length}`);
+    }
+    if (reqBody.product_id !== undefined && reqBody.product_id !== null && reqBody.product_id !== '') {
+      values.push(reqBody.product_id);
+      conditions.push(`t.product_id = $${values.length}`);
+    }
+    if (reqBody.status !== undefined && reqBody.status !== null && reqBody.status !== '') {
+      values.push(reqBody.status);
+      conditions.push(`t.status = $${values.length}`);
     }
 
     const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
     const result = await query(
-      `SELECT ${SELECT}, count(*) OVER() AS __total
-         FROM ${FROM} ${where}
-        ORDER BY ${ORDER_BY}
+      `SELECT t.*, m.name_en AS member_name, m.member_no,
+                p.name_en AS product_name, p.product_category, b.name_en AS branch_name, count(*) OVER() AS __total
+         FROM c_member_accounts t
+              LEFT JOIN c_members m ON m.id = t.member_id
+              LEFT JOIN c_products p ON p.id = t.product_id
+              LEFT JOIN a_branches b ON b.id = t.branch_id ${where}
+        ORDER BY t.account_no ASC
         LIMIT $${values.length + 1} OFFSET $${values.length + 2}`,
       [...values, limit, (page - 1) * limit],
     );
     const total = Number(result.rows[0]?.__total ?? 0);
+    const rows = result.rows.map((row) => {
+      const clean = { ...row };
+      delete clean.__total;
+      return clean;
+    });
 
     res.json({
-      data: result.rows.map(serialize),
-      meta: { page, limit, total, pages: Math.ceil(total / limit) || 1 },
+      data: rows,
+      meta: {
+        success: true,
+        message: 'Data retrieved successfully',
+        rows: rows.length,
+        page,
+        limit,
+        total,
+        pages: Math.ceil(total / limit) || 1,
+      },
     });
-  }),
-);
+});
 
-memberAccountsRouter.post(
+memberAccountsRoutes.post('/get-all', getAllHandler);
+// Alias kept so existing frontend calls to /list keep working.
+memberAccountsRoutes.post('/list', getAllHandler);
+
+memberAccountsRoutes.post(
   '/get',
   asyncHandler(async (req, res) => {
     const { id } = req.body ?? {};
     if (!id) throw new ApiError(400, 'id is required');
-    const result = await query(`SELECT ${SELECT} FROM ${FROM} WHERE t.id = $1`, [id]);
+    const result = await query(`SELECT t.*, m.name_en AS member_name, m.member_no,
+                p.name_en AS product_name, p.product_category, b.name_en AS branch_name FROM c_member_accounts t
+              LEFT JOIN c_members m ON m.id = t.member_id
+              LEFT JOIN c_products p ON p.id = t.product_id
+              LEFT JOIN a_branches b ON b.id = t.branch_id WHERE t.id = $1`, [id]);
     if (!result.rows[0]) throw new ApiError(404, 'Record not found');
-    res.json({ data: serialize(result.rows[0]) });
+    res.json({
+      data: result.rows[0],
+      meta: { success: true, message: 'Data retrieved successfully', rows: 1 },
+    });
   }),
 );
 
-memberAccountsRouter.post(
+memberAccountsRoutes.post(
   '/create',
   asyncHandler(async (req, res) => {
-    const body = pick(req.body ?? {});
-    if (!body.society_id) body.society_id = env.defaultSocietyId;
-
-    if (!body.account_no) {
+    const reqBody = req.body ?? {};
+    let {
+      society_id,
+      branch_id,
+      member_id,
+      product_id,
+      account_no,
+      account_name,
+      opening_date,
+      closing_date,
+      ledger_account_id,
+      status,
+    } = reqBody;
+    if (!society_id) society_id = env.defaultSocietyId;
+    if (!account_no) {
       let prefix = 'ACC';
-      if (body.product_id) {
-        const product = await query('SELECT product_category FROM c_products WHERE id = $1', [
-          body.product_id,
-        ]);
+      if (product_id) {
+        const product = await query('SELECT product_category FROM c_products WHERE id = $1', [product_id]);
         prefix = CATEGORY_PREFIX[product.rows[0]?.product_category] ?? 'ACC';
       }
-      body.account_no = await nextNumber(query, {
+      account_no = await nextNumber(query, {
         table: 'c_member_accounts',
         column: 'account_no',
         prefix,
         pad: 4,
-        societyId: body.society_id,
+        societyId: society_id,
       });
     }
 
-    validateCreate(body);
-    body.created_by = body.created_by || env.systemUserId;
-    body.updated_by = body.updated_by || env.systemUserId;
+    reqBody.account_no = account_no;
+    const missing = validateBody(reqBody);
+    if (missing !== undefined) {
+      throw new ApiError(400, missing + ' is missing');
+    }
 
-    const keys = Object.keys(body);
+    const createdBy = reqBody.created_by || env.systemUserId;
+
     const inserted = await query(
-      `INSERT INTO ${TABLE} (${keys.join(', ')})
-       VALUES (${keys.map((_, index) => `$${index + 1}`).join(', ')})
+      `INSERT INTO c_member_accounts (society_id, branch_id, member_id, product_id, account_no, account_name, opening_date, closing_date, ledger_account_id, status, created_by, updated_by)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
        RETURNING id`,
-      keys.map((key) => body[key]),
+      [
+        society_id ?? null,
+        branch_id ?? null,
+        member_id ?? null,
+        product_id ?? null,
+        account_no ?? null,
+        account_name ?? null,
+        opening_date ?? null,
+        closing_date ?? null,
+        ledger_account_id ?? null,
+        status ?? null,
+        createdBy,
+        createdBy,
+      ],
     );
-    const result = await query(`SELECT ${SELECT} FROM ${FROM} WHERE t.id = $1`, [
+    const result = await query(`SELECT t.*, m.name_en AS member_name, m.member_no,
+                p.name_en AS product_name, p.product_category, b.name_en AS branch_name FROM c_member_accounts t
+              LEFT JOIN c_members m ON m.id = t.member_id
+              LEFT JOIN c_products p ON p.id = t.product_id
+              LEFT JOIN a_branches b ON b.id = t.branch_id WHERE t.id = $1`, [
       inserted.rows[0].id,
     ]);
-    res.status(201).json({ data: serialize(result.rows[0]) });
+    res.status(201).json({
+      data: result.rows[0],
+      meta: { success: true, message: 'Data inserted successfully', rows: 1 },
+    });
   }),
 );
 
-memberAccountsRouter.post(
+memberAccountsRoutes.post(
   '/update',
   asyncHandler(async (req, res) => {
-    const { id, ...rest } = req.body ?? {};
+    const reqBody = req.body ?? {};
+    const { id } = reqBody;
     if (!id) throw new ApiError(400, 'id is required');
-    const body = pick(rest);
-    const keys = Object.keys(body);
-    if (!keys.length) throw new ApiError(400, 'No updatable fields provided');
-    validateUpdate(body);
 
-    body.updated_by = env.systemUserId;
-    const allKeys = [...keys, 'updated_by'];
+    const {
+      society_id,
+      branch_id,
+      member_id,
+      product_id,
+      account_no,
+      account_name,
+      opening_date,
+      closing_date,
+      ledger_account_id,
+      status,
+    } = reqBody;
+
+    const provided = ['society_id', 'branch_id', 'member_id', 'product_id', 'account_no', 'account_name', 'opening_date', 'closing_date', 'ledger_account_id', 'status'].filter(
+      (column) => reqBody[column] !== undefined,
+    );
+    if (!provided.length) throw new ApiError(400, 'No updatable fields provided');
+
+    const emptyProvided = REQUIRED.filter(
+      (column) =>
+        reqBody[column] !== undefined && (reqBody[column] === null || reqBody[column] === ''),
+    );
+    if (emptyProvided.length) {
+      throw new ApiError(400, emptyProvided.join(', ') + ' is missing');
+    }
+
     const result = await query(
-      `UPDATE ${TABLE}
-          SET ${allKeys.map((key, index) => `${key} = $${index + 1}`).join(', ')},
+      `UPDATE c_member_accounts
+          SET society_id = COALESCE($1, society_id),
+              branch_id = COALESCE($2, branch_id),
+              member_id = COALESCE($3, member_id),
+              product_id = COALESCE($4, product_id),
+              account_no = COALESCE($5, account_no),
+              account_name = COALESCE($6, account_name),
+              opening_date = COALESCE($7, opening_date),
+              closing_date = COALESCE($8, closing_date),
+              ledger_account_id = COALESCE($9, ledger_account_id),
+              status = COALESCE($10, status),
+              updated_by = COALESCE($11, updated_by),
               updated_at = now()
-        WHERE id = $${allKeys.length + 1}
+        WHERE id = $12
         RETURNING id`,
-      [...allKeys.map((key) => body[key]), id],
+      [
+        society_id ?? null,
+        branch_id ?? null,
+        member_id ?? null,
+        product_id ?? null,
+        account_no ?? null,
+        account_name ?? null,
+        opening_date ?? null,
+        closing_date ?? null,
+        ledger_account_id ?? null,
+        status ?? null,
+        env.systemUserId,
+        id ?? null,
+      ],
     );
     if (!result.rows[0]) throw new ApiError(404, 'Record not found');
 
-    const updated = await query(`SELECT ${SELECT} FROM ${FROM} WHERE t.id = $1`, [id]);
-    res.json({ data: serialize(updated.rows[0]) });
+    const updated = await query(`SELECT t.*, m.name_en AS member_name, m.member_no,
+                p.name_en AS product_name, p.product_category, b.name_en AS branch_name FROM c_member_accounts t
+              LEFT JOIN c_members m ON m.id = t.member_id
+              LEFT JOIN c_products p ON p.id = t.product_id
+              LEFT JOIN a_branches b ON b.id = t.branch_id WHERE t.id = $1`, [id]);
+    res.json({
+      data: updated.rows[0],
+      meta: { success: true, message: 'Data updated successfully', rows: 1 },
+    });
   }),
 );
 
-memberAccountsRouter.post(
+memberAccountsRoutes.post(
   '/delete',
   asyncHandler(async (req, res) => {
     const { id } = req.body ?? {};
     if (!id) throw new ApiError(400, 'id is required');
-    const result = await query(`DELETE FROM ${TABLE} WHERE id = $1`, [id]);
+    const result = await query(`DELETE FROM c_member_accounts WHERE id = $1`, [id]);
     if (!result.rowCount) throw new ApiError(404, 'Record not found');
-    res.json({ data: { id } });
+    res.json({
+      data: { id },
+      meta: { success: true, message: 'Data deleted successfully', rows: result.rowCount },
+    });
   }),
 );

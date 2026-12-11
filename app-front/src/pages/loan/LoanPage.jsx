@@ -19,25 +19,25 @@ export default function LoanPage() {
     <PageCard>
       <PageCardHeader
         title={
-          loan.editing
-            ? loan.editing.id
+          loan.formData
+            ? loan.formData.id
               ? 'Edit Loan'
               : 'New Loan Application'
             : config.title
         }
-        subtitle={loan.editing ? 'Update the loan application' : config.subtitle}
+        subtitle={loan.formData ? 'Update the loan application' : config.subtitle}
         actions={
-          loan.editing ? (
+          loan.formData ? (
             <Button
               variant="secondary"
               size="sm"
               icon={<IconArrowLeft />}
-              onClick={loan.closeModal}
+              onClick={loan.handleClose}
             >
               Back to list
             </Button>
           ) : (
-            <Button size="sm" icon={<IconPlus />} onClick={loan.openCreate}>
+            <Button size="sm" icon={<IconPlus />} onClick={loan.handleCreate}>
               New loan
             </Button>
           )
@@ -45,10 +45,10 @@ export default function LoanPage() {
       />
 
       <PageCardBody>
-        {loan.editing ? (
+        {loan.formData ? (
           <LoanForm
-            values={loan.values}
-            onChange={loan.changeField}
+            values={loan.formData}
+            onChange={loan.handleChange}
             branches={loan.branchOptions}
             memberAccounts={loan.memberAccountOptions}
             parties={loan.partyOptions}
@@ -56,9 +56,9 @@ export default function LoanPage() {
           />
         ) : (
           <LoanList
-            rows={loan.rows}
-            loading={loan.loading}
-            onEdit={loan.openEdit}
+            rows={loan.listData}
+            loading={loan.isBusy}
+            onEdit={loan.handleEdit}
             onDelete={loan.handleDelete}
             onApprove={loan.approve}
             onAction={loan.openAction}
@@ -67,15 +67,15 @@ export default function LoanPage() {
         )}
       </PageCardBody>
 
-      {loan.editing && (
+      {loan.formData && (
         <PageCardFooter
           right={
             <>
-              <Button variant="secondary" onClick={loan.closeModal}>
+              <Button variant="secondary" onClick={loan.handleClose}>
                 Cancel
               </Button>
-              <Button icon={<IconCheck />} onClick={loan.handleSubmit} disabled={loan.saving}>
-                {loan.saving ? 'Saving...' : loan.editing.id ? 'Save changes' : 'Create'}
+              <Button icon={<IconCheck />} onClick={loan.handleSubmit} disabled={loan.isBusy}>
+                {loan.isBusy ? 'Saving...' : loan.formData.id ? 'Save changes' : 'Create'}
               </Button>
             </>
           }

@@ -44,47 +44,52 @@ export function useJournal() {
   const toast = useToast();
   const alert = useAlert();
 
-  const [rows, setRows] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [listData, setListData] = useState([]);
+  const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState('');
 
   const [detail, setDetail] = useState(null);
   const [detailError, setDetailError] = useState('');
 
-  const [creating, setCreating] = useState(false);
-  const [form, setForm] = useState(createForm);
+  const [formData, setFormData] = useState(null);
   const [lines, setLines] = useState(() => [createLine(), createLine()]);
   const [formError, setFormError] = useState('');
-  const [saving, setSaving] = useState(false);
   const [options, setOptions] = useState(EMPTY_OPTIONS);
   const [optionsError, setOptionsError] = useState('');
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  const alertText = error || detailError || formError || optionsError;
+
+  useEffect(() => {
+    if (alertText) alert.danger(alertText);
+    else alert.hide();
+  }, [alertText, alert]);
+
+  const getAll = useCallback(async () => {
+    setIsBusy(true);
     setError('');
     try {
-      const payload = await api.post('/journals/list', { limit: 200 });
-      setRows(payload.data);
+      const payload = await api.post('/journals/get-all', { limit: 200 });
+      setListData(payload.data);
     } catch (loadError) {
       setError(loadError.message);
     } finally {
-      setLoading(false);
+      setIsBusy(false);
     }
   }, []);
 
   useEffect(() => {
-    load();
-  }, [load]);
+    getAll();
+  }, [getAll]);
 
   useEffect(() => {
     let cancelled = false;
 
     Promise.all([
-      api.post('/branches/list', { limit: 200 }),
-      api.post('/financial-years/list', { limit: 200 }),
-      api.post('/accounting-periods/list', { limit: 200 }),
-      api.post('/chart-of-accounts/list', { limit: 200 }),
-      api.post('/parties/list', { limit: 200 }),
+      api.post('/branches/get-all', { limit: 200 }),
+      api.post('/financial-years/get-all', { limit: 200 }),
+      api.post('/accounting-periods/get-all', { limit: 200 }),
+      api.post('/chart-of-accounts/get-all', { limit: 200 }),
+      api.post('/parties/get-all', { limit: 200 }),
     ])
       .then(([branches, years, periods, chart, parties]) => {
         if (cancelled) return;
@@ -143,21 +148,20 @@ export function useJournal() {
 
   const balanced = totals.debit > 0 && Math.abs(totals.debit - totals.credit) < 0.005;
 
-  const openCreate = () => {
-    setForm(createForm());
+  const handleCreate = () => {
+    setFormData(createForm());
     setLines([createLine(), createLine()]);
     setFormError('');
-    setCreating(true);
   };
 
   const closeCreate = () => {
-    setCreating(false);
+    setFormData(null);
     setFormError('');
-    setSaving(false);
+    setIsBusy(false);
   };
 
   const updateForm = (field, value) =>
-    setForm((current) => ({ ...current, [field]: value }));
+    setFormData((current) => ({ ...current, [field]: value }));
 
   const updateLine = (key, field, value) => {
     setLines((current) =>
@@ -171,7 +175,7 @@ export function useJournal() {
     setLines((current) => current.filter((line) => line.key !== key));
   };
 
-  const handleCreate = async (event) => {
+  const handleSubmit = async (event) => {
     event?.preventDefault();
     setFormError('');
 
@@ -182,7 +186,7 @@ export function useJournal() {
       ['journal_date', 'Journal date'],
       ['narration', 'Narration'],
     ];
-    const missing = required.filter(([key]) => !form[key]).map(([, label]) => label);
+    const missing = required.filter(([key]) => !formData[key]).map(([, label]) => label);
     if (missing.length) {
       setFormError(`Please fill: ${missing.join(', ')}`);
       return;
@@ -215,7 +219,7 @@ export function useJournal() {
       return;
     }
 
-    setSaving(true);
+    setIsBusy(true);
     try {
       await api.post('/journals/create', {
         ...form,
@@ -228,47 +232,39 @@ export function useJournal() {
         })),
       });
       toast.success('Journal entry created');
-      setSaving(false);
+      setIsBusy(false);
       closeCreate();
-      await load();
+      await getAll();
     } catch (createError) {
       setFormError(createError.message);
       toast.error(createError.message);
-      setSaving(false);
+      setIsBusy(false);
     }
   };
-
-  const alertText = error || detailError || formError || optionsError;
-
-  useEffect(() => {
-    if (alertText) alert.danger(alertText);
-    else alert.hide();
-  }, [alertText, alert]);
+
 
   return {
-    rows,
-    loading,
+    listData,
+    isBusy,
     error,
     detail,
     detailError,
     lineRows,
-    creating,
-    form,
+    formData,
     lines,
     formError,
-    saving,
     options,
     optionsError,
     totals,
     balanced,
     openDetail,
     closeDetail,
-    openCreate,
+    handleCreate,
     closeCreate,
     updateForm,
     updateLine,
     addLine,
     removeLine,
-    handleCreate,
+    handleSubmit,
   };
 }

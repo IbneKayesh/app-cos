@@ -2,9 +2,9 @@ import { Router } from 'express';
 import { query } from '../config/db.js';
 import { asyncHandler } from '../utils/http.js';
 
-export const dashboardRouter = Router();
+export const dashboardRoutes = Router();
 
-dashboardRouter.post(
+dashboardRoutes.post(
   '/summary',
   asyncHandler(async (req, res) => {
     const [members, branches, products, savings, dps, schedules, journals, recentMembers, recentJournals] =
@@ -70,6 +70,7 @@ dashboardRouter.post(
         recentMembers: recentMembers.rows,
         recentJournals: recentJournals.rows,
       },
+      meta: { success: true, message: 'Data retrieved successfully', rows: 1 },
     });
   }),
 );

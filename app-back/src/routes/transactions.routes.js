@@ -9,7 +9,7 @@ import {
   today,
 } from '../utils/posting.js';
 
-export const transactionsRouter = Router();
+export const transactionsRoutes = Router();
 
 const ACCOUNT_SOURCES = {
   savings: {
@@ -59,7 +59,7 @@ async function loadProductAccount(type, id) {
   const account = result.rows[0];
   if (!account) throw new ApiError(404, `${source.label} account not found`);
 
-  if (!account.party_id) {
+    if (!account.party_id) {
     throw new ApiError(
       400,
       `${source.label} account ${account.account_no} has no sub-ledger party. Set one first.`,
@@ -139,16 +139,19 @@ function transactionHandler(kind) {
       [entryId],
     );
 
-    res.status(201).json({ data: result.rows[0] });
+    res.status(201).json({
+      data: result.rows[0],
+      meta: { success: true, message: 'Data inserted successfully', rows: 1 },
+    });
   });
 }
 
-transactionsRouter.post('/savings', transactionHandler('savings'));
-transactionsRouter.post('/dps', transactionHandler('dps'));
-transactionsRouter.post('/fdr', transactionHandler('fdr'));
+transactionsRoutes.post('/savings', transactionHandler('savings'));
+transactionsRoutes.post('/dps', transactionHandler('dps'));
+transactionsRoutes.post('/fdr', transactionHandler('fdr'));
 
 /** Move money between Savings, DPS, FDR or Loan accounts. */
-transactionsRouter.post(
+transactionsRoutes.post(
   '/transfer',
   asyncHandler(async (req, res) => {
     const body = req.body ?? {};
@@ -206,12 +209,15 @@ transactionsRouter.post(
         WHERE j.id = $1`,
       [entryId],
     );
-    res.status(201).json({ data: result.rows[0] });
+    res.status(201).json({
+      data: result.rows[0],
+      meta: { success: true, message: 'Data inserted successfully', rows: 1 },
+    });
   }),
 );
 
 /** Transfer between two members' savings accounts. */
-transactionsRouter.post(
+transactionsRoutes.post(
   '/member-transfer',
   asyncHandler(async (req, res) => {
     const body = req.body ?? {};
@@ -266,12 +272,15 @@ transactionsRouter.post(
         WHERE j.id = $1`,
       [entryId],
     );
-    res.status(201).json({ data: result.rows[0] });
+    res.status(201).json({
+      data: result.rows[0],
+      meta: { success: true, message: 'Data inserted successfully', rows: 1 },
+    });
   }),
 );
 
 /** Post an expense against an expense category (ledger + sub-ledger party). */
-transactionsRouter.post(
+transactionsRoutes.post(
   '/expense',
   asyncHandler(async (req, res) => {
     const body = req.body ?? {};
@@ -337,6 +346,9 @@ transactionsRouter.post(
         WHERE j.id = $1`,
       [entryId],
     );
-    res.status(201).json({ data: result.rows[0] });
+    res.status(201).json({
+      data: result.rows[0],
+      meta: { success: true, message: 'Data inserted successfully', rows: 1 },
+    });
   }),
 );

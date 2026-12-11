@@ -57,13 +57,13 @@ const JOURNAL_COLUMNS = [
 
 export default function MemberProfile() {
   const { id } = useParams();
-  const { data, error, loading } = useMemberProfile(id);
+  const { listData, error, isBusy } = useMemberProfile(id);
 
-  if (loading) return <div className="card empty-state">Loading member...</div>;
+  if (isBusy) return <div className="card empty-state">Loading member...</div>;
   if (error) return null;
-  if (!data) return null;
+  if (!listData) return null;
 
-  const { member, savings, dps, fdr, groups, journals } = data;
+  const { member, savings, dps, fdr, groups, journals } = listData;
 
   return (
     <section className="page">

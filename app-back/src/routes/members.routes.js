@@ -2,9 +2,16 @@ import { Router } from 'express';
 import { query } from '../config/db.js';
 import { ApiError, asyncHandler } from '../utils/http.js';
 
-export const memberProfileRouter = Router();
+export const memberProfileRoutes = Router();
 
-const MEMBER_SQL = `
+memberProfileRoutes.post(
+  '/profile',
+  asyncHandler(async (req, res) => {
+    const { id } = req.body ?? {};
+    if (!id) throw new ApiError(400, 'id is required');
+
+    const memberResult = await query(
+      `
   SELECT m.id, m.society_id, m.branch_id, m.member_no, m.member_group,
          m.member_role, m.name_en, m.name_bn, m.father_name, m.mother_name,
          m.spouse_name, m.gender, m.date_of_birth, m.nid_number,
@@ -16,40 +23,49 @@ const MEMBER_SQL = `
     JOIN a_societies s ON s.id = m.society_id
 LEFT JOIN a_branches b ON b.id = m.branch_id
    WHERE m.id = $1
-`;
+`,
+      [id],
+    );
+    const member = memberResult.rows[0];
+    if (!member) throw new ApiError(404, 'Member not found');
 
-const SAVINGS_SQL = `
+    const [savings, dps, fdr, accounts, groups] = await Promise.all([
+      query(
+        `
   SELECT s.*, ma.account_no, ma.opening_date, p.name_en AS product_name
     FROM c_savings_accounts s
     JOIN c_member_accounts ma ON ma.id = s.member_account_id
  LEFT JOIN c_products p ON p.id = ma.product_id
    WHERE ma.member_id = $1
    ORDER BY ma.account_no
-`;
-
-const DPS_SQL = `
+`,
+        [id],
+      ),
+      query(
+        `
   SELECT d.*, ma.account_no, ma.opening_date, p.name_en AS product_name
     FROM c_dps_accounts d
     JOIN c_member_accounts ma ON ma.id = d.member_account_id
  LEFT JOIN c_products p ON p.id = ma.product_id
    WHERE ma.member_id = $1
    ORDER BY ma.account_no
-`;
-
-const FDR_SQL = `
+`,
+        [id],
+      ),
+      query(
+        `
   SELECT f.*, ma.account_no, ma.opening_date, p.name_en AS product_name
     FROM c_fdr_accounts f
     JOIN c_member_accounts ma ON ma.id = f.member_account_id
  LEFT JOIN c_products p ON p.id = ma.product_id
    WHERE ma.member_id = $1
    ORDER BY ma.account_no
-`;
-
-const ACCOUNTS_SQL = `
-  SELECT id FROM c_member_accounts WHERE member_id = $1
-`;
-
-const GROUPS_SQL = `
+`,
+        [id],
+      ),
+      query(`SELECT id FROM c_member_accounts WHERE member_id = $1`, [id]),
+      query(
+        `
   SELECT gm.id AS membership_id, gm.group_id, gm.joined_date,
          gm.status AS membership_status,
          g.group_no, g.group_name, g.share_value, g.member_limit,
@@ -69,14 +85,23 @@ const GROUPS_SQL = `
          ON p.group_id = gm.group_id AND p.winner_member_id = gm.member_id
    WHERE gm.member_id = $1
    ORDER BY g.group_no
-`;
+`,
+        [id],
+      ),
+    ]);
 
-/**
- * Journals are linked to a member either through the source record
- * (savings/DPS/member account id stored in source_id) or through a party
- * carrying the member's name.
- */
-const JOURNALS_SQL = `
+    const sourceIds = [
+      ...accounts.rows.map((row) => row.id),
+      ...savings.rows.map((row) => row.id),
+      ...dps.rows.map((row) => row.id),
+      ...fdr.rows.map((row) => row.id),
+    ];
+
+    // Journals are linked to a member either through the source record
+    // (savings/DPS/member account id stored in source_id) or through a party
+    // carrying the member's name.
+    const journals = await query(
+      `
   SELECT DISTINCT j.id, j.journal_no, j.journal_date, j.journal_type,
          j.source_type, j.narration, j.total_debit, j.total_credit, j.status,
          b.name_en AS branch_name
@@ -90,38 +115,9 @@ const JOURNALS_SQL = `
        OR (p.source_type = 'Member Accounts' AND p.party_name = $3)
      )
    ORDER BY j.journal_date DESC, j.journal_no DESC
-`;
-
-memberProfileRouter.post(
-  '/profile',
-  asyncHandler(async (req, res) => {
-    const { id } = req.body ?? {};
-    if (!id) throw new ApiError(400, 'id is required');
-
-    const memberResult = await query(MEMBER_SQL, [id]);
-    const member = memberResult.rows[0];
-    if (!member) throw new ApiError(404, 'Member not found');
-
-    const [savings, dps, fdr, accounts, groups] = await Promise.all([
-      query(SAVINGS_SQL, [id]),
-      query(DPS_SQL, [id]),
-      query(FDR_SQL, [id]),
-      query(ACCOUNTS_SQL, [id]),
-      query(GROUPS_SQL, [id]),
-    ]);
-
-    const sourceIds = [
-      ...accounts.rows.map((row) => row.id),
-      ...savings.rows.map((row) => row.id),
-      ...dps.rows.map((row) => row.id),
-      ...fdr.rows.map((row) => row.id),
-    ];
-
-    const journals = await query(JOURNALS_SQL, [
-      sourceIds,
-      member.society_id,
-      member.name_en,
-    ]);
+`,
+      [sourceIds, member.society_id, member.name_en],
+    );
 
     res.json({
       data: {
@@ -132,6 +128,7 @@ memberProfileRouter.post(
         groups: groups.rows,
         journals: journals.rows,
       },
+      meta: { success: true, message: 'Data retrieved successfully', rows: 1 },
     });
   }),
 );

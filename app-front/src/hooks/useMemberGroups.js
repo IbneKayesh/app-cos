@@ -12,73 +12,69 @@ export function useMemberGroups() {
   const alert = useAlert();
   const confirm = useConfirm();
 
-  const [rows, setRows] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [listData, setListData] = useState([]);
+  const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState('');
   const [branchOptions, setBranchOptions] = useState([]);
 
-  const [editing, setEditing] = useState(null);
-  const [values, setValues] = useState({});
-  const [saving, setSaving] = useState(false);
+  const [formData, setFormData] = useState({});
 
   useEffect(() => {
     if (error) alert.danger(error);
     else alert.hide();
   }, [error, alert]);
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  const getAll = useCallback(async () => {
+    setIsBusy(true);
     setError('');
     try {
-      const payload = await api.post(`${config.endpoint}/list`, { limit: 200 });
-      setRows(payload.data);
+      const payload = await api.post(`${config.endpoint}/get-all`, { limit: 200 });
+      setListData(payload.data);
     } catch (loadError) {
       setError(loadError.message);
     } finally {
-      setLoading(false);
+      setIsBusy(false);
     }
   }, []);
 
   useEffect(() => {
-    load();
-  }, [load]);
+    getAll();
+  }, [getAll]);
 
   useEffect(() => {
     api
-      .post('/branches/list', { limit: 200 })
+      .post('/branches/get-all', { limit: 200 })
       .then((payload) =>
         setBranchOptions(payload.data.map((row) => ({ value: row.id, label: row.name_en }))),
       )
       .catch(() => {});
   }, []);
 
-  const openCreate = () => {
-    setValues(toFormValues({}, config.fields, config.defaults));
-    setError('');
-    setEditing({});
-  };
-
-  const openEdit = (row) => {
-    setValues(toFormValues(row, config.fields, config.defaults));
-    setError('');
-    setEditing(row);
-  };
-
-  const closeModal = () => {
-    setEditing(null);
-    setSaving(false);
+  const handleCreate = () => {
+    setFormData(toFormValues({}, config.fields, config.defaults));
     setError('');
   };
 
-  const changeField = (name, value) =>
-    setValues((current) => ({ ...current, [name]: value }));
+  const handleEdit = (row) => {
+    setFormData({ ...toFormValues(row, config.fields, config.defaults), id: row.id });
+    setError('');
+  };
+
+  const handleClose = () => {
+    setIsBusy(false);
+    setError('');
+    setFormData(null);
+  };
+
+  const handleChange = (name, value) =>
+    setFormData((current) => ({ ...current, [name]: value }));
 
   const handleSubmit = async (event) => {
     event?.preventDefault();
     setError('');
 
     const errors = config.fields
-      .map((field) => validateField(field, values[field.name], Boolean(editing?.id)))
+      .map((field) => validateField(field, formData[field.name], Boolean(formData?.id)))
       .filter(Boolean);
     if (errors.length) {
       setError(errors[0]);
@@ -87,27 +83,27 @@ export function useMemberGroups() {
 
     const payload = {};
     for (const field of config.fields) {
-      const raw = values[field.name];
+      const raw = formData[field.name];
       if (raw === undefined || raw === '') payload[field.name] = null;
       else if (field.type === 'number') payload[field.name] = Number(raw);
       else payload[field.name] = raw;
     }
 
-    setSaving(true);
+    setIsBusy(true);
     try {
-      if (editing.id) {
-        await api.post(`${config.endpoint}/update`, { id: editing.id, ...payload });
+      if (formData.id) {
+        await api.post(`${config.endpoint}/update`, { id: formData.id, ...payload });
         toast.success('Member group updated');
       } else {
         await api.post(`${config.endpoint}/create`, payload);
         toast.success('Member group created');
       }
-      closeModal();
-      await load();
+      handleClose();
+      await getAll();
     } catch (saveError) {
       setError(saveError.message);
       toast.error(saveError.message);
-      setSaving(false);
+      setIsBusy(false);
     }
   };
 
@@ -122,7 +118,7 @@ export function useMemberGroups() {
     try {
       await api.post(`${config.endpoint}/delete`, { id: row.id });
       toast.success('Member group deleted');
-      await load();
+      await getAll();
     } catch (deleteError) {
       setError(deleteError.message);
       toast.error(deleteError.message);
@@ -130,17 +126,15 @@ export function useMemberGroups() {
   };
 
   return {
-    rows,
-    loading,
+    listData,
+    isBusy,
     error,
     branchOptions,
-    editing,
-    values,
-    saving,
-    openCreate,
-    openEdit,
-    closeModal,
-    changeField,
+    formData,
+    handleCreate,
+    handleEdit,
+    handleClose,
+    handleChange,
     handleSubmit,
     handleDelete,
   };

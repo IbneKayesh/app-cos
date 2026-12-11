@@ -12,17 +12,15 @@ import AccountingPeriodList from './AccountingPeriodList.jsx';
 
 export default function AccountingPeriodPage() {
   const {
-    rows,
-    loading,
+    listData,
+    isBusy,
     error,
     yearOptions,
-    editing,
-    values,
-    saving,
-    openCreate,
-    openEdit,
-    closeModal,
-    changeField,
+    formData,
+    handleCreate,
+    handleEdit,
+    handleClose,
+    handleChange,
     handleSubmit,
     handleDelete,
   } = useAccountingPeriod();
@@ -30,20 +28,20 @@ export default function AccountingPeriodPage() {
   return (
     <PageCard>
       <PageCardHeader
-        title={editing ? (editing.id ? 'Edit Accounting Period' : 'New Accounting Period') : config.title}
-        subtitle={editing ? 'Update the accounting period' : config.subtitle}
+        title={formData ? (formData.id ? 'Edit Accounting Period' : 'New Accounting Period') : config.title}
+        subtitle={formData ? 'Update the accounting period' : config.subtitle}
         actions={
-          editing ? (
+          formData ? (
             <Button
               variant="secondary"
               size="sm"
               icon={<IconArrowLeft />}
-              onClick={closeModal}
+              onClick={handleClose}
             >
               Back to list
             </Button>
           ) : (
-            <Button size="sm" icon={<IconPlus />} onClick={openCreate}>
+            <Button size="sm" icon={<IconPlus />} onClick={handleCreate}>
               New period
             </Button>
           )
@@ -51,27 +49,27 @@ export default function AccountingPeriodPage() {
       />
 
       <PageCardBody>
-        {editing ? (
-          <AccountingPeriodForm values={values} onChange={changeField} years={yearOptions} />
+        {formData ? (
+          <AccountingPeriodForm values={formData} onChange={handleChange} years={yearOptions} />
         ) : (
           <AccountingPeriodList
-            rows={rows}
-            loading={loading}
-            onEdit={openEdit}
+            rows={listData}
+            loading={isBusy}
+            onEdit={handleEdit}
             onDelete={handleDelete}
           />
         )}
       </PageCardBody>
 
-      {editing && (
+      {formData && (
         <PageCardFooter
           right={
             <>
-              <Button variant="secondary" onClick={closeModal}>
+              <Button variant="secondary" onClick={handleClose}>
                 Cancel
               </Button>
-              <Button icon={<IconCheck />} onClick={handleSubmit} disabled={saving}>
-                {saving ? 'Saving...' : editing.id ? 'Save changes' : 'Create'}
+              <Button icon={<IconCheck />} onClick={handleSubmit} disabled={isBusy}>
+                {isBusy ? 'Saving...' : formData.id ? 'Save changes' : 'Create'}
               </Button>
             </>
           }

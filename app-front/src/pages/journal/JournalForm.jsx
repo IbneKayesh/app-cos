@@ -24,22 +24,22 @@ const SOURCE_TYPES = [
   { value: 'Manual', label: 'Manual' },
 ];
 
-/** Modal form for posting a balanced journal entry with dynamic lines. */
+/** Modal formData for posting a balanced journal entry with dynamic lines. */
 export default function JournalForm({ journal }) {
   const {
-    form,
+    formData,
     lines,
     totals,
     balanced,
     options,
     optionsError,
     formError,
-    saving,
+    isBusy,
     updateForm,
     updateLine,
     addLine,
     removeLine,
-    handleCreate,
+    handleSubmit,
     closeCreate,
   } = journal;
 
@@ -49,14 +49,14 @@ export default function JournalForm({ journal }) {
       label="New journal entry"
       size="lg"
       onClose={closeCreate}
-      onSubmit={handleCreate}
+      onSubmit={handleSubmit}
       footer={
         <>
           <Button variant="secondary" onClick={closeCreate}>
             Cancel
           </Button>
-          <Button icon={<IconCheck />} onClick={handleCreate} disabled={saving || !balanced}>
-            {saving ? 'Posting...' : 'Post entry'}
+          <Button icon={<IconCheck />} onClick={handleSubmit} disabled={isBusy || !balanced}>
+            {isBusy ? 'Posting...' : 'Post entry'}
           </Button>
         </>
       }
@@ -65,47 +65,47 @@ export default function JournalForm({ journal }) {
         <Dropdown
           label="Branch"
           required
-          value={form.branch_id}
+          value={formData.branch_id}
           options={options.branches}
           onChange={(event) => updateForm('branch_id', event.target.value)}
         />
         <InputText
           label="Journal No (auto)"
           disabled
-          value={form.journal_no}
+          value={formData.journal_no}
           placeholder="Auto-generated"
         />
         <InputCalendar
           label="Date"
           required
-          value={form.journal_date}
+          value={formData.journal_date}
           onChange={(event) => updateForm('journal_date', event.target.value)}
         />
         <Dropdown
           label="Journal Type"
           required
-          value={form.journal_type}
+          value={formData.journal_type}
           options={JOURNAL_TYPES}
           onChange={(event) => updateForm('journal_type', event.target.value)}
         />
         <Dropdown
           label="Financial Year"
           required
-          value={form.financial_year_id}
+          value={formData.financial_year_id}
           options={options.years}
           onChange={(event) => updateForm('financial_year_id', event.target.value)}
         />
         <Dropdown
           label="Accounting Period"
           required
-          value={form.accounting_period_id}
+          value={formData.accounting_period_id}
           options={options.periods}
           onChange={(event) => updateForm('accounting_period_id', event.target.value)}
         />
         <Dropdown
           label="Source"
           required
-          value={form.source_type}
+          value={formData.source_type}
           options={SOURCE_TYPES}
           onChange={(event) => updateForm('source_type', event.target.value)}
         />
@@ -113,7 +113,7 @@ export default function JournalForm({ journal }) {
           label="Narration"
           required
           wide
-          value={form.narration}
+          value={formData.narration}
           placeholder="What is this voucher for?"
           onChange={(event) => updateForm('narration', event.target.value)}
         />

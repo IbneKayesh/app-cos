@@ -9,19 +9,18 @@ import {
   today,
 } from '../utils/posting.js';
 
-export const loanRouter = Router();
-
-const LOAN_SQL = `
-  SELECT l.*, ma.account_no, m.name_en AS member_name, b.name_en AS branch_name
-    FROM c_loans l
-    JOIN c_member_accounts ma ON ma.id = l.member_account_id
-    JOIN c_members m ON m.id = ma.member_id
- LEFT JOIN a_branches b ON b.id = l.branch_id
-   WHERE l.id = $1
-`;
+export const loansRoutes = Router();
 
 async function loadLoan(id, client = { query }) {
-  const result = await client.query(LOAN_SQL, [id]);
+  const result = await client.query(
+    `SELECT l.*, ma.account_no, m.name_en AS member_name, b.name_en AS branch_name
+       FROM c_loans l
+       JOIN c_member_accounts ma ON ma.id = l.member_account_id
+       JOIN c_members m ON m.id = ma.member_id
+    LEFT JOIN a_branches b ON b.id = l.branch_id
+      WHERE l.id = $1`,
+    [id],
+  );
   const loan = result.rows[0];
   if (!loan) throw new ApiError(404, 'Loan not found');
   return loan;
@@ -134,7 +133,7 @@ async function applyToSchedule(client, { loanId, amount, profitAmount, date }) {
   }
 }
 
-loanRouter.post(
+loansRoutes.post(
   '/approve',
   asyncHandler(async (req, res) => {
     const body = req.body ?? {};
@@ -154,11 +153,14 @@ loanRouter.post(
       throw new ApiError(400, 'Only an applied loan can be approved');
     }
 
-    res.json({ data: await loadLoan(body.id) });
+    res.json({
+      data: await loadLoan(body.id),
+      meta: { success: true, message: 'Data updated successfully', rows: 1 },
+    });
   }),
 );
 
-loanRouter.post(
+loansRoutes.post(
   '/disburse',
   asyncHandler(async (req, res) => {
     const body = req.body ?? {};
@@ -255,11 +257,12 @@ loanRouter.post(
         journal: journal.rows[0],
         schedule,
       },
+      meta: { success: true, message: 'Data inserted successfully', rows: 1 },
     });
   }),
 );
 
-loanRouter.post(
+loansRoutes.post(
   '/collect',
   asyncHandler(async (req, res) => {
     const body = req.body ?? {};
@@ -359,11 +362,12 @@ loanRouter.post(
         principalPortion,
         profitPortion,
       },
+      meta: { success: true, message: 'Data inserted successfully', rows: 1 },
     });
   }),
 );
 
-loanRouter.post(
+loansRoutes.post(
   '/penalty',
   asyncHandler(async (req, res) => {
     const body = req.body ?? {};
@@ -436,6 +440,9 @@ loanRouter.post(
       return created.rows[0];
     });
 
-    res.status(201).json({ data: penalty });
+    res.status(201).json({
+      data: penalty,
+      meta: { success: true, message: 'Data inserted successfully', rows: 1 },
+    });
   }),
 );

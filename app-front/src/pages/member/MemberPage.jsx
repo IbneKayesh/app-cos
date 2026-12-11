@@ -12,17 +12,15 @@ import MemberList from './MemberList.jsx';
 
 export default function MemberPage() {
   const {
-    rows,
-    loading,
+    listData,
+    isBusy,
     error,
     branchOptions,
-    editing,
-    values,
-    saving,
-    openCreate,
-    openEdit,
-    closeModal,
-    changeField,
+    formData,
+    handleCreate,
+    handleEdit,
+    handleClose,
+    handleChange,
     handleSubmit,
     handleDelete,
   } = useMember();
@@ -30,20 +28,20 @@ export default function MemberPage() {
   return (
     <PageCard>
       <PageCardHeader
-        title={editing ? (editing.id ? 'Edit Member' : 'New Member') : config.title}
-        subtitle={editing ? 'Update the member details' : config.subtitle}
+        title={formData ? (formData.id ? 'Edit Member' : 'New Member') : config.title}
+        subtitle={formData ? 'Update the member details' : config.subtitle}
         actions={
-          editing ? (
+          formData ? (
             <Button
               variant="secondary"
               size="sm"
               icon={<IconArrowLeft />}
-              onClick={closeModal}
+              onClick={handleClose}
             >
               Back to list
             </Button>
           ) : (
-            <Button size="sm" icon={<IconPlus />} onClick={openCreate}>
+            <Button size="sm" icon={<IconPlus />} onClick={handleCreate}>
               New member
             </Button>
           )
@@ -51,32 +49,32 @@ export default function MemberPage() {
       />
 
       <PageCardBody>
-        {editing ? (
+        {formData ? (
           <MemberForm
-            values={values}
-            onChange={changeField}
-            isEdit={Boolean(editing.id)}
+            values={formData}
+            onChange={handleChange}
+            isEdit={Boolean(formData.id)}
             branches={branchOptions}
           />
         ) : (
           <MemberList
-            rows={rows}
-            loading={loading}
-            onEdit={openEdit}
+            rows={listData}
+            loading={isBusy}
+            onEdit={handleEdit}
             onDelete={handleDelete}
           />
         )}
       </PageCardBody>
 
-      {editing && (
+      {formData && (
         <PageCardFooter
           right={
             <>
-              <Button variant="secondary" onClick={closeModal}>
+              <Button variant="secondary" onClick={handleClose}>
                 Cancel
               </Button>
-              <Button icon={<IconCheck />} onClick={handleSubmit} disabled={saving}>
-                {saving ? 'Saving...' : editing.id ? 'Save changes' : 'Create'}
+              <Button icon={<IconCheck />} onClick={handleSubmit} disabled={isBusy}>
+                {isBusy ? 'Saving...' : formData.id ? 'Save changes' : 'Create'}
               </Button>
             </>
           }

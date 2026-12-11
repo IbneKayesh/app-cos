@@ -12,19 +12,17 @@ import FdrAccountList from './FdrAccountList.jsx';
 
 export default function FdrAccountPage() {
   const {
-    rows,
-    loading,
+    listData,
+    isBusy,
     branchOptions,
     memberAccountOptions,
     partyOptions,
     ledgerOptions,
-    editing,
-    values,
-    saving,
-    openCreate,
-    openEdit,
-    closeModal,
-    changeField,
+    formData,
+    handleCreate,
+    handleEdit,
+    handleClose,
+    handleChange,
     handleSubmit,
     handleDelete,
   } = useFdrAccount();
@@ -32,20 +30,20 @@ export default function FdrAccountPage() {
   return (
     <PageCard>
       <PageCardHeader
-        title={editing ? (editing.id ? 'Edit FDR Account' : 'New FDR Account') : config.title}
-        subtitle={editing ? 'Update the fixed deposit receipt' : config.subtitle}
+        title={formData ? (formData.id ? 'Edit FDR Account' : 'New FDR Account') : config.title}
+        subtitle={formData ? 'Update the fixed deposit receipt' : config.subtitle}
         actions={
-          editing ? (
+          formData ? (
             <Button
               variant="secondary"
               size="sm"
               icon={<IconArrowLeft />}
-              onClick={closeModal}
+              onClick={handleClose}
             >
               Back to list
             </Button>
           ) : (
-            <Button size="sm" icon={<IconPlus />} onClick={openCreate}>
+            <Button size="sm" icon={<IconPlus />} onClick={handleCreate}>
               New FDR
             </Button>
           )
@@ -53,10 +51,10 @@ export default function FdrAccountPage() {
       />
 
       <PageCardBody>
-        {editing ? (
+        {formData ? (
           <FdrAccountForm
-            values={values}
-            onChange={changeField}
+            values={formData}
+            onChange={handleChange}
             branches={branchOptions}
             memberAccounts={memberAccountOptions}
             parties={partyOptions}
@@ -64,23 +62,23 @@ export default function FdrAccountPage() {
           />
         ) : (
           <FdrAccountList
-            rows={rows}
-            loading={loading}
-            onEdit={openEdit}
+            rows={listData}
+            loading={isBusy}
+            onEdit={handleEdit}
             onDelete={handleDelete}
           />
         )}
       </PageCardBody>
 
-      {editing && (
+      {formData && (
         <PageCardFooter
           right={
             <>
-              <Button variant="secondary" onClick={closeModal}>
+              <Button variant="secondary" onClick={handleClose}>
                 Cancel
               </Button>
-              <Button icon={<IconCheck />} onClick={handleSubmit} disabled={saving}>
-                {saving ? 'Saving...' : editing.id ? 'Save changes' : 'Create'}
+              <Button icon={<IconCheck />} onClick={handleSubmit} disabled={isBusy}>
+                {isBusy ? 'Saving...' : formData.id ? 'Save changes' : 'Create'}
               </Button>
             </>
           }

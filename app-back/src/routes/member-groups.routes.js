@@ -4,42 +4,25 @@ import { env } from '../config/env.js';
 import { ApiError, asyncHandler } from '../utils/http.js';
 import { nextNumber } from '../utils/numbers.js';
 
-export const memberGroupsRouter = Router();
+export const memberGroupsRoutes = Router();
 
-const TABLE = 'c_member_groups';
-const FROM = `c_member_groups g
-              LEFT JOIN a_branches b ON b.id = g.branch_id`;
-const SELECT = `g.*, b.name_en AS branch_name,
-  (SELECT count(*)::int FROM c_member_group_members m
-    WHERE m.group_id = g.id AND m.status = 'Active') AS member_count,
-  (SELECT count(DISTINCT d.cycle_month)::int FROM c_member_group_deposits d
-    WHERE d.group_id = g.id) AS collected_months,
-  (SELECT count(*)::int FROM c_member_group_payouts p
-    WHERE p.group_id = g.id) AS paid_months,
-  (g.share_value * g.member_limit) AS payout_amount`;
-const ORDER_BY = 'g.start_date DESC, g.group_no DESC';
-const WRITABLE = [
-  'society_id', 'branch_id', 'group_no', 'group_name', 'share_value',
-  'member_limit', 'start_date', 'status',
+const REQUIRED = [
+  'branch_id',
+  'group_name',
+  'share_value',
+  'member_limit',
+  'start_date',
+  'status',
 ];
-const UPDATE_WRITABLE = [
-  'branch_id', 'group_name', 'share_value', 'member_limit', 'start_date', 'status',
-];
-const REQUIRED = ['branch_id', 'group_name', 'share_value', 'member_limit', 'start_date', 'status'];
-const SEARCHABLE = ['group_no', 'group_name'];
-const FILTERS = ['society_id', 'branch_id', 'status'];
 
-function serialize(row) {
-  const { __total, ...clean } = row; // eslint-disable-line no-unused-vars
-  return clean;
-}
-
-function pick(body, columns) {
-  const values = {};
-  for (const column of columns) {
-    if (body[column] !== undefined) values[column] = body[column];
-  }
-  return values;
+function validateBody(body) {
+  const missing = REQUIRED.filter(
+    (column) =>
+      body[column] === undefined ||
+      body[column] === null ||
+      body[column] === '',
+  );
+  if (missing.length) return missing.join(', ');
 }
 
 function todayDate() {
@@ -61,26 +44,25 @@ function validateNumbers(body) {
   }
 }
 
-function validateCreate(body) {
-  const missing = REQUIRED.filter(
-    (column) => body[column] === undefined || body[column] === null || body[column] === '',
-  );
-  if (missing.length) throw new ApiError(400, `Missing required fields: ${missing.join(', ')}`);
-  validateNumbers(body);
-}
-
-function validateUpdate(body) {
-  const empty = REQUIRED.filter(
-    (column) => body[column] !== undefined && (body[column] === null || body[column] === ''),
-  );
-  if (empty.length) throw new ApiError(400, `Missing required fields: ${empty.join(', ')}`);
-  validateNumbers(body);
-}
-
 async function loadGroupRow(id) {
-  const result = await query(`SELECT ${SELECT} FROM ${FROM} WHERE g.id = $1`, [id]);
+  const result = await query(
+    `SELECT g.*, b.name_en AS branch_name,
+            (SELECT count(*)::int FROM c_member_group_members m
+              WHERE m.group_id = g.id AND m.status = 'Active') AS member_count,
+            (SELECT count(DISTINCT d.cycle_month)::int FROM c_member_group_deposits d
+              WHERE d.group_id = g.id) AS collected_months,
+            (SELECT count(*)::int FROM c_member_group_payouts p
+              WHERE p.group_id = g.id) AS paid_months,
+            (g.share_value * g.member_limit) AS payout_amount
+       FROM c_member_groups g
+       LEFT JOIN a_branches b ON b.id = g.branch_id
+      WHERE g.id = $1`,
+    [id],
+  );
   if (!result.rows[0]) throw new ApiError(404, 'Member group not found');
-  return serialize(result.rows[0]);
+  const row = result.rows[0];
+  delete row.__total;
+  return row;
 }
 
 /** Full group view: members, the deposit matrix and the monthly winners. */
@@ -157,101 +139,188 @@ async function loadDetail(id) {
   };
 }
 
-memberGroupsRouter.post(
-  '/list',
-  asyncHandler(async (req, res) => {
-    const params = req.body ?? {};
-    const page = Math.max(1, Number(params.page) || 1);
-    const limit = Math.min(200, Math.max(1, Number(params.limit) || 20));
-    const values = [];
-    const conditions = [];
+const getAllHandler = asyncHandler(async (req, res) => {
+  const reqBody = req.body ?? {};
 
-    if (params.q && SEARCHABLE.length) {
-      values.push(`%${params.q}%`);
-      const term = `$${values.length}`;
-      conditions.push(`(${SEARCHABLE.map((column) => `g.${column} ILIKE ${term}`).join(' OR ')})`);
-    }
-    for (const column of FILTERS) {
-      const value = params[column];
-      if (value !== undefined && value !== null && value !== '') {
-        values.push(value);
-        conditions.push(`g.${column} = $${values.length}`);
-      }
-    }
+  const page = Math.max(1, Number(reqBody.page) || 1);
+  const limit = Math.min(200, Math.max(1, Number(reqBody.limit) || 20));
+  const values = [];
+  const conditions = [];
 
-    const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
-    const result = await query(
-      `SELECT ${SELECT}, count(*) OVER() AS __total
-         FROM ${FROM} ${where}
-        ORDER BY ${ORDER_BY}
-        LIMIT $${values.length + 1} OFFSET $${values.length + 2}`,
-      [...values, limit, (page - 1) * limit],
+  if (reqBody.q) {
+    values.push(`%${reqBody.q}%`);
+    conditions.push(
+      `(g.group_no ILIKE $${values.length} OR g.group_name ILIKE $${values.length})`,
     );
-    const total = Number(result.rows[0]?.__total ?? 0);
+  }
+  if (reqBody.society_id !== undefined && reqBody.society_id !== null && reqBody.society_id !== '') {
+    values.push(reqBody.society_id);
+    conditions.push(`g.society_id = $${values.length}`);
+  }
+  if (reqBody.branch_id !== undefined && reqBody.branch_id !== null && reqBody.branch_id !== '') {
+    values.push(reqBody.branch_id);
+    conditions.push(`g.branch_id = $${values.length}`);
+  }
+  if (reqBody.status !== undefined && reqBody.status !== null && reqBody.status !== '') {
+    values.push(reqBody.status);
+    conditions.push(`g.status = $${values.length}`);
+  }
 
-    res.json({
-      data: result.rows.map(serialize),
-      meta: { page, limit, total, pages: Math.ceil(total / limit) || 1 },
-    });
-  }),
-);
+  const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
+  const result = await query(
+    `SELECT g.*, b.name_en AS branch_name,
+            (SELECT count(*)::int FROM c_member_group_members m
+              WHERE m.group_id = g.id AND m.status = 'Active') AS member_count,
+            (SELECT count(DISTINCT d.cycle_month)::int FROM c_member_group_deposits d
+              WHERE d.group_id = g.id) AS collected_months,
+            (SELECT count(*)::int FROM c_member_group_payouts p
+              WHERE p.group_id = g.id) AS paid_months,
+            (g.share_value * g.member_limit) AS payout_amount,
+            count(*) OVER() AS __total
+       FROM c_member_groups g
+       LEFT JOIN a_branches b ON b.id = g.branch_id ${where}
+      ORDER BY g.start_date DESC, g.group_no DESC
+      LIMIT $${values.length + 1} OFFSET $${values.length + 2}`,
+    [...values, limit, (page - 1) * limit],
+  );
+  const total = Number(result.rows[0]?.__total ?? 0);
+  const rows = result.rows.map((row) => {
+    const clean = { ...row };
+    delete clean.__total;
+    return clean;
+  });
 
-memberGroupsRouter.post(
+  res.json({
+    data: rows,
+    meta: {
+      success: true,
+      message: 'Data retrieved successfully',
+      rows: rows.length,
+      page,
+      limit,
+      total,
+      pages: Math.ceil(total / limit) || 1,
+    },
+  });
+});
+
+memberGroupsRoutes.post('/get-all', getAllHandler);
+// Alias kept so existing frontend calls to /list keep working.
+memberGroupsRoutes.post('/list', getAllHandler);
+
+memberGroupsRoutes.post(
   '/get',
   asyncHandler(async (req, res) => {
     const { id } = req.body ?? {};
     if (!id) throw new ApiError(400, 'id is required');
-    res.json({ data: await loadGroupRow(id) });
+    res.json({
+      data: await loadGroupRow(id),
+      meta: { success: true, message: 'Data retrieved successfully', rows: 1 },
+    });
   }),
 );
 
-memberGroupsRouter.post(
+memberGroupsRoutes.post(
   '/detail',
   asyncHandler(async (req, res) => {
     const { id } = req.body ?? {};
     if (!id) throw new ApiError(400, 'id is required');
-    res.json({ data: await loadDetail(id) });
+    res.json({
+      data: await loadDetail(id),
+      meta: { success: true, message: 'Data retrieved successfully', rows: 1 },
+    });
   }),
 );
 
-memberGroupsRouter.post(
+memberGroupsRoutes.post(
   '/create',
   asyncHandler(async (req, res) => {
-    const body = pick(req.body ?? {}, WRITABLE);
-    if (!body.society_id) body.society_id = env.defaultSocietyId;
-    if (!body.group_no) {
-      body.group_no = await nextNumber(query, {
-        table: TABLE,
+    const reqBody = req.body ?? {};
+    if (!reqBody.society_id) reqBody.society_id = env.defaultSocietyId;
+    const {
+      society_id,
+      branch_id,
+      group_no,
+      group_name,
+      share_value,
+      member_limit,
+      start_date,
+      status,
+    } = reqBody;
+
+    const missing = validateBody(reqBody);
+    if (missing !== undefined) {
+      throw new ApiError(400, 'Missing required fields: ' + missing);
+    }
+    validateNumbers(reqBody);
+
+    let resolvedGroupNo = group_no;
+    if (!resolvedGroupNo) {
+      resolvedGroupNo = await nextNumber(query, {
+        table: 'c_member_groups',
         column: 'group_no',
         prefix: 'GRP',
         pad: 3,
-        societyId: body.society_id,
+        societyId: society_id,
       });
     }
-    validateCreate(body);
-    body.created_by = req.body?.created_by || env.systemUserId;
-    body.updated_by = body.created_by;
+    reqBody.group_no = resolvedGroupNo;
 
-    const keys = Object.keys(body);
+    const createdBy = reqBody.created_by || env.systemUserId;
+
     const inserted = await query(
-      `INSERT INTO ${TABLE} (${keys.join(', ')})
-       VALUES (${keys.map((_, index) => `$${index + 1}`).join(', ')})
+      `INSERT INTO c_member_groups (society_id, branch_id, group_no, group_name, share_value, member_limit, start_date, status, created_by, updated_by)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
        RETURNING id`,
-      keys.map((key) => body[key]),
+      [
+        society_id ?? null,
+        branch_id ?? null,
+        resolvedGroupNo ?? null,
+        group_name ?? null,
+        share_value ?? null,
+        member_limit ?? null,
+        start_date ?? null,
+        status ?? null,
+        createdBy,
+        createdBy,
+      ],
     );
-    res.status(201).json({ data: await loadGroupRow(inserted.rows[0].id) });
+    res.status(201).json({
+      data: await loadGroupRow(inserted.rows[0].id),
+      meta: { success: true, message: 'Data inserted successfully', rows: 1 },
+    });
   }),
 );
 
-memberGroupsRouter.post(
+memberGroupsRoutes.post(
   '/update',
   asyncHandler(async (req, res) => {
-    const { id, ...rest } = req.body ?? {};
+    const reqBody = req.body ?? {};
+    const { id } = reqBody;
     if (!id) throw new ApiError(400, 'id is required');
-    const body = pick(rest, UPDATE_WRITABLE);
-    const keys = Object.keys(body);
-    if (!keys.length) throw new ApiError(400, 'No updatable fields provided');
-    validateUpdate(body);
+
+    const {
+      branch_id,
+      group_name,
+      share_value,
+      member_limit,
+      start_date,
+      status,
+    } = reqBody;
+
+    const provided = ['branch_id', 'group_name', 'share_value', 'member_limit', 'start_date', 'status'].filter(
+      (column) => reqBody[column] !== undefined,
+    );
+    if (!provided.length) throw new ApiError(400, 'No updatable fields provided');
+
+    const emptyProvided = REQUIRED.filter(
+      (column) =>
+        reqBody[column] !== undefined && (reqBody[column] === null || reqBody[column] === ''),
+    );
+    if (emptyProvided.length) {
+      throw new ApiError(400, 'Missing required fields: ' + emptyProvided.join(', '));
+    }
+    validateNumbers(reqBody);
 
     const current = await query(
       `SELECT g.share_value, g.member_limit,
@@ -264,9 +333,9 @@ memberGroupsRouter.post(
     const row = current.rows[0];
     if (
       row.has_deposits &&
-      ((body.share_value !== undefined && Number(body.share_value) !== Number(row.share_value)) ||
-        (body.member_limit !== undefined &&
-          Number(body.member_limit) !== Number(row.member_limit)))
+      ((reqBody.share_value !== undefined && Number(reqBody.share_value) !== Number(row.share_value)) ||
+        (reqBody.member_limit !== undefined &&
+          Number(reqBody.member_limit) !== Number(row.member_limit)))
     ) {
       throw new ApiError(
         400,
@@ -274,31 +343,52 @@ memberGroupsRouter.post(
       );
     }
 
-    body.updated_by = env.systemUserId;
-    const allKeys = [...keys, 'updated_by'];
-    await query(
-      `UPDATE ${TABLE}
-          SET ${allKeys.map((key, index) => `${key} = $${index + 1}`).join(', ')},
+    const result = await query(
+      `UPDATE c_member_groups
+          SET branch_id = COALESCE($1, branch_id),
+              group_name = COALESCE($2, group_name),
+              share_value = COALESCE($3, share_value),
+              member_limit = COALESCE($4, member_limit),
+              start_date = COALESCE($5, start_date),
+              status = COALESCE($6, status),
+              updated_by = $7,
               updated_at = now()
-        WHERE id = $${allKeys.length + 1}`,
-      [...allKeys.map((key) => body[key]), id],
+        WHERE id = $8
+        RETURNING id`,
+      [
+        branch_id ?? null,
+        group_name ?? null,
+        share_value ?? null,
+        member_limit ?? null,
+        start_date ?? null,
+        status ?? null,
+        env.systemUserId,
+        id,
+      ],
     );
-    res.json({ data: await loadGroupRow(id) });
+    if (!result.rows[0]) throw new ApiError(404, 'Member group not found');
+    res.json({
+      data: await loadGroupRow(id),
+      meta: { success: true, message: 'Data updated successfully', rows: 1 },
+    });
   }),
 );
 
-memberGroupsRouter.post(
+memberGroupsRoutes.post(
   '/delete',
   asyncHandler(async (req, res) => {
     const { id } = req.body ?? {};
     if (!id) throw new ApiError(400, 'id is required');
-    const result = await query(`DELETE FROM ${TABLE} WHERE id = $1`, [id]);
+    const result = await query(`DELETE FROM c_member_groups WHERE id = $1`, [id]);
     if (!result.rowCount) throw new ApiError(404, 'Member group not found');
-    res.json({ data: { id } });
+    res.json({
+      data: { id },
+      meta: { success: true, message: 'Data deleted successfully', rows: result.rowCount },
+    });
   }),
 );
 
-memberGroupsRouter.post(
+memberGroupsRoutes.post(
   '/add-member',
   asyncHandler(async (req, res) => {
     const { group_id, member_id, joined_date } = req.body ?? {};
@@ -342,11 +432,14 @@ memberGroupsRouter.post(
         env.systemUserId,
       ],
     );
-    res.status(201).json({ data: await loadDetail(group_id) });
+    res.status(201).json({
+      data: await loadDetail(group_id),
+      meta: { success: true, message: 'Member added successfully', rows: 1 },
+    });
   }),
 );
 
-memberGroupsRouter.post(
+memberGroupsRoutes.post(
   '/remove-member',
   asyncHandler(async (req, res) => {
     const { group_id, member_id } = req.body ?? {};
@@ -367,12 +460,15 @@ memberGroupsRouter.post(
       [group_id, member_id],
     );
     if (!removed.rowCount) throw new ApiError(404, 'This member is not in the group');
-    res.json({ data: await loadDetail(group_id) });
+    res.json({
+      data: await loadDetail(group_id),
+      meta: { success: true, message: 'Member removed successfully', rows: removed.rowCount },
+    });
   }),
 );
 
 /** Collects one month's equal share from every active member. */
-memberGroupsRouter.post(
+memberGroupsRoutes.post(
   '/collect',
   asyncHandler(async (req, res) => {
     const { group_id, deposit_date } = req.body ?? {};
@@ -448,13 +544,19 @@ memberGroupsRouter.post(
 
     res.status(201).json({
       data: await loadDetail(group_id),
-      meta: { cycle_month: result.cycleMonth, deposits: result.deposits },
+      meta: {
+        success: true,
+        message: 'Collection saved successfully',
+        rows: result.deposits,
+        cycle_month: result.cycleMonth,
+        deposits: result.deposits,
+      },
     });
   }),
 );
 
 /** Chooses the month's winner and pays out the whole collection. */
-memberGroupsRouter.post(
+memberGroupsRoutes.post(
   '/draw',
   asyncHandler(async (req, res) => {
     const { group_id, winner_member_id, payout_date } = req.body ?? {};
@@ -553,7 +655,13 @@ memberGroupsRouter.post(
 
     res.status(201).json({
       data: await loadDetail(group_id),
-      meta: { cycle_month: result.cycleMonth, winner_member_id: result.winnerId },
+      meta: {
+        success: true,
+        message: 'Winner drawn successfully',
+        rows: 1,
+        cycle_month: result.cycleMonth,
+        winner_member_id: result.winnerId,
+      },
     });
   }),
 );

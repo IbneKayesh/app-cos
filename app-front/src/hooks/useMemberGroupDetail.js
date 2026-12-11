@@ -10,10 +10,9 @@ export function useMemberGroupDetail(id) {
   const alert = useAlert();
   const confirm = useConfirm();
 
-  const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [listData, setListData] = useState(null);
+  const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState('');
-  const [saving, setSaving] = useState(false);
   const [allMembers, setAllMembers] = useState([]);
 
   useEffect(() => {
@@ -21,43 +20,43 @@ export function useMemberGroupDetail(id) {
     else alert.hide();
   }, [error, alert]);
 
-  const load = useCallback(async () => {
+  const getAll = useCallback(async () => {
     if (!id) return;
-    setLoading(true);
+    setIsBusy(true);
     setError('');
     try {
       const payload = await api.post('/member-groups/detail', { id });
-      setData(payload.data);
+      setListData(payload.data);
     } catch (loadError) {
       setError(loadError.message);
     } finally {
-      setLoading(false);
+      setIsBusy(false);
     }
   }, [id]);
 
   useEffect(() => {
-    load();
-  }, [load]);
+    getAll();
+  }, [getAll]);
 
   useEffect(() => {
     api
-      .post('/members/list', { limit: 200 })
+      .post('/members/get-all', { limit: 200 })
       .then((payload) => setAllMembers(payload.data))
       .catch(() => {});
   }, []);
 
   const act = async (path, body, message) => {
-    setSaving(true);
+    setIsBusy(true);
     try {
       const payload = await api.post(path, { group_id: id, ...body });
-      setData(payload.data);
+      setListData(payload.data);
       toast.success(message);
       return payload.meta ?? null;
     } catch (actionError) {
       toast.error(actionError.message);
       return null;
     } finally {
-      setSaving(false);
+      setIsBusy(false);
     }
   };
 
@@ -94,12 +93,11 @@ export function useMemberGroupDetail(id) {
     );
 
   return {
-    data,
-    loading,
+    listData,
+    isBusy,
     error,
-    saving,
     allMembers,
-    reload: load,
+    reload: getAll,
     addMember,
     removeMember,
     collect,

@@ -16,43 +16,41 @@ export function useTransactions(kind) {
   const toast = useToast();
   const alert = useAlert();
 
-  const [rows, setRows] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [listData, setListData] = useState([]);
+  const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState('');
   const [accounts, setAccounts] = useState([]);
   const [cashAccounts, setCashAccounts] = useState([]);
 
-  const [open, setOpen] = useState(false);
-  const [values, setValues] = useState({});
-  const [saving, setSaving] = useState(false);
+  const [formData, setFormData] = useState(null);
 
   useEffect(() => {
     if (error) alert.danger(error);
     else alert.hide();
   }, [error, alert]);
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  const getAll = useCallback(async () => {
+    setIsBusy(true);
     setError('');
     try {
-      const payload = await api.post('/journals/list', { limit: 200 });
-      setRows(
+      const payload = await api.post('/journals/get-all', { limit: 200 });
+      setListData(
         payload.data.filter((entry) => entry.source_type === config.sourceType),
       );
     } catch (loadError) {
       setError(loadError.message);
     } finally {
-      setLoading(false);
+      setIsBusy(false);
     }
   }, [config.sourceType]);
 
   useEffect(() => {
-    load();
-  }, [load]);
+    getAll();
+  }, [getAll]);
 
   useEffect(() => {
     api
-      .post(`${config.endpoint}/list`, { limit: 200 })
+      .post(`${config.endpoint}/get-all`, { limit: 200 })
       .then((payload) => {
         setAccounts(
           payload.data.map((account) => ({
@@ -64,7 +62,7 @@ export function useTransactions(kind) {
       .catch(() => {});
 
     api
-      .post('/chart-of-accounts/list', { limit: 200 })
+      .post('/chart-of-accounts/get-all', { limit: 200 })
       .then((payload) => {
         setCashAccounts(
           payload.data
@@ -79,7 +77,7 @@ export function useTransactions(kind) {
   }, [config.endpoint]);
 
   const openEntry = (type) => {
-    setValues({
+    setFormData({
       account_id: '',
       transaction_type: type,
       amount: '',
@@ -88,54 +86,51 @@ export function useTransactions(kind) {
       narration: '',
     });
     setError('');
-    setOpen(true);
   };
 
   const closeEntry = () => {
-    setOpen(false);
-    setSaving(false);
+    setIsBusy(false);
+    setFormData(null);
   };
 
-  const changeField = (name, value) =>
-    setValues((current) => ({ ...current, [name]: value }));
+  const handleChange = (name, value) =>
+    setFormData((current) => ({ ...current, [name]: value }));
 
   const handleSubmit = async (event) => {
     event?.preventDefault();
     setError('');
 
-    if (!values.account_id) return setError(`Select a ${config.label} account`);
-    if (!values.cash_account_id) return setError('Select a cash/bank ledger');
-    if (!values.amount || Number(values.amount) <= 0) {
+    if (!formData.account_id) return setError(`Select a ${config.label} account`);
+    if (!formData.cash_account_id) return setError('Select a cash/bank ledger');
+    if (!formData.amount || Number(formData.amount) <= 0) {
       return setError('Amount must be greater than zero');
     }
 
-    setSaving(true);
+    setIsBusy(true);
     try {
-      await api.post(`/transactions/${kind}`, values);
+      await api.post(`/transactions/${kind}`, formData);
       toast.success(
-        `${config.label} ${values.transaction_type.toLowerCase()} posted`,
+        `${config.label} ${formData.transaction_type.toLowerCase()} posted`,
       );
       closeEntry();
-      await load();
+      await getAll();
     } catch (saveError) {
       setError(saveError.message);
       toast.error(saveError.message);
-      setSaving(false);
+      setIsBusy(false);
     }
   };
 
   return {
     label: config.label,
-    rows,
-    loading,
-    open,
-    values,
-    saving,
+    listData,
+    isBusy,
+    formData,
     accounts,
     cashAccounts,
     openEntry,
     closeEntry,
-    changeField,
+    handleChange,
     handleSubmit,
   };
 }

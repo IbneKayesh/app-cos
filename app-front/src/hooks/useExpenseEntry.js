@@ -10,41 +10,39 @@ export function useExpenseEntry() {
   const toast = useToast();
   const alert = useAlert();
 
-  const [rows, setRows] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [listData, setListData] = useState([]);
+  const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState('');
   const [categories, setCategories] = useState([]);
   const [branches, setBranches] = useState([]);
   const [cashAccounts, setCashAccounts] = useState([]);
-  const [open, setOpen] = useState(false);
-  const [values, setValues] = useState({});
-  const [saving, setSaving] = useState(false);
+  const [formData, setFormData] = useState(null);
 
   useEffect(() => {
     if (error) alert.danger(error);
     else alert.hide();
   }, [error, alert]);
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  const getAll = useCallback(async () => {
+    setIsBusy(true);
     setError('');
     try {
-      const payload = await api.post('/journals/list', { limit: 200 });
-      setRows(payload.data.filter((entry) => entry.source_type === 'Expense'));
+      const payload = await api.post('/journals/get-all', { limit: 200 });
+      setListData(payload.data.filter((entry) => entry.source_type === 'Expense'));
     } catch (loadError) {
       setError(loadError.message);
     } finally {
-      setLoading(false);
+      setIsBusy(false);
     }
   }, []);
 
   useEffect(() => {
-    load();
-  }, [load]);
+    getAll();
+  }, [getAll]);
 
   useEffect(() => {
     api
-      .post('/expense-categories/list', { limit: 200 })
+      .post('/expense-categories/get-all', { limit: 200 })
       .then((payload) =>
         setCategories(
           payload.data.map((row) => ({
@@ -56,14 +54,14 @@ export function useExpenseEntry() {
       .catch(() => {});
 
     api
-      .post('/branches/list', { limit: 200 })
+      .post('/branches/get-all', { limit: 200 })
       .then((payload) =>
         setBranches(payload.data.map((row) => ({ value: row.id, label: row.name_en }))),
       )
       .catch(() => {});
 
     api
-      .post('/chart-of-accounts/list', { limit: 200 })
+      .post('/chart-of-accounts/get-all', { limit: 200 })
       .then((payload) =>
         setCashAccounts(
           payload.data
@@ -78,7 +76,7 @@ export function useExpenseEntry() {
   }, []);
 
   const openEntry = () => {
-    setValues({
+    setFormData({
       expense_category_id: '',
       branch_id: '',
       cash_account_id: '',
@@ -87,61 +85,58 @@ export function useExpenseEntry() {
       narration: '',
     });
     setError('');
-    setOpen(true);
   };
 
   const closeEntry = () => {
-    setOpen(false);
-    setSaving(false);
+    setIsBusy(false);
+    setFormData(null);
   };
 
-  const changeField = (name, value) =>
-    setValues((current) => ({ ...current, [name]: value }));
+  const handleChange = (name, value) =>
+    setFormData((current) => ({ ...current, [name]: value }));
 
   const handleSubmit = async (event) => {
     event?.preventDefault();
     setError('');
 
-    if (!values.expense_category_id) return setError('Select an expense category');
-    if (!values.branch_id) return setError('Select a branch');
-    if (!values.cash_account_id) return setError('Select the cash/bank ledger');
-    if (!values.amount || Number(values.amount) <= 0) {
+    if (!formData.expense_category_id) return setError('Select an expense category');
+    if (!formData.branch_id) return setError('Select a branch');
+    if (!formData.cash_account_id) return setError('Select the cash/bank ledger');
+    if (!formData.amount || Number(formData.amount) <= 0) {
       return setError('Amount must be greater than zero');
     }
 
-    setSaving(true);
+    setIsBusy(true);
     try {
       await api.post('/transactions/expense', {
-        expense_category_id: values.expense_category_id,
-        branch_id: values.branch_id,
-        cash_account_id: values.cash_account_id,
-        amount: Number(values.amount),
-        date: values.date,
-        narration: values.narration || undefined,
+        expense_category_id: formData.expense_category_id,
+        branch_id: formData.branch_id,
+        cash_account_id: formData.cash_account_id,
+        amount: Number(formData.amount),
+        date: formData.date,
+        narration: formData.narration || undefined,
       });
       toast.success('Expense posted');
-      setSaving(false);
+      setIsBusy(false);
       closeEntry();
-      await load();
+      await getAll();
     } catch (saveError) {
       setError(saveError.message);
       toast.error(saveError.message);
-      setSaving(false);
+      setIsBusy(false);
     }
   };
 
   return {
-    rows,
-    loading,
+    listData,
+    isBusy,
     categories,
     branches,
     cashAccounts,
-    open,
-    values,
-    saving,
+    formData,
     openEntry,
     closeEntry,
-    changeField,
+    handleChange,
     handleSubmit,
   };
 }

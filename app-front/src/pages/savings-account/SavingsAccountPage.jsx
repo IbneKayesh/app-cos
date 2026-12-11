@@ -12,19 +12,17 @@ import SavingsAccountList from './SavingsAccountList.jsx';
 
 export default function SavingsAccountPage() {
   const {
-    rows,
-    loading,
+    listData,
+    isBusy,
     error,
     memberAccountOptions,
     partyOptions,
     ledgerOptions,
-    editing,
-    values,
-    saving,
-    openCreate,
-    openEdit,
-    closeModal,
-    changeField,
+    formData,
+    handleCreate,
+    handleEdit,
+    handleClose,
+    handleChange,
     handleSubmit,
     handleDelete,
   } = useSavingsAccount();
@@ -32,20 +30,20 @@ export default function SavingsAccountPage() {
   return (
     <PageCard>
       <PageCardHeader
-        title={editing ? (editing.id ? 'Edit Savings Account' : 'New Savings Account') : config.title}
-        subtitle={editing ? 'Update the savings account' : config.subtitle}
+        title={formData ? (formData.id ? 'Edit Savings Account' : 'New Savings Account') : config.title}
+        subtitle={formData ? 'Update the savings account' : config.subtitle}
         actions={
-          editing ? (
+          formData ? (
             <Button
               variant="secondary"
               size="sm"
               icon={<IconArrowLeft />}
-              onClick={closeModal}
+              onClick={handleClose}
             >
               Back to list
             </Button>
           ) : (
-            <Button size="sm" icon={<IconPlus />} onClick={openCreate}>
+            <Button size="sm" icon={<IconPlus />} onClick={handleCreate}>
               New savings
             </Button>
           )
@@ -53,33 +51,33 @@ export default function SavingsAccountPage() {
       />
 
       <PageCardBody>
-        {editing ? (
+        {formData ? (
           <SavingsAccountForm
-            values={values}
-            onChange={changeField}
+            values={formData}
+            onChange={handleChange}
             memberAccounts={memberAccountOptions}
             parties={partyOptions}
             ledgers={ledgerOptions}
           />
         ) : (
           <SavingsAccountList
-            rows={rows}
-            loading={loading}
-            onEdit={openEdit}
+            rows={listData}
+            loading={isBusy}
+            onEdit={handleEdit}
             onDelete={handleDelete}
           />
         )}
       </PageCardBody>
 
-      {editing && (
+      {formData && (
         <PageCardFooter
           right={
             <>
-              <Button variant="secondary" onClick={closeModal}>
+              <Button variant="secondary" onClick={handleClose}>
                 Cancel
               </Button>
-              <Button icon={<IconCheck />} onClick={handleSubmit} disabled={saving}>
-                {saving ? 'Saving...' : editing.id ? 'Save changes' : 'Create'}
+              <Button icon={<IconCheck />} onClick={handleSubmit} disabled={isBusy}>
+                {isBusy ? 'Saving...' : formData.id ? 'Save changes' : 'Create'}
               </Button>
             </>
           }
