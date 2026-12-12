@@ -35,8 +35,8 @@ savingsAccountsRoutes.post(
   "/get-all",
   asyncHandler(async (req, res) => {
     const reqBody = req.body ?? {};
-    const { society_id } = reqBody;
-    const params = [society_id];
+    const { society_id, branch_id } = reqBody;
+    const params = [society_id, branch_id];
 
     const sql = `SELECT t.*, b.name_en AS branch_name, m.name_en AS member_name, c.name_en AS chart_of_accounts_name
       FROM c_savings_accounts t
@@ -44,6 +44,33 @@ savingsAccountsRoutes.post(
       LEFT JOIN c_members m ON m.id = t.member_id
       LEFT JOIN b_chart_of_accounts c ON c.id = t.chart_of_accounts_id
      WHERE t.society_id = $1
+     AND t.branch_id = $2
+    ORDER BY t.savings_account_no ASC`;
+    const result = await query(sql, params);
+    res.json({
+      data: result.rows,
+      meta: {
+        success: true,
+        message: "Data retrived successfully",
+        rows: result.rows.length,
+      },
+    });
+  }),
+);
+
+
+savingsAccountsRoutes.post(
+  "/get-all-savings-trn",
+  asyncHandler(async (req, res) => {
+    const reqBody = req.body ?? {};
+    const { society_id, branch_id } = reqBody;
+    const params = [society_id, branch_id];
+
+    const sql = `SELECT t.*, m.name_en AS member_name
+      FROM c_savings_accounts t
+      LEFT JOIN c_members m ON m.id = t.member_id
+     WHERE t.society_id = $1
+     AND t.branch_id = $2
     ORDER BY t.savings_account_no ASC`;
     const result = await query(sql, params);
     res.json({

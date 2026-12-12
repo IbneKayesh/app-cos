@@ -30,13 +30,44 @@ employeeAccountsRoutes.post(
   "/get-all",
   asyncHandler(async (req, res) => {
     const reqBody = req.body ?? {};
-    const { society_id } = reqBody;
-    const params = [society_id];
+    const { society_id, branch_id } = reqBody;
+    const params = [society_id, branch_id];
 
-    const sql = `SELECT t.*, s.name_en AS society_name
+    const sql = `SELECT t.*, s.name_en AS society_name, b.name_en AS branch_name,
+    m.name_en AS member_name, p.name_en AS product_name, c.name_en AS chart_of_accounts_name
       FROM c_employee_accounts t
       LEFT JOIN a_societies s ON s.id = t.society_id
+      LEFT JOIN a_branches b ON b.id = t.branch_id
+      LEFT JOIN c_members m ON m.id = t.member_id
+      LEFT JOIN a_products p ON p.id = t.product_id
+      LEFT JOIN b_chart_of_accounts c ON c.id = t.chart_of_accounts_id
       WHERE t.society_id = $1
+      AND t.branch_id = $2
+      ORDER BY t.employee_account_no ASC`;
+    const result = await query(sql, params);
+    res.json({
+      data: result.rows,
+      meta: {
+        success: true,
+        message: "Data retrived successfully",
+        rows: result.rows.length,
+      },
+    });
+  }),
+);
+
+employeeAccountsRoutes.post(
+  "/get-all-employee-counter",
+  asyncHandler(async (req, res) => {
+    const reqBody = req.body ?? {};
+    const { society_id, branch_id } = reqBody;
+    const params = [society_id, branch_id];
+
+    const sql = `SELECT t.*, m.name_en AS member_name
+      FROM c_employee_accounts t
+      LEFT JOIN c_members m ON m.id = t.member_id
+      WHERE t.society_id = $1
+      AND t.branch_id = $2
       ORDER BY t.employee_account_no ASC`;
     const result = await query(sql, params);
     res.json({
@@ -112,6 +143,37 @@ employeeAccountsRoutes.post(
         user_id,
       ],
     );
+
+    const result_party = await query(
+      `INSERT INTO b_parties (society_id, branch_id, chart_of_accounts_id, account_id, source_type, party_name,
+            party_date, party_address, status, created_by, updated_by)
+      VALUES ($1, $2, $3, $4, $5, $6,
+        now(), $7, $8, $9, $10)
+        RETURNING id`,
+      [
+        society_id,
+        branch_id,
+        chart_of_accounts_id,
+        result.rows[0].id,
+        "Employee Account",
+        new_code,
+        new_code + " - " + "Employee Account",
+        "Active",
+        user_id,
+        user_id,
+      ],
+    );
+
+    const accountResult = await query(
+      `UPDATE c_employee_accounts
+          SET sub_ledger_id = $1,
+              updated_by = $2,
+              updated_at = now()
+        WHERE id = $3
+        RETURNING id`,
+      [result_party.rows[0].id, user_id, result.rows[0].id],
+    );
+
     res.json({
       data: { id: result.rows[0].id },
       meta: {
@@ -207,7 +269,7 @@ employeeAccountsRoutes.post(
     const { id } = reqBody;
 
     const result = await query(
-      `DELETE FROM a_branches
+      `DELETE FROM c_employee_accounts
       WHERE id = $1`,
       [id],
     );

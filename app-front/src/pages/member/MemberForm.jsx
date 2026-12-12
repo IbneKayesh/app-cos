@@ -13,7 +13,10 @@ import {
 } from "@/lib/utils.js";
 
 /** Member form on the shared 12-column form grid. */
-export default function MemberForm({ values, onChange, }) {
+export default function MemberForm({ values, onChange }) {
+  const MEMBER_ROLE_OPTIONS_filter = MEMBER_ROLE_OPTIONS.filter(
+    (f) => f.group === values.member_group,
+  );
   return (
     <FormGrid>
       <FormColumn span={2}>
@@ -66,7 +69,7 @@ export default function MemberForm({ values, onChange, }) {
         <Dropdown
           label="Role"
           required
-          options={MEMBER_ROLE_OPTIONS}
+          options={MEMBER_ROLE_OPTIONS_filter}
           value={values.member_role ?? ""}
           onChange={(event) => onChange("member_role", event.target.value)}
         />
@@ -99,14 +102,14 @@ export default function MemberForm({ values, onChange, }) {
         />
       </FormColumn>
 
-        <FormColumn span={2}>
-          <InputPassword
-            label="Login Password"
-            required
-            value={values.login_password ?? ""}
-            onChange={(event) => onChange("login_password", event.target.value)}
-          />
-        </FormColumn>
+      <FormColumn span={2}>
+        <InputPassword
+          label="Login Password"
+          required
+          value={values.login_password ?? ""}
+          onChange={(event) => onChange("login_password", event.target.value)}
+        />
+      </FormColumn>
 
       <FormColumn span={1}>
         <InputNumber

@@ -13,8 +13,8 @@ CREATE TABLE IF NOT EXISTS b_journal_lines (
   account_id        UUID NOT NULL,                                             -- Chart of account
   party_id          UUID NOT NULL,                                             -- Related party
   description       TEXT NOT NULL,                                             -- Line description
-  debit             NUMERIC(19,4) NOT NULL,                                    -- Debit amount
-  credit            NUMERIC(19,4) NOT NULL,                                    -- Credit amount
+  debit             NUMERIC(19,6) NOT NULL,                                    -- Debit amount
+  credit            NUMERIC(19,6) NOT NULL,                                    -- Credit amount
   line_no           INTEGER NOT NULL,                                         -- Line sequence
   status            VARCHAR(20) NOT NULL,                                  -- Active, Inactive, Stopped
   created_by        UUID NOT NULL,

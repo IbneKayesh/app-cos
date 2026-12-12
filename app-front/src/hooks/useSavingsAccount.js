@@ -53,7 +53,7 @@ export function useSavingsAccount() {
     setIsBusy(true);
     setError("");
     try {
-      const payload = await api.post(`/members/get-all-member-general`);
+      const payload = await api.post(`/members/get-all-member-members`);
       setMemberOptions(payload.data);
     } catch (loadError) {
       setError(loadError.message);

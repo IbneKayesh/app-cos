@@ -8,7 +8,7 @@ import PageCard, {
 import { useEmployeeAccount } from "@/hooks/useEmployeeAccount.js";
 import config from "@/models/savings-accounts.json";
 import EmployeeAccountForm from "./EmployeeAccountForm.jsx";
-import SavingsAccountList from "./SavingsAccountList.jsx";
+import EmployeeAccountList from "./EmployeeAccountList.jsx";
 
 export default function EmployeeAccountPage() {
   const {
@@ -73,7 +73,7 @@ export default function EmployeeAccountPage() {
             products={productOptions}
           />
         ) : (
-          <SavingsAccountList
+          <EmployeeAccountList
             rows={listData}
             loading={isBusy}
             onEdit={handleEdit}

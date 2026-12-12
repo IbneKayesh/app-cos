@@ -13,6 +13,7 @@ import { productsRoutes } from './products.routes.js';
 import { membersRoutes } from './members.routes.js';
 import { savingsAccountsRoutes } from './savings-accounts.routes.js';
 import { employeeAccountsRoutes } from './employee-accounts.routes.js';
+import { savingsTransactionsRoutes } from './savings-transactions.routes.js';
 
 import { chartOfAccountsRoutes } from './chart-of-accounts.routes.js';
 import { branchLedgersRoutes } from './branch-ledgers.routes.js';
@@ -48,6 +49,7 @@ apiRouter.use('/products', productsRoutes);
 apiRouter.use('/members', membersRoutes);
 apiRouter.use('/savings-accounts', savingsAccountsRoutes);
 apiRouter.use('/employee-accounts', employeeAccountsRoutes);
+apiRouter.use('/savings-transactions', savingsTransactionsRoutes);
 
 apiRouter.use('/chart-of-accounts', chartOfAccountsRoutes);
 apiRouter.use('/branch-ledgers', branchLedgersRoutes);

@@ -5,19 +5,21 @@ import DataTable from "@/components/DataTable.jsx";
 import config from "@/models/savings-accounts.json";
 
 /** Table view of savings accounts; data and actions come from the page. */
-export default function SavingsAccountList({
+export default function EmployeeAccountList({
   rows,
   loading,
   onEdit,
   onDelete,
 }) {
   const tbColumns = [
-    { key: "savings_account_no", label: "Account No" },
-    { key: "member_name", label: "Member" },
-    { key: "opening_deposit", label: "Opening Deposit", type: "money" },
-    { key: "minimum_balance", label: "Min. Balance", type: "money" },
-    { key: "profit_rate", label: "Profit Rate %" },
+    { key: "employee_account_no", label: "Account No" },
+    { key: "opening_date", label: "Open Date" },
+    { key: "closing_date", label: "Close Date" },
+    { key: "society_name", label: "Society" },
     { key: "branch_name", label: "Branch" },
+    { key: "member_name", label: "Member" },
+    { key: "product_name", label: "Product" },
+    { key: "chart_of_accounts_name", label: "Chart of Account" },
     { key: "status", label: "Status", badge: true },
   ];
 
@@ -26,9 +28,9 @@ export default function SavingsAccountList({
       columns={tbColumns}
       rows={rows}
       loading={loading}
-      emptyText="No savings accounts found"
+      emptyText="No employee accounts found"
       searchPlaceholder={config.searchPlaceholder}
-      exportFileName="savings-accounts"
+      exportFileName="employee-accounts"
       renderActions={(row) => (
         <>
           <Button

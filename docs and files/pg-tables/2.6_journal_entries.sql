@@ -17,8 +17,8 @@ CREATE TABLE IF NOT EXISTS b_journal_entries (
   source_type           VARCHAR(50) NOT NULL,                                  -- Source module
   source_id             UUID,                                                  -- Source record
   narration             TEXT NOT NULL,                                         -- Description
-  total_debit           NUMERIC(19,4) NOT NULL,                                -- Debit total
-  total_credit          NUMERIC(19,4) NOT NULL,                                -- Credit total
+  total_debit           NUMERIC(19,6) NOT NULL,                                -- Debit total
+  total_credit          NUMERIC(19,6) NOT NULL,                                -- Credit total
   status                VARCHAR(20) NOT NULL,                                  -- Active, Inactive, Stopped
   created_by            UUID NOT NULL,
   updated_by            UUID NOT NULL,

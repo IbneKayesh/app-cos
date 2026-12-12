@@ -1,12 +1,16 @@
-import { useCallback, useEffect, useState } from 'react';
-import { api } from '@/api/client.js';
-import { useToast } from '@/components/Toast.jsx';
-import { useAlert } from '@/hooks/useAlert.jsx';
+import { useCallback, useEffect, useState } from "react";
+import { api } from "@/api/client.js";
+import { useToast } from "@/components/Toast.jsx";
+import { useAlert } from "@/hooks/useAlert.jsx";
 
 const KIND_CONFIG = {
-  savings: { label: 'Savings', endpoint: '/savings-accounts', sourceType: 'Savings' },
-  dps: { label: 'DPS', endpoint: '/dps-accounts', sourceType: 'DPS' },
-  fdr: { label: 'FDR', endpoint: '/fdr-accounts', sourceType: 'FDR' },
+  savings: {
+    label: "Savings",
+    endpoint: "/savings-accounts",
+    sourceType: "Savings",
+  },
+  dps: { label: "DPS", endpoint: "/dps-accounts", sourceType: "DPS" },
+  fdr: { label: "FDR", endpoint: "/fdr-accounts", sourceType: "FDR" },
 };
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -17,12 +21,18 @@ export function useSavingsTransactions() {
   const alert = useAlert();
 
   const [listData, setListData] = useState([]);
+  const [formData, setFormData] = useState({});
   const [isBusy, setIsBusy] = useState(false);
-  const [error, setError] = useState('');
-  const [accounts, setAccounts] = useState([]);
-  const [cashAccounts, setCashAccounts] = useState([]);
+  const [error, setError] = useState("");
+  const [pgView, setPgView] = useState("list");
+  const [pgName, setPgName] = useState({
+    title: "Saving Transaction List",
+    subtitle: "Transaction on saving accounts",
+  });
+  const [parties_a, setParties_a] = useState([]);
+  const [parties_b, setParties_b] = useState([]);
 
-  const [formData, setFormData] = useState(null);
+  const [formDataItems, setFormDataItems] = useState([]);
 
   useEffect(() => {
     if (error) alert.danger(error);
@@ -31,12 +41,13 @@ export function useSavingsTransactions() {
 
   const getAll = useCallback(async () => {
     setIsBusy(true);
-    setError('');
+    setError("");
     try {
-      const payload = await api.post('/journals/get-all', { limit: 200 });
-      setListData(
-        payload.data.filter((entry) => entry.source_type === config.sourceType),
-      );
+      const payload = await api.post(`/journals/get-all-source`, {
+        source_type: "Savings",
+      });
+      setListData(payload.data);
+      //console.log("payload.data",payload.data)
     } catch (loadError) {
       setError(loadError.message);
     } finally {
@@ -48,72 +59,127 @@ export function useSavingsTransactions() {
     getAll();
   }, [getAll]);
 
-  useEffect(() => {
-    api
-      .post(`${config.endpoint}/get-all`, { limit: 200 })
-      .then((payload) => {
-        setAccounts(
-          payload.data.map((account) => ({
-            value: account.id,
-            label: `${account.account_no ?? ''} — ${account.member_name ?? ''}`.trim(),
-          })),
-        );
-      })
-      .catch(() => {});
+  const handleGetSavingAccounts = async () => {
+    setIsBusy(true);
+    setError("");
+    try {
+      const payload = await api.post(`/savings-accounts/get-all-savings-trn`);
+      setParties_a(payload.data);
+    } catch (loadError) {
+      setError(loadError.message);
+    } finally {
+      setIsBusy(false);
+    }
+  };
 
-    api
-      .post('/chart-of-accounts/get-all', { limit: 200 })
-      .then((payload) => {
-        setCashAccounts(
-          payload.data
-            .filter((account) => account.account_type === 'ASSET')
-            .map((account) => ({
-              value: account.id,
-              label: `${account.account_code} — ${account.name_en ?? ''}`,
-            })),
-        );
-      })
-      .catch(() => {});
-  }, []);
+  const handleGetEmployeeCounter = async () => {
+    setIsBusy(true);
+    setError("");
+    try {
+      const payload = await api.post(
+        `/employee-accounts/get-all-employee-counter`,
+      );
+      setParties_b(payload.data);
+    } catch (loadError) {
+      setError(loadError.message);
+    } finally {
+      setIsBusy(false);
+    }
+  };
 
-  const openEntry = (type) => {
-    setFormData({
-      account_id: '',
-      transaction_type: type,
-      amount: '',
-      date: today(),
-      cash_account_id: '',
-      narration: '',
+  const handleGetJournalLines = async (id) => {
+    setIsBusy(true);
+    setError("");
+    try {
+      const payload = await api.post(`/journals/get-all-lines`, {
+        journal_entry_id: id,
+      });
+      setFormDataItems(payload.data);
+      console.log("payload.data", payload.data);
+    } catch (loadError) {
+      setError(loadError.message);
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
+  const handleCreate = async () => {
+    setError("");
+    //setFormData(toFormValues({}, config.fields, config.defaults));
+    setFormData({});
+    setPgView("form");
+    setPgName({
+      title: "New Saving Transaction",
+      subtitle: "Create new saving account transaction",
     });
-    setError('');
+    await handleGetSavingAccounts();
+    await handleGetEmployeeCounter();
   };
 
-  const closeEntry = () => {
+  const handleEdit = async (row) => {
+    setError("");
+    setFormData(row);
+    setPgView("view");
+    setPgName({
+      title: "Edit Saving Transaction",
+      subtitle: "Update the saving account transaction",
+    });
+    console.log(row);
+    await handleGetJournalLines(row.id);
+  };
+
+  const handleClose = () => {
     setIsBusy(false);
+    setError("");
     setFormData(null);
+    setPgView("list");
+    setPgName({
+      title: "Saving Transaction List",
+      subtitle: "Transaction on saving accounts",
+    });
   };
 
-  const handleChange = (name, value) =>
+  const handleChange = (name, value) => {
     setFormData((current) => ({ ...current, [name]: value }));
+    if (name === "party_id_a") {
+      const current_row = parties_a.find((f) => f.id === value);
+      //console.log("current_row", current_row);
+      setFormData((current) => ({
+        ...current,
+        account_id_a: current_row.chart_of_accounts_id,
+      }));
+    }
+    if (name === "party_id_b") {
+      const current_row = parties_b.find((f) => f.id === value);
+      //console.log("current_row", current_row);
+      setFormData((current) => ({
+        ...current,
+        account_id_b: current_row.chart_of_accounts_id,
+      }));
+    }
+  };
 
   const handleSubmit = async (event) => {
     event?.preventDefault();
-    setError('');
+    setError("");
 
-    if (!formData.account_id) return setError(`Select a ${config.label} account`);
-    if (!formData.cash_account_id) return setError('Select a cash/bank ledger');
-    if (!formData.amount || Number(formData.amount) <= 0) {
-      return setError('Amount must be greater than zero');
+    if (!formData.transaction_type) return setError(`Select a type account`);
+    if (!formData.party_id_a) return setError(`Select a first account`);
+    if (!formData.party_id_b) return setError(`Select a second account`);
+    if (!formData.trn_amount || Number(formData.trn_amount) <= 0) {
+      return setError("Amount must be greater than zero");
     }
+    if (!formData.trn_date) return setError("Select a date");
+    if (!formData.trn_narration) return setError("Write narrations");
 
     setIsBusy(true);
     try {
-      await api.post(`/transactions/${kind}`, formData);
+      await api.post(`/savings-transactions/create`, formData);
       toast.success(
-        `${config.label} ${formData.transaction_type.toLowerCase()} posted`,
+        `Savings account ${formData.transaction_type} transaction created`,
       );
-      closeEntry();
-      await getAll();
+      //closeEntry();
+      //await getAll();
     } catch (saveError) {
       setError(saveError.message);
       toast.error(saveError.message);
@@ -122,14 +188,18 @@ export function useSavingsTransactions() {
   };
 
   return {
-    label: config.label,
-    listData,
+    pgView,
+    pgName,
     isBusy,
+    error,
+    listData,
     formData,
-    accounts,
-    cashAccounts,
-    openEntry,
-    closeEntry,
+    parties_a,
+    parties_b,
+    formDataItems,
+    handleClose,
+    handleCreate,
+    handleEdit,
     handleChange,
     handleSubmit,
   };

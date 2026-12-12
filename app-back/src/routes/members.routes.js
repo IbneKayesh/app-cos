@@ -83,7 +83,7 @@ membersRoutes.post(
 
 
 membersRoutes.post(
-  "/get-all-member-general",
+  "/get-all-member-members",
   asyncHandler(async (req, res) => {
     const reqBody = req.body ?? {};
     const { society_id, branch_id } = reqBody;
@@ -93,7 +93,7 @@ membersRoutes.post(
     FROM c_members t
     WHERE t.society_id = $1
     AND t.branch_id = $2
-    AND t.member_group = 'General'
+    AND t.member_group = 'Members'
     AND t.status = 'Active'
     ORDER BY t.member_no ASC`;
     const result = await query(sql, params);
@@ -200,8 +200,8 @@ membersRoutes.post(
       new_code = await nextNumber(query, {
         table: "c_members",
         column: "member_no",
-        prefix: "MEM",
-        pad: 4,
+        prefix: member_group.substring(0, 3).toUpperCase(),
+        pad: 5,
         societyId: society_id,
       });
     }
@@ -308,32 +308,30 @@ membersRoutes.post(
 
     const result = await query(
       `UPDATE c_members
-          SET member_group = $1,
-              member_role = $2,
-              name_en = $3,
-              name_bn = $4,
-              father_name = $5,
-              mother_name = $6,
-              spouse_name = $7,
-              gender = $8,
-              date_of_birth = $9,
-              nid_number = $10,
-              birth_certificate_no = $11,
-              phone = $12,
-              email = $13,
-              occupation = $14,
-              present_address = $15,
-              permanent_address = $16,
-              photo_path = $17,
-              joining_date = $18,
-              share_count = $19,
-              status = $20,
-              updated_by = $21,
+          SET member_role = $1,
+              name_en = $2,
+              name_bn = $3,
+              father_name = $4,
+              mother_name = $5,
+              spouse_name = $6,
+              gender = $7,
+              date_of_birth = $8,
+              nid_number = $9,
+              birth_certificate_no = $10,
+              phone = $11,
+              email = $12,
+              occupation = $13,
+              present_address = $14,
+              permanent_address = $15,
+              photo_path = $16,
+              joining_date = $17,
+              share_count = $18,
+              status = $19,
+              updated_by = $20,
               updated_at = now()
-        WHERE id = $22
+        WHERE id = $21
         RETURNING id`,
       [
-        member_group,
         member_role,
         name_en,
         name_bn,

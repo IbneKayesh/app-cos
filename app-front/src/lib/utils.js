@@ -28,31 +28,36 @@ const PRODUCT_CATEGORY_OPTIONS = [
 ];
 
 const MEMBER_GROUP_OPTIONS = [
-  { value: "General", label: "General" },
+  { value: "Members", label: "Members" },
   { value: "Employees", label: "Employees" },
   { value: "References", label: "References" },
 ];
 
 const MEMBER_ROLE_OPTIONS = [
-  { value: "Member", label: "Member" },
-  { value: "Users", label: "Users" },
-  { value: "Admin", label: "Admin" },
-  { value: "Super Admin", label: "Super Admin" },
+  { value: "Member", label: "Member", group: "Members" },
+  { value: "Users", label: "Users", group: "Employees" },
+  { value: "Admin", label: "Admin", group: "Employees" },
+  { value: "Super Admin", label: "Super Admin", group: "Employees" },
+  { value: "Guest", label: "Guest", group: "References" },
 ];
-
-
 
 const GENDER_OPTIONS = [
-  { value: 'male', label: 'Male' },
-  { value: 'female', label: 'Female' },
-  { value: 'other', label: 'Other' },
+  { value: "male", label: "Male" },
+  { value: "female", label: "Female" },
+  { value: "other", label: "Other" },
 ];
 
+const TRN_TYPE_OPTIONS = [
+  { value: "Collection", label: "Collection" },
+  { value: "Withdrawal", label: "Withdrawal" },
+];
 
 export {
   STATUS_OPTIONS,
   MONTH_OPTIONS,
   PRODUCT_CATEGORY_OPTIONS,
   MEMBER_GROUP_OPTIONS,
-  MEMBER_ROLE_OPTIONS,GENDER_OPTIONS
+  MEMBER_ROLE_OPTIONS,
+  GENDER_OPTIONS,
+  TRN_TYPE_OPTIONS,
 };
