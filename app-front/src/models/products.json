@@ -26,6 +26,11 @@
     }
   ],
   "fields": [
+    {
+      "name": "chart_of_accounts_id",
+      "label": "Chart of Account",
+      "required": true
+    },
     { "name": "product_code", "label": "Product Code (auto)", "maxLength": 30 },
     { "name": "name_en", "label": "Name", "required": true, "maxLength": 150 },
     { "name": "name_bn", "label": "Name (Bangla)", "maxLength": 150 },
@@ -52,6 +57,11 @@
         { "value": "Stopped", "label": "Stopped" }
       ]
     },
-    { "name": "description", "label": "Description", "type": "textarea", "wide": true }
+    {
+      "name": "description",
+      "label": "Description",
+      "type": "textarea",
+      "wide": true
+    }
   ]
 }

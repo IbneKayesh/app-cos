@@ -1,18 +1,18 @@
-import { Router } from 'express';
-import { query } from '../config/db.js';
-import { env } from '../config/env.js';
-import { ApiError, asyncHandler } from '../utils/http.js';
+import { Router } from "express";
+import { query } from "../config/db.js";
+import { env } from "../config/env.js";
+import { ApiError, asyncHandler } from "../utils/http.js";
 
 export const chartOfAccountsRoutes = Router();
 
 const REQUIRED = [
-  'account_code',
-  'name_en',
-  'account_type',
-  'normal_balance',
-  'is_group',
-  'is_system_account',
-  'status',
+  "account_code",
+  "name_en",
+  "account_type",
+  "normal_balance",
+  "is_group",
+  "is_system_account",
+  "status",
 ];
 
 function validateBody(body) {
@@ -20,49 +20,73 @@ function validateBody(body) {
     (column) =>
       body[column] === undefined ||
       body[column] === null ||
-      body[column] === '',
+      body[column] === "",
   );
-  if (missing.length) return missing.join(', ');
+  if (missing.length) return missing.join(", ");
 }
 
 const getAllHandler = asyncHandler(async (req, res) => {
-    const reqBody = req.body ?? {};
+  const reqBody = req.body ?? {};
 
-    const result = await query(
-      `SELECT t.*, p.name_en AS parent_name FROM b_chart_of_accounts t LEFT JOIN b_chart_of_accounts p ON p.id = t.parent_id
+  const result = await query(
+    `SELECT t.*, p.name_en AS parent_name FROM b_chart_of_accounts t LEFT JOIN b_chart_of_accounts p ON p.id = t.parent_id
         ORDER BY t.account_code ASC`,
-    );
+  );
 
-    res.json({
-      data: result.rows,
-      meta: {
-        success: true,
-        message: 'Data retrieved successfully',
-        rows: result.rows.length,
-      },
-    });
+  res.json({
+    data: result.rows,
+    meta: {
+      success: true,
+      message: "Data retrieved successfully",
+      rows: result.rows.length,
+    },
+  });
 });
 
-chartOfAccountsRoutes.post('/get-all', getAllHandler);
+chartOfAccountsRoutes.post("/get-all", getAllHandler);
 // Alias kept so existing frontend calls to /list keep working.
-chartOfAccountsRoutes.post('/list', getAllHandler);
+chartOfAccountsRoutes.post("/list", getAllHandler);
 
 chartOfAccountsRoutes.post(
-  '/get',
+  "/get",
   asyncHandler(async (req, res) => {
     const { id } = req.body ?? {};
-    if (!id) throw new ApiError(400, 'id is required');
-    const result = await query(`SELECT t.*, p.name_en AS parent_name FROM b_chart_of_accounts t LEFT JOIN b_chart_of_accounts p ON p.id = t.parent_id WHERE t.id = $1`, [id]);
-    if (!result.rows[0]) throw new ApiError(404, 'Record not found');
+    if (!id) throw new ApiError(400, "id is required");
+    const result = await query(
+      `SELECT t.*, p.name_en AS parent_name FROM b_chart_of_accounts t LEFT JOIN b_chart_of_accounts p ON p.id = t.parent_id WHERE t.id = $1`,
+      [id],
+    );
+    if (!result.rows[0]) throw new ApiError(404, "Record not found");
     res.json({
       data: result.rows[0],
-      meta: { success: true, message: 'Data retrieved successfully', rows: 1 },
+      meta: { success: true, message: "Data retrieved successfully", rows: 1 },
     });
   }),
 );
 
 chartOfAccountsRoutes.post(
-  '/create',
+  "/get-all-chart-of-accounts",
+  asyncHandler(async (req, res) => {
+    const { id } = req.body ?? {};    
+    const params = [];
+    const sql = `SELECT t.*, p.name_en AS parent_name 
+      FROM b_chart_of_accounts t
+      LEFT JOIN b_chart_of_accounts p ON p.id = t.parent_id
+      `;
+    const result = await query(sql, params);
+    res.json({
+      data: result.rows,
+      meta: {
+        success: true,
+        message: "Data retrived successfully",
+        rows: result.rows.length,
+      },
+    });
+  }),
+);
+
+chartOfAccountsRoutes.post(
+  "/create",
   asyncHandler(async (req, res) => {
     const reqBody = req.body ?? {};
     if (!reqBody.society_id) reqBody.society_id = env.defaultSocietyId;
@@ -81,7 +105,7 @@ chartOfAccountsRoutes.post(
 
     const missing = validateBody(reqBody);
     if (missing !== undefined) {
-      throw new ApiError(400, missing + ' is missing');
+      throw new ApiError(400, missing + " is missing");
     }
 
     const createdBy = reqBody.created_by || env.systemUserId;
@@ -105,22 +129,23 @@ chartOfAccountsRoutes.post(
         createdBy,
       ],
     );
-    const result = await query(`SELECT t.*, p.name_en AS parent_name FROM b_chart_of_accounts t LEFT JOIN b_chart_of_accounts p ON p.id = t.parent_id WHERE t.id = $1`, [
-      inserted.rows[0].id,
-    ]);
+    const result = await query(
+      `SELECT t.*, p.name_en AS parent_name FROM b_chart_of_accounts t LEFT JOIN b_chart_of_accounts p ON p.id = t.parent_id WHERE t.id = $1`,
+      [inserted.rows[0].id],
+    );
     res.status(201).json({
       data: result.rows[0],
-      meta: { success: true, message: 'Data inserted successfully', rows: 1 },
+      meta: { success: true, message: "Data inserted successfully", rows: 1 },
     });
   }),
 );
 
 chartOfAccountsRoutes.post(
-  '/update',
+  "/update",
   asyncHandler(async (req, res) => {
     const reqBody = req.body ?? {};
     const { id } = reqBody;
-    if (!id) throw new ApiError(400, 'id is required');
+    if (!id) throw new ApiError(400, "id is required");
 
     const {
       society_id,
@@ -135,17 +160,28 @@ chartOfAccountsRoutes.post(
       status,
     } = reqBody;
 
-    const provided = ['society_id', 'parent_id', 'account_code', 'name_en', 'name_bn', 'account_type', 'normal_balance', 'is_group', 'is_system_account', 'status'].filter(
-      (column) => reqBody[column] !== undefined,
-    );
-    if (!provided.length) throw new ApiError(400, 'No updatable fields provided');
+    const provided = [
+      "society_id",
+      "parent_id",
+      "account_code",
+      "name_en",
+      "name_bn",
+      "account_type",
+      "normal_balance",
+      "is_group",
+      "is_system_account",
+      "status",
+    ].filter((column) => reqBody[column] !== undefined);
+    if (!provided.length)
+      throw new ApiError(400, "No updatable fields provided");
 
     const emptyProvided = REQUIRED.filter(
       (column) =>
-        reqBody[column] !== undefined && (reqBody[column] === null || reqBody[column] === ''),
+        reqBody[column] !== undefined &&
+        (reqBody[column] === null || reqBody[column] === ""),
     );
     if (emptyProvided.length) {
-      throw new ApiError(400, emptyProvided.join(', ') + ' is missing');
+      throw new ApiError(400, emptyProvided.join(", ") + " is missing");
     }
 
     const result = await query(
@@ -179,26 +215,36 @@ chartOfAccountsRoutes.post(
         id ?? null,
       ],
     );
-    if (!result.rows[0]) throw new ApiError(404, 'Record not found');
+    if (!result.rows[0]) throw new ApiError(404, "Record not found");
 
-    const updated = await query(`SELECT t.*, p.name_en AS parent_name FROM b_chart_of_accounts t LEFT JOIN b_chart_of_accounts p ON p.id = t.parent_id WHERE t.id = $1`, [id]);
+    const updated = await query(
+      `SELECT t.*, p.name_en AS parent_name FROM b_chart_of_accounts t LEFT JOIN b_chart_of_accounts p ON p.id = t.parent_id WHERE t.id = $1`,
+      [id],
+    );
     res.json({
       data: updated.rows[0],
-      meta: { success: true, message: 'Data updated successfully', rows: 1 },
+      meta: { success: true, message: "Data updated successfully", rows: 1 },
     });
   }),
 );
 
 chartOfAccountsRoutes.post(
-  '/delete',
+  "/delete",
   asyncHandler(async (req, res) => {
     const { id } = req.body ?? {};
-    if (!id) throw new ApiError(400, 'id is required');
-    const result = await query(`DELETE FROM b_chart_of_accounts WHERE id = $1`, [id]);
-    if (!result.rowCount) throw new ApiError(404, 'Record not found');
+    if (!id) throw new ApiError(400, "id is required");
+    const result = await query(
+      `DELETE FROM b_chart_of_accounts WHERE id = $1`,
+      [id],
+    );
+    if (!result.rowCount) throw new ApiError(404, "Record not found");
     res.json({
       data: { id },
-      meta: { success: true, message: 'Data deleted successfully', rows: result.rowCount },
+      meta: {
+        success: true,
+        message: "Data deleted successfully",
+        rows: result.rowCount,
+      },
     });
   }),
 );

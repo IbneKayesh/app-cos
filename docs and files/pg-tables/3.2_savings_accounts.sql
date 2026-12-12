@@ -9,9 +9,10 @@ CREATE TABLE IF NOT EXISTS c_savings_accounts (
   id                            UUID PRIMARY KEY DEFAULT gen_random_uuid(),    -- Savings record ID
   society_id                    UUID NOT NULL,                                 -- Society
   branch_id                     UUID NOT NULL,                                 -- Branch
-  member_id                     UUID NOT NULL UNIQUE,                         -- Main member account
+  member_id                     UUID NOT NULL,                                -- Owning member (c_members)
   product_id                    UUID NOT NULL,                                -- Financial product
-  sub_ledger_id                 UUID,                                         -- Linked accounting ledger party id (update later)
+  chart_of_accounts_id          UUID,                                         -- chart of accounts
+  sub_ledger_id                 UUID,                                         -- Sub-ledger party (b_parties, update later)
   savings_account_no         VARCHAR(50) NOT NULL,                             -- Unique savings account number
   opening_date       DATE NOT NULL,                                            -- Opening date
   closing_date       DATE,                                                     -- Closing date

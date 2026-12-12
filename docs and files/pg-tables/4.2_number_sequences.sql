@@ -5,7 +5,6 @@
 BEGIN;
 
 CREATE SEQUENCE IF NOT EXISTS seq_member_no MINVALUE 1 START WITH 1;
-CREATE SEQUENCE IF NOT EXISTS seq_member_account_no MINVALUE 1 START WITH 1;
 CREATE SEQUENCE IF NOT EXISTS seq_product_code MINVALUE 1 START WITH 1;
 CREATE SEQUENCE IF NOT EXISTS seq_fdr_no MINVALUE 1 START WITH 1;
 CREATE SEQUENCE IF NOT EXISTS seq_loan_no MINVALUE 1 START WITH 1;
@@ -22,15 +21,6 @@ SELECT setval(
 );
 
 SELECT setval(
-  'seq_member_account_no',
-  GREATEST(COALESCE((
-    SELECT max((substring(account_no from '([0-9]+)$'))::bigint)
-    FROM c_member_accounts
-  ), 1), 1),
-  EXISTS (SELECT 1 FROM c_member_accounts)
-);
-
-SELECT setval(
   'seq_product_code',
   GREATEST(COALESCE((
     SELECT max((substring(product_code from '([0-9]+)$'))::bigint)
@@ -42,7 +32,7 @@ SELECT setval(
 SELECT setval(
   'seq_fdr_no',
   GREATEST(COALESCE((
-    SELECT max((substring(fdr_no from '([0-9]+)$'))::bigint)
+    SELECT max((substring(fdr_account_no from '([0-9]+)$'))::bigint)
     FROM c_fdr_accounts
   ), 1), 1),
   EXISTS (SELECT 1 FROM c_fdr_accounts)
@@ -51,10 +41,10 @@ SELECT setval(
 SELECT setval(
   'seq_loan_no',
   GREATEST(COALESCE((
-    SELECT max((substring(loan_no from '([0-9]+)$'))::bigint)
-    FROM c_loans
+    SELECT max((substring(loan_account_no from '([0-9]+)$'))::bigint)
+    FROM c_loan_accounts
   ), 1), 1),
-  EXISTS (SELECT 1 FROM c_loans)
+  EXISTS (SELECT 1 FROM c_loan_accounts)
 );
 
 SELECT setval(

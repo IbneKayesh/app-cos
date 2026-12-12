@@ -24,6 +24,7 @@ const PRODUCT_CATEGORY_OPTIONS = [
   { value: "DPS", label: "DPS" },
   { value: "FDR", label: "FDR" },
   { value: "LOAN", label: "Loan" },
+  { value: "EMPLOYEE-COUNTER", label: "Employee Counter" },
 ];
 
 const MEMBER_GROUP_OPTIONS = [

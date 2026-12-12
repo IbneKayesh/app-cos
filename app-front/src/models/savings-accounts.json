@@ -37,8 +37,8 @@
   ],
   "fields": [
     {
-      "name": "member_account_id",
-      "label": "Member Account",
+      "name": "member_id",
+      "label": "Member",
       "type": "select",
       "required": true,
       "wide": true,
@@ -48,14 +48,14 @@
       }
     },
     {
-      "name": "party_id",
-      "label": "Sub-ledger Party",
+      "name": "product_id",
+      "label": "Product",
       "type": "select",
       "required": true,
       "optionsFrom": { "endpoint": "/parties", "labelKey": "party_name" }
     },
     {
-      "name": "ledger_account_id",
+      "name": "chart_of_accounts_id",
       "label": "Ledger Account",
       "type": "select",
       "required": true,
@@ -63,6 +63,22 @@
         "endpoint": "/chart-of-accounts",
         "labelTemplate": "{account_code} — {name_en}"
       }
+    },
+    {
+      "name": "sub_ledger_id",
+      "label": "Sub Ledger Account",
+      "type": "select",
+      "required": false,
+      "optionsFrom": {
+        "endpoint": "/chart-of-accounts",
+        "labelTemplate": "{account_code} — {name_en}"
+      }
+    },
+    {
+      "name": "opening_date",
+      "label": "Opeing Date",
+      "type": "date",
+      "required": true
     },
     {
       "name": "opening_deposit",

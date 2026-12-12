@@ -24,12 +24,67 @@ productsRoutes.post(
     const { society_id } = reqBody;
     const params = [society_id];
 
-    const sql = `SELECT t.*, s.name_en AS society_name
+    const sql = `SELECT t.*, s.name_en AS society_name, c.name_en chart_of_accounts_name
     FROM a_products t
     LEFT JOIN a_societies s ON s.id = t.society_id
-    WHERE society_id = $1
+    LEFT JOIN b_chart_of_accounts c on c.id = t.chart_of_accounts_id
+    WHERE t.society_id = $1
     ORDER BY t.product_code ASC`;
     const result = await query(sql, params);
+    res.json({
+      data: result.rows,
+      meta: {
+        success: true,
+        message: "Data retrived successfully",
+        rows: result.rows.length,
+      },
+    });
+  }),
+);
+
+productsRoutes.post(
+  "/get-all-products-savings",
+  asyncHandler(async (req, res) => {
+    const reqBody = req.body ?? {};
+    const { society_id, branch_id } = reqBody;
+    const params = [society_id];
+
+    const sql = `SELECT t.*, c.name_en chart_of_accounts_name
+    FROM a_products t
+    LEFT JOIN b_chart_of_accounts c on c.id = t.chart_of_accounts_id
+    WHERE t.society_id = $1
+    AND t.product_category = 'SAVINGS'
+    AND t.status = 'Active'
+    ORDER BY t.product_code ASC`;
+    const result = await query(sql, params);
+
+    res.json({
+      data: result.rows,
+      meta: {
+        success: true,
+        message: "Data retrived successfully",
+        rows: result.rows.length,
+      },
+    });
+  }),
+);
+
+productsRoutes.post(
+  "/get-all-products-employee-counter",
+  asyncHandler(async (req, res) => {
+    const reqBody = req.body ?? {};
+    const { society_id, branch_id } = reqBody;
+    const params = [society_id];
+
+    const sql = `SELECT t.*, c.name_en chart_of_accounts_name
+    FROM a_products t
+    LEFT JOIN b_chart_of_accounts c on c.id = t.chart_of_accounts_id
+    WHERE t.society_id = $1
+    AND t.product_category = 'EMPLOYEE-COUNTER'
+    AND t.status = 'Active'
+    ORDER BY t.product_code ASC`;
+    const result = await query(sql, params);
+
     res.json({
       data: result.rows,
       meta: {
@@ -60,6 +115,7 @@ productsRoutes.post(
 
     const {
       society_id,
+      chart_of_accounts_id,
       product_code,
       name_en,
       name_bn,
@@ -82,13 +138,14 @@ productsRoutes.post(
     }
 
     const result = await query(
-      `INSERT INTO a_products (society_id, product_code, name_en, name_bn, product_category, description,
+      `INSERT INTO a_products (society_id, chart_of_accounts_id, product_code, name_en, name_bn, product_category, description,
       status, created_by, updated_by)
        VALUES ($1, $2, $3, $4, $5, $6,
-       $7, $8, $9)
+       $7, $8, $9, $10)
        RETURNING id`,
       [
         society_id,
+        chart_of_accounts_id,
         product_code || new_code,
         name_en,
         name_bn,
@@ -130,6 +187,7 @@ productsRoutes.post(
     const {
       id,
       society_id,
+      chart_of_accounts_id,
       product_code,
       name_en,
       name_bn,
@@ -157,18 +215,20 @@ productsRoutes.post(
     const result = await query(
       `UPDATE a_products
           SET society_id = $1,
-              product_code = $2,
-              name_en = $3,
-              name_bn = $4,
-              product_category = $5,
-              description = $6,
-              status = $7,
-              updated_by = $8,
+              chart_of_accounts_id = $2,
+              product_code = $3,
+              name_en = $4,
+              name_bn = $5,
+              product_category = $6,
+              description = $7,
+              status = $8,
+              updated_by = $9,
               updated_at = now()
-        WHERE id = $9
+        WHERE id = $10
         RETURNING id`,
       [
         society_id,
+        chart_of_accounts_id,
         product_code,
         name_en,
         name_bn,

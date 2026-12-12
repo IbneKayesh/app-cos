@@ -11,7 +11,7 @@ CREATE TABLE IF NOT EXISTS b_chart_of_accounts (
   parent_id          UUID,                                                     -- Parent ledger
   account_code       VARCHAR(30) NOT NULL,                                     -- Ledger code
   name_en            VARCHAR(150) NOT NULL,                                    -- English name
-  name_bn            VARCHAR(150),                                    -- Bangla name
+  name_bn            VARCHAR(150),                                             -- Bangla name
   account_type       VARCHAR(30) NOT NULL,                                     -- ASSET, LIABILITY, EQUITY, INCOME, EXPENSE
   normal_balance     VARCHAR(10) NOT NULL,                                     -- DEBIT or CREDIT
   is_group           BOOLEAN NOT NULL,                                         -- Parent/group account

@@ -21,6 +21,8 @@ export function useProducts() {
     title: "Product List",
     subtitle: "Savings, DPS and deposit schemes",
   });
+  
+  const [ledgerOptions, setLedgerOptions] = useState([]);
 
   useEffect(() => {
     if (error) alert.danger(error);
@@ -44,7 +46,23 @@ export function useProducts() {
     getAll();
   }, [getAll]);
 
-  const handleCreate = () => {
+  
+  const handleGetCoa = async () => {
+    setIsBusy(true);
+    setError("");
+    try {
+      const payload = await api.post(
+        `/chart-of-accounts/get-all-chart-of-accounts`,
+      );
+      setLedgerOptions(payload.data);
+    } catch (loadError) {
+      setError(loadError.message);
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
+  const handleCreate = async () => {
     setError("");
     setFormData(toFormValues({}, config.fields, config.defaults));
     setPgView("form");
@@ -52,6 +70,7 @@ export function useProducts() {
       title: "New Product",
       subtitle: "Create new product profile",
     });
+    await handleGetCoa();
   };
 
   const handleEdit = (row) => {
@@ -146,6 +165,7 @@ export function useProducts() {
     error,
     listData,
     formData,
+    ledgerOptions,
     handleClose,
     handleCreate,
     handleEdit,

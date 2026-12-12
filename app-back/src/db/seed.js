@@ -25,12 +25,10 @@ const ID = {
   productSavings: '66666666-6666-6666-6666-666666666601',
   productDps: '66666666-6666-6666-6666-666666666602',
   productFdr: '66666666-6666-6666-6666-666666666603',
+  productLoan: '66666666-6666-6666-6666-666666666604',
   admin: '77777777-7777-7777-7777-777777777701',
   memberRahim: '77777777-7777-7777-7777-777777777702',
   memberKarim: '77777777-7777-7777-7777-777777777703',
-  accRahimSavings: '88888888-8888-8888-8888-888888888801',
-  accRahimDps: '88888888-8888-8888-8888-888888888802',
-  accKarimSavings: '88888888-8888-8888-8888-888888888803',
   savingsRahim: '99999999-9999-9999-9999-999999999901',
   savingsKarim: '99999999-9999-9999-9999-999999999902',
   dpsRahim: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaa01',
@@ -190,6 +188,7 @@ async function seed() {
       [ID.productSavings, 'SAV-001', 'General Savings', 'SAVINGS', 'Regular savings account'],
       [ID.productDps, 'DPS-001', 'Monthly DPS', 'DPS', 'Monthly deposit pension scheme'],
       [ID.productFdr, 'FDR-001', 'Fixed Deposit Receipt', 'FDR', 'Term deposit'],
+      [ID.productLoan, 'LON-001', 'General Loan', 'LOAN', 'Loan against member savings'],
     ];
 
     for (const [id, product_code, name, category, description] of products) {
@@ -261,45 +260,25 @@ async function seed() {
       });
     }
 
-    // const memberAccounts = [
-    //   [ID.accRahimSavings, ID.memberRahim, ID.productSavings, 'SAV-1001', 'Abdur Rahim — Savings', ID.savingsPayable],
-    //   [ID.accRahimDps, ID.memberRahim, ID.productDps, 'DPS-1001', 'Abdur Rahim — Monthly DPS', ID.dpsPayable],
-    //   [ID.accKarimSavings, ID.memberKarim, ID.productSavings, 'SAV-1002', 'Karim Uddin — Savings', ID.savingsPayable],
-    // ];
 
-    // for (const [id, memberId, productId, accountNo, accountName, ledgerId] of memberAccounts) {
-    //   await insert(client, 'c_member_accounts', {
-    //     id,
-    //     society_id: ID.society,
-    //     branch_id: memberId === ID.memberKarim ? ID.branchCity : ID.branchMain,
-    //     member_id: memberId,
-    //     product_id: productId,
-    //     account_no: accountNo,
-    //     account_name: accountName,
-    //     opening_date: '2026-11-01',
-    //     ledger_account_id: ledgerId,
-    //     status: 'Active',
-    //     created_by: USER,
-    //     updated_by: USER,
-    //   });
-    // }
-
-    for (const [id, memberAccountId, deposit] of [
-      [ID.savingsRahim, ID.accRahimSavings, 5000],
-      [ID.savingsKarim, ID.accKarimSavings, 2500],
+    for (const [id, memberId, branchId, subLedgerId, accountNo, deposit] of [
+      [ID.savingsRahim, ID.memberRahim, ID.branchMain, ID.partyRahim, 'SAV-0001', 5000],
+      [ID.savingsKarim, ID.memberKarim, ID.branchCity, ID.partyKarim, 'SAV-0002', 2500],
     ]) {
       await insert(client, 'c_savings_accounts', {
         id,
         society_id: ID.society,
-        branch_id: memberAccountId === ID.accKarimSavings ? ID.branchCity : ID.branchMain,
-        member_account_id: memberAccountId,
-        ledger_account_id: ID.savingsPayable,
+        branch_id: branchId,
+        member_id: memberId,
+        product_id: ID.productSavings,
+        sub_ledger_id: subLedgerId,
+        savings_account_no: accountNo,
+        opening_date: '2026-11-01',
         minimum_balance: 500,
         opening_deposit: deposit,
-        party_id: memberAccountId === ID.accKarimSavings ? ID.partyKarim : ID.partyRahim,
+        withdrawal_limit: 20000,
         profit_rate: 4.5,
         profit_calculation_method: 'Daily balance',
-        withdrawal_limit: 20000,
         last_profit_calculation_date: '2026-11-30',
         status: 'Active',
         created_by: USER,
@@ -311,9 +290,11 @@ async function seed() {
       id: ID.dpsRahim,
       society_id: ID.society,
       branch_id: ID.branchMain,
-      member_account_id: ID.accRahimDps,
-      party_id: ID.partyRahim,
-      ledger_account_id: ID.dpsPayable,
+      member_id: ID.memberRahim,
+      product_id: ID.productDps,
+      sub_ledger_id: ID.partyRahim,
+      savings_id: ID.savingsRahim,
+      dps_account_no: 'DPS-0001',
       installment_amount: 1000,
       frequency: 'Monthly',
       start_date: '2026-11-01',
@@ -324,6 +305,7 @@ async function seed() {
       profit_rate: 7.5,
       calculation_method: 'Monthly compounding',
       expected_maturity_amount: 12450,
+      closing_maturity_amount: 12450,
       status: 'Active',
       created_by: USER,
       updated_by: USER,
@@ -369,10 +351,11 @@ async function seed() {
       id: ID.fdrRahim,
       society_id: ID.society,
       branch_id: ID.branchMain,
-      member_account_id: ID.accRahimSavings,
-      party_id: ID.partyRahimFdr,
-      ledger_account_id: ID.fdrPayable,
-      fdr_no: 'FDR-2026-0001',
+      member_id: ID.memberRahim,
+      product_id: ID.productFdr,
+      sub_ledger_id: ID.partyRahimFdr,
+      savings_id: ID.savingsRahim,
+      fdr_account_no: 'FDR-2026-0001',
       principal_amount: 50000,
       profit_rate: 8.5,
       start_date: '2026-11-01',
@@ -381,21 +364,21 @@ async function seed() {
       duration_unit: 'Months',
       profit_payment_frequency: 'On maturity',
       expected_maturity_amount: 54250,
+      closing_maturity_amount: 54250,
       status: 'Active',
       created_by: USER,
       updated_by: USER,
     });
 
-    await insert(client, 'c_loans', {
+    await insert(client, 'c_loan_accounts', {
       id: ID.loanRahim,
       society_id: ID.society,
       branch_id: ID.branchMain,
-      member_account_id: ID.accRahimSavings,
-      party_id: ID.partyRahimLoan,
-      ledger_account_id: ID.loanReceivable,
-      income_account_id: ID.loanIncome,
-      penalty_account_id: ID.penaltyIncome,
-      loan_no: 'LN-2026-0001',
+      member_id: ID.memberRahim,
+      product_id: ID.productLoan,
+      sub_ledger_id: ID.partyRahimLoan,
+      savings_id: ID.savingsRahim,
+      loan_account_no: 'LN-2026-0001',
       purpose: 'Small business working capital',
       principal_amount: 100000,
       profit_rate: 10,
@@ -462,30 +445,6 @@ async function seed() {
       created_by: USER,
       updated_by: USER,
     });
-
-    // Older savings/DPS rows may predate the sub-ledger party link.
-    // await client.query(`
-    //   UPDATE c_savings_accounts s
-    //      SET party_id = (
-    //        SELECT p.id FROM c_member_accounts ma
-    //          JOIN c_members m ON m.id = ma.member_id
-    //          JOIN b_parties p ON p.party_name = m.name_en
-    //           AND p.branch_id = s.branch_id
-    //           AND p.source_type = 'Member Accounts'
-    //         WHERE ma.id = s.member_account_id LIMIT 1)
-    //    WHERE s.party_id IS NULL
-    // `);
-    // await client.query(`
-    //   UPDATE c_dps_accounts d
-    //      SET party_id = (
-    //        SELECT p.id FROM c_member_accounts ma
-    //          JOIN c_members m ON m.id = ma.member_id
-    //          JOIN b_parties p ON p.party_name = m.name_en
-    //           AND p.branch_id = d.branch_id
-    //           AND p.source_type = 'Member Accounts'
-    //         WHERE ma.id = d.member_account_id LIMIT 1)
-    //    WHERE d.party_id IS NULL
-    // `);
 
     // Sample audit entries: member updated, member added, member removed.
     const auditExamples = [

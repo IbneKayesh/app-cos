@@ -4,7 +4,7 @@ import Login from '@/pages/Login.jsx';
 import Dashboard from '@/pages/Dashboard.jsx';
 import JournalPage from '@/pages/journal/JournalPage.jsx';
 import ReportsPage from '@/pages/reports/ReportsPage.jsx';
-import SavingsTransactionsPage from '@/pages/transactions/SavingsTransactionsPage.jsx';
+import SavingsTransactionsPage from '@/pages/savings-account/transactions/SavingsTransactionsPage.jsx';
 import DpsTransactionsPage from '@/pages/transactions/DpsTransactionsPage.jsx';
 import FdrTransactionsPage from '@/pages/fdr/FdrTransactionsPage.jsx';
 import TransferPage from '@/pages/transactions/TransferPage.jsx';
@@ -29,6 +29,7 @@ import PartyPage from '@/pages/party/PartyPage.jsx';
 import AuditLogPage from '@/pages/audit/AuditLogPage.jsx';
 import MemberGroupPage from '@/pages/member-group/MemberGroupPage.jsx';
 import MemberGroupDetailPage from '@/pages/member-group/MemberGroupDetailPage.jsx';
+import EmployeeAccountPage from '@/pages/employee-account/EmployeeAccountPage.jsx';
 import { useAuth } from '@/context/AuthContext.jsx';
 
 export default function App() {
@@ -67,6 +68,7 @@ export default function App() {
         <Route path="/audit-logs" element={<AuditLogPage />} />
         <Route path="/journals" element={<JournalPage />} />
         <Route path="/reports" element={<ReportsPage />} />
+        <Route path="/employee-accounts" element={<EmployeeAccountPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Layout>

@@ -18,6 +18,7 @@ export default function ProductPage() {
     error,
     listData,
     formData,
+    ledgerOptions,
     handleClose,
     handleCreate,
     handleEdit,
@@ -51,7 +52,11 @@ export default function ProductPage() {
 
       <PageCardBody>
         {pgView === "form" ? (
-          <ProductForm values={formData} onChange={handleChange} />
+          <ProductForm
+            values={formData}
+            onChange={handleChange}
+            ledgers={ledgerOptions}
+          />
         ) : (
           <ProductList
             rows={listData}

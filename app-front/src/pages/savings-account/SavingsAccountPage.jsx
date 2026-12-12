@@ -1,47 +1,60 @@
-import Button from '@/components/Button.jsx';
-import { IconCheck, IconArrowLeft, IconPlus } from '@/icons/index.jsx';
+import Button from "@/components/Button.jsx";
+import { IconCheck, IconArrowLeft, IconPlus } from "@/icons/index.jsx";
 import PageCard, {
   PageCardBody,
   PageCardFooter,
   PageCardHeader,
-} from '@/components/PageCard.jsx';
-import { useSavingsAccount } from '@/hooks/useSavingsAccount.js';
-import config from '@/models/savings-accounts.json';
-import SavingsAccountForm from './SavingsAccountForm.jsx';
-import SavingsAccountList from './SavingsAccountList.jsx';
+} from "@/components/PageCard.jsx";
+import { useSavingsAccount } from "@/hooks/useSavingsAccount.js";
+import SavingsAccountForm from "./SavingsAccountForm.jsx";
+import SavingsAccountList from "./SavingsAccountList.jsx";
 
 export default function SavingsAccountPage() {
   const {
-    listData,
+    pgView,
+    pgName,
     isBusy,
     error,
-    memberAccountOptions,
-    partyOptions,
-    ledgerOptions,
+    listData,
     formData,
+    memberOptions,
+    productOptions,
+    handleClose,
     handleCreate,
     handleEdit,
-    handleClose,
     handleChange,
     handleSubmit,
     handleDelete,
+    handleCreateLedger,
   } = useSavingsAccount();
 
   return (
     <PageCard>
       <PageCardHeader
-        title={formData ? (formData.id ? 'Edit Savings Account' : 'New Savings Account') : config.title}
-        subtitle={formData ? 'Update the savings account' : config.subtitle}
+        title={pgName.title}
+        subtitle={pgName.subtitle}
         actions={
-          formData ? (
-            <Button
-              variant="secondary"
-              size="sm"
-              icon={<IconArrowLeft />}
-              onClick={handleClose}
-            >
-              Back to list
-            </Button>
+          pgView === "form" ? (
+            <>
+              <Button
+                variant="secondary"
+                size="sm"
+                icon={<IconArrowLeft />}
+                onClick={handleClose}
+              >
+                Back to list
+              </Button>
+              {formData.id && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  icon={<IconPlus />}
+                  onClick={handleCreateLedger}
+                >
+                  Create Ledger
+                </Button>
+              )}
+            </>
           ) : (
             <Button size="sm" icon={<IconPlus />} onClick={handleCreate}>
               New savings
@@ -51,13 +64,12 @@ export default function SavingsAccountPage() {
       />
 
       <PageCardBody>
-        {formData ? (
+        {pgView === "form" ? (
           <SavingsAccountForm
             values={formData}
             onChange={handleChange}
-            memberAccounts={memberAccountOptions}
-            parties={partyOptions}
-            ledgers={ledgerOptions}
+            members={memberOptions}
+            products={productOptions}
           />
         ) : (
           <SavingsAccountList
@@ -69,15 +81,19 @@ export default function SavingsAccountPage() {
         )}
       </PageCardBody>
 
-      {formData && (
+      {pgView === "form" && (
         <PageCardFooter
           right={
             <>
               <Button variant="secondary" onClick={handleClose}>
                 Cancel
               </Button>
-              <Button icon={<IconCheck />} onClick={handleSubmit} disabled={isBusy}>
-                {isBusy ? 'Saving...' : formData.id ? 'Save changes' : 'Create'}
+              <Button
+                icon={<IconCheck />}
+                onClick={handleSubmit}
+                disabled={isBusy}
+              >
+                {isBusy ? "Saving..." : formData.id ? "Save changes" : "Create"}
               </Button>
             </>
           }

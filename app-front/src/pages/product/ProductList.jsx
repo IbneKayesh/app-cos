@@ -7,6 +7,7 @@ import config from "@/models/products.json";
 /** Table view of the product list; data and actions come from ProductPage. */
 export default function ProductList({ rows, loading, onEdit, onDelete }) {
   const tbColumns = [
+    { key: "chart_of_accounts_name", label: "Chart of Accounts" },
     { key: "society_name", label: "Society" },
     { key: "product_code", label: "Code" },
     { key: "name_en", label: "Product" },

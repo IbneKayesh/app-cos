@@ -81,6 +81,76 @@ membersRoutes.post(
   }),
 );
 
+
+membersRoutes.post(
+  "/get-all-member-general",
+  asyncHandler(async (req, res) => {
+    const reqBody = req.body ?? {};
+    const { society_id, branch_id } = reqBody;
+    const params = [society_id, branch_id];
+
+    const sql = `SELECT t.*
+    FROM c_members t
+    WHERE t.society_id = $1
+    AND t.branch_id = $2
+    AND t.member_group = 'General'
+    AND t.status = 'Active'
+    ORDER BY t.member_no ASC`;
+    const result = await query(sql, params);
+
+    const rows = result.rows.map((row) => {
+      const clean = { ...row };
+      delete clean.login_password;
+      return clean;
+    });
+
+    res.json({
+      data: rows,
+      meta: {
+        success: true,
+        message: "Data retrived successfully",
+        rows: result.rows.length,
+      },
+    });
+  }),
+);
+
+
+membersRoutes.post(
+  "/get-all-member-employee",
+  asyncHandler(async (req, res) => {
+    const reqBody = req.body ?? {};
+    const { society_id, branch_id } = reqBody;
+    const params = [society_id, branch_id];
+
+    const sql = `SELECT t.*
+    FROM c_members t
+    WHERE t.society_id = $1
+    AND t.branch_id = $2
+    AND t.member_group = 'Employees'
+    AND t.status = 'Active'
+    ORDER BY t.member_no ASC`;
+    const result = await query(sql, params);
+
+    const rows = result.rows.map((row) => {
+      const clean = { ...row };
+      delete clean.login_password;
+      return clean;
+    });
+
+    res.json({
+      data: rows,
+      meta: {
+        success: true,
+        message: "Data retrived successfully",
+        rows: result.rows.length,
+      },
+    });
+  }),
+);
+
+
+
 membersRoutes.post(
   "/create",
   asyncHandler(async (req, res) => {
