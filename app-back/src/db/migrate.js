@@ -31,11 +31,11 @@ async function migrate() {
           c_member_group_payouts, c_member_group_deposits,
           c_member_group_members, c_member_groups,
           c_loan_penalties, c_loan_schedules, c_loans, c_fdr_accounts,
-          c_dps_schedules, c_dps_accounts, c_savings_accounts, c_member_accounts,
-          c_products, c_members, b_expense_categories,
+          c_dps_schedules, c_dps_accounts, c_savings_accounts,
+          c_members, b_expense_categories,
           b_journal_lines, b_journal_entries, b_parties, b_accounting_periods,
           b_financial_years, b_branches_coa, b_chart_of_accounts,
-          a_branches, a_societies
+          a_products, a_branches, a_societies
         CASCADE
       `);
       // Keep this even though 4.3 drops the sequences: a --fresh database that

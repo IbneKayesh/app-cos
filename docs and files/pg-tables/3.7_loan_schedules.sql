@@ -1,4 +1,4 @@
--- 3.9 loan_schedules
+-- 3.7 loan_schedules
 -- Group 3
 -- Installment plan generated when a loan is disbursed.
 
@@ -8,7 +8,7 @@ CREATE TABLE IF NOT EXISTS c_loan_schedules (
   id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),                  -- Schedule ID
   society_id      UUID NOT NULL,                                               -- Society
   branch_id       UUID NOT NULL,                                               -- Branch
-  loan_id         UUID NOT NULL,                                               -- Loan
+  loan_account_id UUID NOT NULL,                                               -- Loan
   installment_no  INTEGER NOT NULL,                                            -- Installment number
   due_date        DATE NOT NULL,                                               -- Due date
   principal_due   NUMERIC(19,4) NOT NULL,                                      -- Principal due

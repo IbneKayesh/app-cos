@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { authRoutes, loginHandler } from './auth.routes.js';
 import { journalsRoutes } from './journals.routes.js';
 import { dashboardRoutes } from './dashboard.routes.js';
-import { memberProfileRoutes } from './members.routes.js';
+//import { memberProfileRoutes } from './members_a.routes.js';
 import { reportsRoutes } from './reports.routes.js';
 import { transactionsRoutes } from './transactions.routes.js';
 import { loansRoutes } from './loans.routes.js';
@@ -10,15 +10,16 @@ import { loansRoutes } from './loans.routes.js';
 // One router per table: POST /{path}/{get-all|get|create|update|delete}.
 import { societiesRoutes } from './societies.routes.js';
 import { branchesRoutes } from './branches.routes.js';
+import { productsRoutes } from './products.routes.js';
+import { membersRoutes } from './members.routes.js';
+
 import { chartOfAccountsRoutes } from './chart-of-accounts.routes.js';
 import { branchLedgersRoutes } from './branch-ledgers.routes.js';
 import { financialYearsRoutes } from './financial-years.routes.js';
 import { accountingPeriodsRoutes } from './accounting-periods.routes.js';
 import { partiesRoutes } from './parties.routes.js';
 import { expenseCategoriesRoutes } from './expense-categories.routes.js';
-import { membersCrudRoutes } from './members-crud.routes.js';
 import { memberAccountsRoutes } from './member-accounts.routes.js';
-import { productsRoutes } from './products.routes.js';
 import { savingsAccountsRoutes } from './savings-accounts.routes.js';
 import { dpsAccountsRoutes } from './dps-accounts.routes.js';
 import { dpsSchedulesRoutes } from './dps-schedules.routes.js';
@@ -38,13 +39,14 @@ apiRouter.use('/dashboard', dashboardRoutes);
 apiRouter.use('/journals', journalsRoutes);
 apiRouter.use('/reports', reportsRoutes);
 apiRouter.use('/transactions', transactionsRoutes);
-apiRouter.use('/members', memberProfileRoutes);
+//apiRouter.use('/members', memberProfileRoutes);
 apiRouter.use('/loans', loansRoutes);
 
 // Table routes.
 apiRouter.use('/societies', societiesRoutes);
 apiRouter.use('/branches', branchesRoutes);
 apiRouter.use('/products', productsRoutes);
+apiRouter.use('/members', membersRoutes);
 
 apiRouter.use('/chart-of-accounts', chartOfAccountsRoutes);
 apiRouter.use('/branch-ledgers', branchLedgersRoutes);
@@ -52,7 +54,7 @@ apiRouter.use('/financial-years', financialYearsRoutes);
 apiRouter.use('/accounting-periods', accountingPeriodsRoutes);
 apiRouter.use('/parties', partiesRoutes);
 apiRouter.use('/expense-categories', expenseCategoriesRoutes);
-apiRouter.use('/members', membersCrudRoutes);
+
 apiRouter.use('/member-accounts', memberAccountsRoutes);
 apiRouter.use('/savings-accounts', savingsAccountsRoutes);
 apiRouter.use('/dps-accounts', dpsAccountsRoutes);

@@ -9,9 +9,12 @@ CREATE TABLE IF NOT EXISTS c_dps_accounts (
   id                        UUID PRIMARY KEY DEFAULT gen_random_uuid(),        -- DPS ID
   society_id                UUID NOT NULL,                                     -- Society
   branch_id                 UUID NOT NULL,                                     -- Branch
-  member_account_id         UUID NOT NULL UNIQUE,                              -- Main account
-  ledger_account_id         UUID NOT NULL,                                 -- Linked accounting ledger
-  installment_amount        NUMERIC(19,4) NOT NULL,                            -- Installment amount
+  member_id                 UUID NOT NULL,                              -- Main account
+  product_id                UUID NOT NULL,                                -- Financial product
+  sub_ledger_id             UUID,                                 -- Linked accounting ledger party id (update later)
+  savings_id                UUID,                                 -- Linked savings account
+  dps_account_no                VARCHAR(50) NOT NULL,                                     -- Unique account number
+  installment_amount        NUMERIC(19,6) NOT NULL,                            -- Installment amount
   frequency                 VARCHAR(30) NOT NULL,                              -- Daily, weekly, monthly, half-yearly, yearly
   start_date                DATE NOT NULL,                                     -- Starting date
   maturity_date             DATE NOT NULL,                                     -- Maturity date
@@ -20,8 +23,9 @@ CREATE TABLE IF NOT EXISTS c_dps_accounts (
   total_installments        INTEGER NOT NULL,                                  -- Expected installments
   profit_rate               NUMERIC(9,6) NOT NULL,                             -- Profit rate
   calculation_method        VARCHAR(50) NOT NULL,                              -- DPS calculation method
-  expected_maturity_amount  NUMERIC(19,4) NOT NULL,                            -- Expected maturity value
-  status             VARCHAR(20) NOT NULL,                                     -- Pending, active, inactive, closed, blocked, stopped, matured, defaulted
+  expected_maturity_amount  NUMERIC(19,6) NOT NULL,                            -- Expected maturity value
+  closing_maturity_amount   NUMERIC(19,6) NOT NULL,                            -- Expected maturity value
+  status                    VARCHAR(20) NOT NULL,                                     -- Pending, active, inactive, closed, blocked, stopped, matured, defaulted
   created_by            UUID NOT NULL,
   updated_by            UUID NOT NULL,
   created_at            TIMESTAMPTZ NOT NULL DEFAULT now(),                    -- Creation time

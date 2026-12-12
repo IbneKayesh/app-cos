@@ -1,25 +1,26 @@
-import Button from '@/components/Button.jsx';
-import { IconCheck, IconArrowLeft, IconPlus } from '@/icons/index.jsx';
+import Button from "@/components/Button.jsx";
+import { IconCheck, IconArrowLeft, IconPlus } from "@/icons/index.jsx";
 import PageCard, {
   PageCardBody,
   PageCardFooter,
   PageCardHeader,
-} from '@/components/PageCard.jsx';
-import { useMember } from '@/hooks/useMember.js';
-import config from '@/models/members.json';
-import MemberForm from './MemberForm.jsx';
-import MemberList from './MemberList.jsx';
+} from "@/components/PageCard.jsx";
+import { useMember } from "@/hooks/useMember.js";
+import config from "@/models/members.json";
+import MemberForm from "./MemberForm.jsx";
+import MemberList from "./MemberList.jsx";
 
 export default function MemberPage() {
   const {
-    listData,
+    pgView,
+    pgName,
     isBusy,
     error,
-    branchOptions,
+    listData,
     formData,
+    handleClose,
     handleCreate,
     handleEdit,
-    handleClose,
     handleChange,
     handleSubmit,
     handleDelete,
@@ -28,10 +29,10 @@ export default function MemberPage() {
   return (
     <PageCard>
       <PageCardHeader
-        title={formData ? (formData.id ? 'Edit Member' : 'New Member') : config.title}
-        subtitle={formData ? 'Update the member details' : config.subtitle}
+        title={pgName.title}
+        subtitle={pgName.subtitle}
         actions={
-          formData ? (
+          pgView === "form" ? (
             <Button
               variant="secondary"
               size="sm"
@@ -49,13 +50,8 @@ export default function MemberPage() {
       />
 
       <PageCardBody>
-        {formData ? (
-          <MemberForm
-            values={formData}
-            onChange={handleChange}
-            isEdit={Boolean(formData.id)}
-            branches={branchOptions}
-          />
+        {pgView === "form" ? (
+          <MemberForm values={formData} onChange={handleChange} />
         ) : (
           <MemberList
             rows={listData}
@@ -66,15 +62,19 @@ export default function MemberPage() {
         )}
       </PageCardBody>
 
-      {formData && (
+      {pgView === "form" && (
         <PageCardFooter
           right={
             <>
               <Button variant="secondary" onClick={handleClose}>
                 Cancel
               </Button>
-              <Button icon={<IconCheck />} onClick={handleSubmit} disabled={isBusy}>
-                {isBusy ? 'Saving...' : formData.id ? 'Save changes' : 'Create'}
+              <Button
+                icon={<IconCheck />}
+                onClick={handleSubmit}
+                disabled={isBusy}
+              >
+                {isBusy ? "Saving..." : formData.id ? "Save changes" : "Create"}
               </Button>
             </>
           }

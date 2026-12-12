@@ -67,7 +67,7 @@
       "name": "branch_id",
       "label": "Branch",
       "type": "select",
-      "required": true,
+      "required": false,
       "optionsFrom": { "endpoint": "/branches", "labelKey": "name_en" }
     },
     {

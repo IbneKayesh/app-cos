@@ -261,28 +261,28 @@ async function seed() {
       });
     }
 
-    const memberAccounts = [
-      [ID.accRahimSavings, ID.memberRahim, ID.productSavings, 'SAV-1001', 'Abdur Rahim — Savings', ID.savingsPayable],
-      [ID.accRahimDps, ID.memberRahim, ID.productDps, 'DPS-1001', 'Abdur Rahim — Monthly DPS', ID.dpsPayable],
-      [ID.accKarimSavings, ID.memberKarim, ID.productSavings, 'SAV-1002', 'Karim Uddin — Savings', ID.savingsPayable],
-    ];
+    // const memberAccounts = [
+    //   [ID.accRahimSavings, ID.memberRahim, ID.productSavings, 'SAV-1001', 'Abdur Rahim — Savings', ID.savingsPayable],
+    //   [ID.accRahimDps, ID.memberRahim, ID.productDps, 'DPS-1001', 'Abdur Rahim — Monthly DPS', ID.dpsPayable],
+    //   [ID.accKarimSavings, ID.memberKarim, ID.productSavings, 'SAV-1002', 'Karim Uddin — Savings', ID.savingsPayable],
+    // ];
 
-    for (const [id, memberId, productId, accountNo, accountName, ledgerId] of memberAccounts) {
-      await insert(client, 'c_member_accounts', {
-        id,
-        society_id: ID.society,
-        branch_id: memberId === ID.memberKarim ? ID.branchCity : ID.branchMain,
-        member_id: memberId,
-        product_id: productId,
-        account_no: accountNo,
-        account_name: accountName,
-        opening_date: '2026-11-01',
-        ledger_account_id: ledgerId,
-        status: 'Active',
-        created_by: USER,
-        updated_by: USER,
-      });
-    }
+    // for (const [id, memberId, productId, accountNo, accountName, ledgerId] of memberAccounts) {
+    //   await insert(client, 'c_member_accounts', {
+    //     id,
+    //     society_id: ID.society,
+    //     branch_id: memberId === ID.memberKarim ? ID.branchCity : ID.branchMain,
+    //     member_id: memberId,
+    //     product_id: productId,
+    //     account_no: accountNo,
+    //     account_name: accountName,
+    //     opening_date: '2026-11-01',
+    //     ledger_account_id: ledgerId,
+    //     status: 'Active',
+    //     created_by: USER,
+    //     updated_by: USER,
+    //   });
+    // }
 
     for (const [id, memberAccountId, deposit] of [
       [ID.savingsRahim, ID.accRahimSavings, 5000],
@@ -464,28 +464,28 @@ async function seed() {
     });
 
     // Older savings/DPS rows may predate the sub-ledger party link.
-    await client.query(`
-      UPDATE c_savings_accounts s
-         SET party_id = (
-           SELECT p.id FROM c_member_accounts ma
-             JOIN c_members m ON m.id = ma.member_id
-             JOIN b_parties p ON p.party_name = m.name_en
-              AND p.branch_id = s.branch_id
-              AND p.source_type = 'Member Accounts'
-            WHERE ma.id = s.member_account_id LIMIT 1)
-       WHERE s.party_id IS NULL
-    `);
-    await client.query(`
-      UPDATE c_dps_accounts d
-         SET party_id = (
-           SELECT p.id FROM c_member_accounts ma
-             JOIN c_members m ON m.id = ma.member_id
-             JOIN b_parties p ON p.party_name = m.name_en
-              AND p.branch_id = d.branch_id
-              AND p.source_type = 'Member Accounts'
-            WHERE ma.id = d.member_account_id LIMIT 1)
-       WHERE d.party_id IS NULL
-    `);
+    // await client.query(`
+    //   UPDATE c_savings_accounts s
+    //      SET party_id = (
+    //        SELECT p.id FROM c_member_accounts ma
+    //          JOIN c_members m ON m.id = ma.member_id
+    //          JOIN b_parties p ON p.party_name = m.name_en
+    //           AND p.branch_id = s.branch_id
+    //           AND p.source_type = 'Member Accounts'
+    //         WHERE ma.id = s.member_account_id LIMIT 1)
+    //    WHERE s.party_id IS NULL
+    // `);
+    // await client.query(`
+    //   UPDATE c_dps_accounts d
+    //      SET party_id = (
+    //        SELECT p.id FROM c_member_accounts ma
+    //          JOIN c_members m ON m.id = ma.member_id
+    //          JOIN b_parties p ON p.party_name = m.name_en
+    //           AND p.branch_id = d.branch_id
+    //           AND p.source_type = 'Member Accounts'
+    //         WHERE ma.id = d.member_account_id LIMIT 1)
+    //    WHERE d.party_id IS NULL
+    // `);
 
     // Sample audit entries: member updated, member added, member removed.
     const auditExamples = [

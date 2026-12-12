@@ -1,20 +1,19 @@
--- 3.8 loans
+-- 3.8 loan_accounts
 -- Group 3
 -- Loan lifecycle: Applied -> Approved -> Active (disbursed) -> Closed.
 -- Payments post against the receivable ledger and the profit income ledger.
 
 BEGIN;
 
-CREATE TABLE IF NOT EXISTS c_loans (
+CREATE TABLE IF NOT EXISTS c_loan_accounts (
   id                    UUID PRIMARY KEY DEFAULT gen_random_uuid(),            -- Loan ID
   society_id            UUID NOT NULL,                                         -- Society
   branch_id             UUID NOT NULL,                                         -- Branch
-  member_account_id     UUID NOT NULL,                                         -- Borrowing member account
-  party_id              UUID NOT NULL,                                         -- Sub-ledger party
-  ledger_account_id     UUID NOT NULL,                                         -- Loan receivable ledger
-  income_account_id     UUID NOT NULL,                                         -- Profit income ledger
-  penalty_account_id    UUID NOT NULL,                                         -- Penalty income ledger
-  loan_no               VARCHAR(50) NOT NULL,                                  -- Loan number
+  member_id                 UUID NOT NULL UNIQUE,                             -- Main member account
+  product_id                UUID NOT NULL,                                -- Financial product
+  sub_ledger_id             UUID,                                         -- Linked accounting ledger party id (update later)
+  savings_id                UUID,                                 -- Linked savings account
+  loan_account_no                VARCHAR(50) NOT NULL,                                     -- Unique account number
   purpose               TEXT,                                                  -- Loan purpose
   principal_amount      NUMERIC(19,4) NOT NULL,                                -- Approved principal
   profit_rate           NUMERIC(9,6) NOT NULL,                                 -- Annual profit rate

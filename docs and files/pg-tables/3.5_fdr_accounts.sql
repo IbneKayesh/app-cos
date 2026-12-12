@@ -1,4 +1,4 @@
--- 3.7 fdr_accounts
+-- 3.5 fdr_accounts
 -- Group 3
 -- Fixed Deposit Receipt accounts. Each FDR belongs to one member account and
 -- posts to a ledger through its own sub-ledger party.
@@ -9,10 +9,11 @@ CREATE TABLE IF NOT EXISTS c_fdr_accounts (
   id                        UUID PRIMARY KEY DEFAULT gen_random_uuid(),       -- FDR record ID
   society_id                UUID NOT NULL,                                    -- Society
   branch_id                 UUID NOT NULL,                                    -- Branch
-  member_account_id         UUID NOT NULL UNIQUE,                             -- Main member account
-  party_id                  UUID NOT NULL,                                    -- Sub-ledger party
-  ledger_account_id         UUID NOT NULL,                                    -- Linked accounting ledger
-  fdr_no                    VARCHAR(50) NOT NULL,                             -- FDR certificate number
+  member_id                 UUID NOT NULL UNIQUE,                             -- Main member account
+  product_id                UUID NOT NULL,                                -- Financial product
+  sub_ledger_id             UUID,                                         -- Linked accounting ledger party id (update later)
+  savings_id                UUID,                                 -- Linked savings account
+  fdr_account_no                VARCHAR(50) NOT NULL,                                     -- Unique account number
   principal_amount          NUMERIC(19,4) NOT NULL,                           -- Deposited principal
   profit_rate               NUMERIC(9,6) NOT NULL,                            -- Profit rate
   start_date                DATE NOT NULL,                                    -- Deposit date
@@ -21,6 +22,7 @@ CREATE TABLE IF NOT EXISTS c_fdr_accounts (
   duration_unit             VARCHAR(20) NOT NULL,                             -- Days, months, years
   profit_payment_frequency  VARCHAR(30) NOT NULL,                             -- On maturity, monthly, quarterly
   expected_maturity_amount  NUMERIC(19,4) NOT NULL,                           -- Expected maturity value
+  closing_maturity_amount   NUMERIC(19,6) NOT NULL,                            -- Expected maturity value
   status                    VARCHAR(20) NOT NULL,                             -- Pending, active, inactive, matured, closed, stopped
   created_by                UUID NOT NULL,
   updated_by                UUID NOT NULL,

@@ -1,134 +1,322 @@
-import { Router } from 'express';
-import { query } from '../config/db.js';
-import { ApiError, asyncHandler } from '../utils/http.js';
+import { Router } from "express";
+import { query } from "../config/db.js";
+import { env } from "../config/env.js";
+import { ApiError, asyncHandler } from "../utils/http.js";
+import { nextNumber } from "../utils/numbers.js";
 
-export const memberProfileRoutes = Router();
+export const membersRoutes = Router();
 
-memberProfileRoutes.post(
-  '/profile',
+const REQUIRED = [
+  "society_id",
+  "branch_id",
+  "member_group",
+  "member_role",
+  "login_password",
+  "name_en",
+  "gender",
+  "joining_date",
+  "status",
+];
+
+const REQUIRED_UPDATE = [
+  "member_group",
+  "member_role",
+  "name_en",
+  "gender",
+  "joining_date",
+  "status",
+];
+
+
+function validateBody(body) {
+  const missing = REQUIRED.filter(
+    (column) =>
+      body[column] === undefined ||
+      body[column] === null ||
+      body[column] === "",
+  );
+  if (missing.length) return missing.join(", ");
+}
+
+function validateBodyUpdate(body) {
+  const missing = REQUIRED_UPDATE.filter(
+    (column) =>
+      body[column] === undefined ||
+      body[column] === null ||
+      body[column] === "",
+  );
+  if (missing.length) return missing.join(", ");
+}
+
+membersRoutes.post(
+  "/get-all",
   asyncHandler(async (req, res) => {
-    const { id } = req.body ?? {};
-    if (!id) throw new ApiError(400, 'id is required');
+    const reqBody = req.body ?? {};
+    const { society_id, branch_id } = reqBody;
+    const params = [society_id, branch_id];
 
-    const memberResult = await query(
-      `
-  SELECT m.id, m.society_id, m.branch_id, m.member_no, m.member_group,
-         m.member_role, m.name_en, m.name_bn, m.father_name, m.mother_name,
-         m.spouse_name, m.gender, m.date_of_birth, m.nid_number,
-         m.birth_certificate_no, m.phone, m.email, m.occupation,
-         m.present_address, m.permanent_address, m.photo_path,
-         m.joining_date, m.share_count, m.status,
-         b.name_en AS branch_name, s.name_en AS society_name, s.currency_code
-    FROM c_members m
-    JOIN a_societies s ON s.id = m.society_id
-LEFT JOIN a_branches b ON b.id = m.branch_id
-   WHERE m.id = $1
-`,
-      [id],
+    const sql = `SELECT t.*, s.name_en AS society_name, b.name_en AS branch_name
+    FROM c_members t
+    LEFT JOIN a_societies s ON s.id = t.society_id
+    LEFT JOIN a_branches b ON b.id = t.branch_id
+    WHERE s.id = $1
+    AND b.id = $2
+    ORDER BY t.member_no ASC`;
+    const result = await query(sql, params);
+
+    const rows = result.rows.map((row) => {
+      const clean = { ...row };
+      delete clean.login_password;
+      return clean;
+    });
+
+    res.json({
+      data: rows,
+      meta: {
+        success: true,
+        message: "Data retrived successfully",
+        rows: result.rows.length,
+      },
+    });
+  }),
+);
+
+membersRoutes.post(
+  "/create",
+  asyncHandler(async (req, res) => {
+    const reqBody = req.body ?? {};
+    const isValid = validateBody(reqBody);
+    if (isValid !== undefined) {
+      return res.json({
+        data: {},
+        meta: {
+          success: false,
+          message: isValid + " is missing",
+          rows: 0,
+        },
+      });
+    }
+
+    const {
+      society_id,
+      branch_id,
+      member_no,
+      member_group,
+      member_role,
+      login_password,
+      name_en,
+      name_bn,
+      father_name,
+      mother_name,
+      spouse_name,
+      gender,
+      date_of_birth,
+      nid_number,
+      birth_certificate_no,
+      phone,
+      email,
+      occupation,
+      present_address,
+      permanent_address,
+      photo_path,
+      joining_date,
+      share_count,
+      status,
+      user_id,
+    } = reqBody;
+
+    let new_code;
+    if (!member_no) {
+      new_code = await nextNumber(query, {
+        table: "c_members",
+        column: "member_no",
+        prefix: "MEM",
+        pad: 4,
+        societyId: society_id,
+      });
+    }
+
+    //console.log("Result",new_code);
+
+    const result = await query(
+      `INSERT INTO c_members (society_id, branch_id, member_no, member_group, member_role, login_password,
+          name_en, name_bn, father_name, mother_name, spouse_name, gender,
+          date_of_birth, nid_number, birth_certificate_no, phone, email, occupation,
+          present_address, permanent_address, photo_path, joining_date, share_count, status,
+          created_by, updated_by)
+       VALUES ($1, $2, $3, $4, $5, $6,
+        $7, $8, $9, $10, $11, $12,
+        $13, $14, $15, $16, $17, $18,
+        $19, $20, $21, $22, $23, $24,
+        $25, $26)
+       RETURNING id`,
+      [
+        society_id,
+        branch_id,
+        member_no || new_code,
+        member_group,
+        member_role,
+        login_password,
+        name_en,
+        name_bn,
+        father_name,
+        mother_name,
+        spouse_name,
+        gender,
+        date_of_birth,
+        nid_number,
+        birth_certificate_no,
+        phone,
+        email,
+        occupation,
+        present_address,
+        permanent_address,
+        photo_path,
+        joining_date,
+        share_count || 0,
+        status,
+        user_id,
+        user_id,
+      ],
     );
-    const member = memberResult.rows[0];
-    if (!member) throw new ApiError(404, 'Member not found');
+    res.json({
+      data: { id: result.rows[0].id },
+      meta: {
+        success: true,
+        message: "Data insert successfully",
+        rows: result.rows.length,
+      },
+    });
+  }),
+);
 
-    const [savings, dps, fdr, accounts, groups] = await Promise.all([
-      query(
-        `
-  SELECT s.*, ma.account_no, ma.opening_date, p.name_en AS product_name
-    FROM c_savings_accounts s
-    JOIN c_member_accounts ma ON ma.id = s.member_account_id
- LEFT JOIN c_products p ON p.id = ma.product_id
-   WHERE ma.member_id = $1
-   ORDER BY ma.account_no
-`,
-        [id],
-      ),
-      query(
-        `
-  SELECT d.*, ma.account_no, ma.opening_date, p.name_en AS product_name
-    FROM c_dps_accounts d
-    JOIN c_member_accounts ma ON ma.id = d.member_account_id
- LEFT JOIN c_products p ON p.id = ma.product_id
-   WHERE ma.member_id = $1
-   ORDER BY ma.account_no
-`,
-        [id],
-      ),
-      query(
-        `
-  SELECT f.*, ma.account_no, ma.opening_date, p.name_en AS product_name
-    FROM c_fdr_accounts f
-    JOIN c_member_accounts ma ON ma.id = f.member_account_id
- LEFT JOIN c_products p ON p.id = ma.product_id
-   WHERE ma.member_id = $1
-   ORDER BY ma.account_no
-`,
-        [id],
-      ),
-      query(`SELECT id FROM c_member_accounts WHERE member_id = $1`, [id]),
-      query(
-        `
-  SELECT gm.id AS membership_id, gm.group_id, gm.joined_date,
-         gm.status AS membership_status,
-         g.group_no, g.group_name, g.share_value, g.member_limit,
-         g.start_date, g.status AS group_status,
-         (SELECT count(*)::int FROM c_member_group_members x
-           WHERE x.group_id = g.id AND x.status = 'Active') AS member_count,
-         (SELECT count(DISTINCT d.cycle_month)::int
-            FROM c_member_group_deposits d WHERE d.group_id = g.id) AS collected_months,
-         (SELECT coalesce(sum(d.amount), 0)
-            FROM c_member_group_deposits d
-           WHERE d.group_id = g.id AND d.member_id = gm.member_id) AS total_deposited,
-         CASE WHEN p.cycle_month IS NULL THEN NULL
-              ELSE 'M' || p.cycle_month END AS won_month
-    FROM c_member_group_members gm
-    JOIN c_member_groups g ON g.id = gm.group_id
- LEFT JOIN c_member_group_payouts p
-         ON p.group_id = gm.group_id AND p.winner_member_id = gm.member_id
-   WHERE gm.member_id = $1
-   ORDER BY g.group_no
-`,
-        [id],
-      ),
-    ]);
+membersRoutes.post(
+  "/update",
+  asyncHandler(async (req, res) => {
+    const reqBody = req.body ?? {};
+    const isValid = validateBodyUpdate(reqBody);
 
-    const sourceIds = [
-      ...accounts.rows.map((row) => row.id),
-      ...savings.rows.map((row) => row.id),
-      ...dps.rows.map((row) => row.id),
-      ...fdr.rows.map((row) => row.id),
-    ];
+    if (isValid !== undefined) {
+      return res.json({
+        data: {},
+        meta: {
+          success: false,
+          message: isValid + " is missing",
+          rows: 0,
+        },
+      });
+    }
 
-    // Journals are linked to a member either through the source record
-    // (savings/DPS/member account id stored in source_id) or through a party
-    // carrying the member's name.
-    const journals = await query(
-      `
-  SELECT DISTINCT j.id, j.journal_no, j.journal_date, j.journal_type,
-         j.source_type, j.narration, j.total_debit, j.total_credit, j.status,
-         b.name_en AS branch_name
-    FROM b_journal_entries j
- LEFT JOIN b_journal_lines l ON l.journal_entry_id = j.id
- LEFT JOIN b_parties p ON p.id = l.party_id
- LEFT JOIN a_branches b ON b.id = j.branch_id
-   WHERE j.society_id = $2
-     AND (
-       j.source_id = ANY($1::uuid[])
-       OR (p.source_type = 'Member Accounts' AND p.party_name = $3)
-     )
-   ORDER BY j.journal_date DESC, j.journal_no DESC
-`,
-      [sourceIds, member.society_id, member.name_en],
+    const {
+      id,
+      society_id,
+      branch_id,
+      member_no,
+      member_group,
+      member_role,
+      login_password,
+      name_en,
+      name_bn,
+      father_name,
+      mother_name,
+      spouse_name,
+      gender,
+      date_of_birth,
+      nid_number,
+      birth_certificate_no,
+      phone,
+      email,
+      occupation,
+      present_address,
+      permanent_address,
+      photo_path,
+      joining_date,
+      share_count,
+      status,
+      user_id,
+    } = reqBody;
+
+    const result = await query(
+      `UPDATE c_members
+          SET member_group = $1,
+              member_role = $2,
+              name_en = $3,
+              name_bn = $4,
+              father_name = $5,
+              mother_name = $6,
+              spouse_name = $7,
+              gender = $8,
+              date_of_birth = $9,
+              nid_number = $10,
+              birth_certificate_no = $11,
+              phone = $12,
+              email = $13,
+              occupation = $14,
+              present_address = $15,
+              permanent_address = $16,
+              photo_path = $17,
+              joining_date = $18,
+              share_count = $19,
+              status = $20,
+              updated_by = $21,
+              updated_at = now()
+        WHERE id = $22
+        RETURNING id`,
+      [
+        member_group,
+        member_role,
+        name_en,
+        name_bn,
+        father_name,
+        mother_name,
+        spouse_name,
+        gender,
+        date_of_birth,
+        nid_number,
+        birth_certificate_no,
+        phone,
+        email,
+        occupation,
+        present_address,
+        permanent_address,
+        photo_path,
+        joining_date,
+        share_count,
+        status,
+        user_id,
+        id,
+      ],
     );
 
     res.json({
-      data: {
-        member,
-        savings: savings.rows,
-        dps: dps.rows,
-        fdr: fdr.rows,
-        groups: groups.rows,
-        journals: journals.rows,
+      data: { id: result.rows[0].id },
+      meta: {
+        success: true,
+        message: "Data updated successfully",
+        rows: result.rows.length,
       },
-      meta: { success: true, message: 'Data retrieved successfully', rows: 1 },
+    });
+  }),
+);
+
+membersRoutes.post(
+  "/delete",
+  asyncHandler(async (req, res) => {
+    const reqBody = req.body ?? {};
+    const { id } = reqBody;
+
+    const result = await query(
+      `DELETE FROM c_members
+      WHERE id = $1`,
+      [id],
+    );
+    res.json({
+      data: { id: id },
+      meta: {
+        success: true,
+        message: "Data deleted successfully",
+        rows: result.rows.length,
+      },
     });
   }),
 );

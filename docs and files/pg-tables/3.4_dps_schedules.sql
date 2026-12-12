@@ -1,4 +1,4 @@
--- 3.6 dps_schedules
+-- 3.4 dps_schedules
 -- Group 3
 -- Generated from pre-tables/ — table is created without foreign keys;
 -- all FKs, composite uniques and indexes live in 99_constraints.sql.

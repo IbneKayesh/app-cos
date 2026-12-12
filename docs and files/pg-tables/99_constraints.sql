@@ -165,31 +165,31 @@ ALTER TABLE a_products
 
 CREATE INDEX idx_products_category ON a_products (society_id, product_category);
 
-ALTER TABLE c_member_accounts
-  ADD CONSTRAINT fk_member_accounts_society
-  FOREIGN KEY (society_id) REFERENCES a_societies (id) ON DELETE RESTRICT;
+-- ALTER TABLE c_member_accounts
+--   ADD CONSTRAINT fk_member_accounts_society
+--   FOREIGN KEY (society_id) REFERENCES a_societies (id) ON DELETE RESTRICT;
 
-ALTER TABLE c_member_accounts
-  ADD CONSTRAINT fk_member_accounts_branch
-  FOREIGN KEY (branch_id) REFERENCES a_branches (id) ON DELETE RESTRICT;
+-- ALTER TABLE c_member_accounts
+--   ADD CONSTRAINT fk_member_accounts_branch
+--   FOREIGN KEY (branch_id) REFERENCES a_branches (id) ON DELETE RESTRICT;
 
-ALTER TABLE c_member_accounts
-  ADD CONSTRAINT fk_member_accounts_member
-  FOREIGN KEY (member_id) REFERENCES c_members (id) ON DELETE RESTRICT;
+-- ALTER TABLE c_member_accounts
+--   ADD CONSTRAINT fk_member_accounts_member
+--   FOREIGN KEY (member_id) REFERENCES c_members (id) ON DELETE RESTRICT;
 
-ALTER TABLE c_member_accounts
-  ADD CONSTRAINT fk_member_accounts_product
-  FOREIGN KEY (product_id) REFERENCES a_products (id) ON DELETE RESTRICT;
+-- ALTER TABLE c_member_accounts
+--   ADD CONSTRAINT fk_member_accounts_product
+--   FOREIGN KEY (product_id) REFERENCES a_products (id) ON DELETE RESTRICT;
 
-ALTER TABLE c_member_accounts
-  ADD CONSTRAINT fk_member_accounts_ledger
-  FOREIGN KEY (ledger_account_id) REFERENCES b_chart_of_accounts (id) ON DELETE SET NULL;
+-- ALTER TABLE c_member_accounts
+--   ADD CONSTRAINT fk_member_accounts_ledger
+--   FOREIGN KEY (ledger_account_id) REFERENCES b_chart_of_accounts (id) ON DELETE SET NULL;
 
-ALTER TABLE c_member_accounts
-  ADD CONSTRAINT uq_member_accounts_no UNIQUE (society_id, account_no);
+-- ALTER TABLE c_member_accounts
+--   ADD CONSTRAINT uq_member_accounts_no UNIQUE (society_id, account_no);
 
-CREATE INDEX idx_member_accounts_member ON c_member_accounts (member_id);
-CREATE INDEX idx_member_accounts_product ON c_member_accounts (product_id);
+-- CREATE INDEX idx_member_accounts_member ON c_member_accounts (member_id);
+-- CREATE INDEX idx_member_accounts_product ON c_member_accounts (product_id);
 
 ALTER TABLE c_savings_accounts
   ADD CONSTRAINT fk_savings_society
@@ -199,9 +199,9 @@ ALTER TABLE c_savings_accounts
   ADD CONSTRAINT fk_savings_branch
   FOREIGN KEY (branch_id) REFERENCES a_branches (id) ON DELETE RESTRICT;
 
-ALTER TABLE c_savings_accounts
-  ADD CONSTRAINT fk_savings_member_account
-  FOREIGN KEY (member_account_id) REFERENCES c_member_accounts (id) ON DELETE CASCADE;
+-- ALTER TABLE c_savings_accounts
+--   ADD CONSTRAINT fk_savings_member_account
+--   FOREIGN KEY (member_account_id) REFERENCES c_member_accounts (id) ON DELETE CASCADE;
 
 ALTER TABLE c_savings_accounts
   ADD CONSTRAINT fk_savings_ledger
@@ -218,9 +218,9 @@ ALTER TABLE c_dps_accounts
   ADD CONSTRAINT fk_dps_branch
   FOREIGN KEY (branch_id) REFERENCES a_branches (id) ON DELETE RESTRICT;
 
-ALTER TABLE c_dps_accounts
-  ADD CONSTRAINT fk_dps_member_account
-  FOREIGN KEY (member_account_id) REFERENCES c_member_accounts (id) ON DELETE CASCADE;
+-- ALTER TABLE c_dps_accounts
+--   ADD CONSTRAINT fk_dps_member_account
+--   FOREIGN KEY (member_account_id) REFERENCES c_member_accounts (id) ON DELETE CASCADE;
 
 ALTER TABLE c_dps_accounts
   ADD CONSTRAINT fk_dps_ledger
