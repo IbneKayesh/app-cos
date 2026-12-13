@@ -30,7 +30,7 @@ export default function TransactionForm({
           options={parties_a}
           value={values.party_id_a ?? ""}
           onChange={(event) => onChange("party_id_a", event.target.value)}
-          optionValue="id"
+          optionValue="sub_ledger_id"
           optionLabel="member_name"
           optionGrid="savings_account_no:No,member_name:Name"
         />
@@ -42,7 +42,7 @@ export default function TransactionForm({
           options={parties_b}
           value={values.party_id_b ?? ""}
           onChange={(event) => onChange("party_id_b", event.target.value)}
-          optionValue="id"
+          optionValue="sub_ledger_id"
           optionLabel="member_name"
           optionGrid="employee_account_no:No,member_name:Name"
         />

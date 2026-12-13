@@ -43,7 +43,7 @@ export default function MemberPage() {
             </Button>
           ) : (
             <Button size="sm" icon={<IconPlus />} onClick={handleCreate}>
-              New member
+              Add new
             </Button>
           )
         }

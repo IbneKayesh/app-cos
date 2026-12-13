@@ -137,7 +137,7 @@ savingsTransactionsRoutes.post(
         user_id,
       ],
     );
-    const id = entry_header.rows[0].id;
+    const journal_entry_id = entry_header.rows[0].id;
 
     await query(
       `INSERT INTO b_journal_lines
@@ -147,7 +147,7 @@ savingsTransactionsRoutes.post(
       [
         society_id,
         branch_id,
-        id,
+        journal_entry_id,
         account_id_a,
         party_id_a,
         transaction_type === "Collection" ? "Collection" : "Withdrawal",
@@ -167,7 +167,7 @@ savingsTransactionsRoutes.post(
       [
         society_id,
         branch_id,
-        id,
+        journal_entry_id,
         account_id_b,
         party_id_b,
         transaction_type === "Collection" ? "Collection" : "Withdrawal",
@@ -180,7 +180,7 @@ savingsTransactionsRoutes.post(
     );
 
     res.json({
-      data: { id: id },
+      data: { id: journal_entry_id },
       meta: {
         success: true,
         message: "Data insert successfully",

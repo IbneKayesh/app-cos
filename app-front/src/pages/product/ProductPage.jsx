@@ -44,7 +44,7 @@ export default function ProductPage() {
             </Button>
           ) : (
             <Button size="sm" icon={<IconPlus />} onClick={handleCreate}>
-              New product
+              Add new
             </Button>
           )
         }

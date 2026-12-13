@@ -6,6 +6,7 @@ import DataTable from "@/components/DataTable.jsx";
 export default function TransactionView({ values, lines }) {
   const tbColumns = [
     { key: "line_no", label: "Line" },
+    { key: "chart_of_accounts_name", label: "Ledger" },
     { key: "party_name", label: "Sub Ledger" },
     { key: "description", label: "Note" },
     { key: "debit", label: "Debit", type: "money" },

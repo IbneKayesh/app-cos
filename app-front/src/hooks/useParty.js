@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
-import { api } from '@/api/client.js';
-import { useConfirm } from '@/components/ConfirmDialog.jsx';
-import { useToast } from '@/components/Toast.jsx';
-import { useAlert } from '@/hooks/useAlert.jsx';
-import { toFormValues, validateField } from '@/lib/useResourcePage.js';
-import config from '@/models/parties.json';
+import { useCallback, useEffect, useState } from "react";
+import { api } from "@/api/client.js";
+import { useConfirm } from "@/components/ConfirmDialog.jsx";
+import { useToast } from "@/components/Toast.jsx";
+import { useAlert } from "@/hooks/useAlert.jsx";
+import { toFormValues, validateField } from "@/lib/useResourcePage.js";
+import config from "@/models/parties.json";
 
 /** State and actions for the Parties (sub-ledger) page. */
 export function useParty() {
@@ -13,12 +13,14 @@ export function useParty() {
   const confirm = useConfirm();
 
   const [listData, setListData] = useState([]);
-  const [isBusy, setIsBusy] = useState(false);
-  const [error, setError] = useState('');
-  const [ledgerOptions, setLedgerOptions] = useState([]);
-  const [branchOptions, setBranchOptions] = useState([]);
-
   const [formData, setFormData] = useState({});
+  const [isBusy, setIsBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [pgView, setPgView] = useState("list");
+  const [pgName, setPgName] = useState({
+    title: "Party List",
+    subtitle: "Registered sub-ledger party profile",
+  });
 
   useEffect(() => {
     if (error) alert.danger(error);
@@ -27,9 +29,9 @@ export function useParty() {
 
   const getAll = useCallback(async () => {
     setIsBusy(true);
-    setError('');
+    setError("");
     try {
-      const payload = await api.post(`${config.endpoint}/get-all`, { limit: 200 });
+      const payload = await api.post(`/parties/get-all`);
       setListData(payload.data);
     } catch (loadError) {
       setError(loadError.message);
@@ -42,52 +44,77 @@ export function useParty() {
     getAll();
   }, [getAll]);
 
-  useEffect(() => {
-    api
-      .post('/chart-of-accounts/get-all', { limit: 200 })
-      .then((payload) =>
-        setLedgerOptions(
-          payload.data.map((row) => ({
-            value: row.id,
-            label: `${row.account_code} — ${row.name_en ?? ''}`,
-          })),
-        ),
-      )
-      .catch(() => {});
+  // useEffect(() => {
+  //   api
+  //     .post('/chart-of-accounts/get-all', { limit: 200 })
+  //     .then((payload) =>
+  //       setLedgerOptions(
+  //         payload.data.map((row) => ({
+  //           value: row.id,
+  //           label: `${row.account_code} — ${row.name_en ?? ''}`,
+  //         })),
+  //       ),
+  //     )
+  //     .catch(() => {});
 
-    api
-      .post('/branches/get-all', { limit: 200 })
-      .then((payload) =>
-        setBranchOptions(payload.data.map((row) => ({ value: row.id, label: row.name_en }))),
-      )
-      .catch(() => {});
-  }, []);
+  //   api
+  //     .post('/branches/get-all', { limit: 200 })
+  //     .then((payload) =>
+  //       setBranchOptions(payload.data.map((row) => ({ value: row.id, label: row.name_en }))),
+  //     )
+  //     .catch(() => {});
+  // }, []);
 
   const handleCreate = () => {
+    toast.error("Can not create sub-ledger party");
+    return;
+    setError("");
     setFormData(toFormValues({}, config.fields, config.defaults));
-    setError('');
+    setPgView("form");
+    setPgName({
+      title: "New Party",
+      subtitle: "Create new sub-ledger party profile",
+    });
   };
 
   const handleEdit = (row) => {
-    setFormData({ ...toFormValues(row, config.fields, config.defaults), id: row.id });
-    setError('');
+    toast.error("Can not edit sub-ledger party");
+    return;
+    setError("");
+    setFormData(row);
+    setPgView("form");
+    setPgName({
+      title: "Edit Party",
+      subtitle: "Update the sub-ledger party profile",
+    });
   };
 
   const handleClose = () => {
     setIsBusy(false);
-    setError('');
+    setError("");
     setFormData(null);
+    setPgView("list");
+    setPgName({
+      title: "Party List",
+      subtitle: "Registered sub-ledger party profile",
+    });
   };
 
-  const handleChange = (name, value) =>
+  const handleChange = (name, value) => {
     setFormData((current) => ({ ...current, [name]: value }));
+  };
 
   const handleSubmit = async (event) => {
     event?.preventDefault();
-    setError('');
+    setError("");
+
+    toast.error("Can not submit sub-ledger party");
+    return;
 
     const errors = config.fields
-      .map((field) => validateField(field, formData[field.name], Boolean(formData?.id)))
+      .map((field) =>
+        validateField(field, formData[field.name], Boolean(formData?.id)),
+      )
       .filter(Boolean);
 
     if (errors.length) {
@@ -98,17 +125,17 @@ export function useParty() {
     const payload = {};
     for (const field of config.fields) {
       const raw = formData[field.name];
-      payload[field.name] = raw === undefined || raw === '' ? null : raw;
+      payload[field.name] = raw === undefined || raw === "" ? null : raw;
     }
 
     setIsBusy(true);
     try {
       if (formData.id) {
-        await api.post(`${config.endpoint}/update`, { id: formData.id, ...payload });
-        toast.success('Party updated');
+        await api.post(`-/update`, { id: formData.id, ...payload });
+        toast.success("Party updated");
       } else {
-        await api.post(`${config.endpoint}/create`, payload);
-        toast.success('Party created');
+        await api.post(`-/create`, payload);
+        toast.success("Party created");
       }
       handleClose();
       await getAll();
@@ -120,16 +147,18 @@ export function useParty() {
   };
 
   const handleDelete = async (row) => {
+    toast.error("Can not delete sub-ledger party");
+    return;
     const confirmed = await confirm({
-      title: 'Delete party',
-      message: `Delete "${row.party_name || 'this party'}"? This cannot be undone.`,
-      confirmLabel: 'Delete',
+      title: "Delete party",
+      message: `Delete "${row.party_name || "this party"}"? This cannot be undone.`,
+      confirmLabel: "Delete",
     });
     if (!confirmed) return;
 
     try {
-      await api.post(`${config.endpoint}/delete`, { id: row.id });
-      toast.success('Party deleted');
+      await api.post(`-/delete`, { id: row.id });
+      toast.success("Party deleted");
       await getAll();
     } catch (deleteError) {
       setError(deleteError.message);
@@ -138,14 +167,15 @@ export function useParty() {
   };
 
   return {
-    listData,
+    pgView,
+    pgName,
     isBusy,
-    ledgerOptions,
-    branchOptions,
+    error,
+    listData,
     formData,
+    handleClose,
     handleCreate,
     handleEdit,
-    handleClose,
     handleChange,
     handleSubmit,
     handleDelete,

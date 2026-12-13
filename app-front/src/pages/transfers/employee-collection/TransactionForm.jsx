@@ -1,0 +1,70 @@
+import FormGrid, { FormColumn } from "@/components/FormGrid.jsx";
+import Dropdown from "@/components/Dropdown.jsx";
+import InputCalendar from "@/components/InputCalendar.jsx";
+import InputNumber from "@/components/InputNumber.jsx";
+import InputText from "@/components/InputText.jsx";
+
+/** Collection/withdrawal entry form shared by savings and DPS. */
+export default function TransactionForm({
+  values,
+  onChange,
+  parties_a,
+  parties_b,
+}) {
+  return (
+    <FormGrid>
+      <FormColumn span={5}>
+        <Dropdown
+          label={`From Account`}
+          required
+          options={parties_a}
+          value={values.party_id_a ?? ""}
+          onChange={(event) => onChange("party_id_a", event.target.value)}
+          optionValue="sub_ledger_id"
+          optionLabel="member_name"
+          optionGrid="savings_account_no:No,member_name:Name"
+        />
+      </FormColumn>
+      <FormColumn span={5}>
+        <Dropdown
+          label={`To Account`}
+          required
+          options={parties_b}
+          value={values.party_id_b ?? ""}
+          onChange={(event) => onChange("party_id_b", event.target.value)}
+          optionValue="sub_ledger_id"
+          optionLabel="member_name"
+          optionGrid="employee_account_no:No,member_name:Name"
+        />
+      </FormColumn>
+      <FormColumn span={2}>
+        <InputNumber
+          label="Amount"
+          min="0"
+          step="any"
+          required
+          value={values.trn_amount ?? ""}
+          onChange={(event) => onChange("trn_amount", event.target.value)}
+        />
+      </FormColumn>
+
+      <FormColumn span={2}>
+        <InputCalendar
+          label="Date"
+          required
+          value={values.trn_date ?? ""}
+          onChange={(event) => onChange("trn_date", event.target.value)}
+        />
+      </FormColumn>
+      <FormColumn span={10}>
+        <InputText
+          label="Narration"
+          required
+          value={values.trn_narration ?? ""}
+          placeholder="Optional note for this transaction"
+          onChange={(event) => onChange("trn_narration", event.target.value)}
+        />
+      </FormColumn>
+    </FormGrid>
+  );
+}

@@ -42,7 +42,7 @@ export default function BranchPage() {
             </Button>
           ) : (
             <Button size="sm" icon={<IconPlus />} onClick={handleCreate}>
-              New branch
+              Add new
             </Button>
           )
         }

@@ -385,3 +385,32 @@ reportsRoutes.post(
     });
   }),
 );
+
+
+
+reportsRoutes.post(
+  "/get-sub-ledger-balance",
+  asyncHandler(async (req, res) => {
+    const reqBody = req.body ?? {};
+    const { society_id, branch_id } = reqBody;
+    const params = [society_id, branch_id];
+
+    const sql = `SELECT c.account_type, c.name_en AS chart_of_accounts_name, p.party_name AS sub_gl_name, SUM(jl.debit) AS debit_amt, SUM(jl.credit) AS credit_amt
+FROM b_journal_lines jl
+JOIN b_parties p on jl.party_id = p.id
+JOIN b_chart_of_accounts c on p.chart_of_accounts_id = c.id
+WHERE jl.society_id = $1
+    AND jl.branch_id = $2
+GROUP BY c.account_type, c.name_en, p.party_name
+ORDER BY c.account_type, c.name_en, p.party_name`;
+    const result = await query(sql, params);
+    res.json({
+      data: result.rows,
+      meta: {
+        success: true,
+        message: "Data retrived successfully",
+        rows: result.rows.length,
+      },
+    });
+  }),
+);

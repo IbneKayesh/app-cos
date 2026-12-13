@@ -42,7 +42,7 @@ export default function SocietyPage() {
             </Button>
           ) : (
             <Button size="sm" icon={<IconPlus />} onClick={handleCreate}>
-              New society
+              Add new
             </Button>
           )
         }

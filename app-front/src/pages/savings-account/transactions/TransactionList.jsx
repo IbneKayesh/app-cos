@@ -1,9 +1,9 @@
 import DataTable from "@/components/DataTable.jsx";
-import { IconEdit, IconTrash } from "@/icons/index.jsx";
+import { IconEdit, IconEye } from "@/icons/index.jsx";
 import Button from "@/components/Button.jsx";
 
 /** Recent transactions for one product. */
-export default function TransactionList({ rows, loading, onEdit }) {
+export default function TransactionList({ rows, loading, onView }) {
   const tbColumns = [
     { key: "journal_date", label: "Date", type: "date" },
     { key: "journal_no", label: "Journal No" },
@@ -26,10 +26,10 @@ export default function TransactionList({ rows, loading, onEdit }) {
             variant="ghost"
             size="sm"
             className="link-btn"
-            icon={<IconEdit />}
-            onClick={() => onEdit(row)}
+            icon={<IconEye />}
+            onClick={() => onView(row)}
           >
-            Edit
+            View
           </Button>
         </>
       )}

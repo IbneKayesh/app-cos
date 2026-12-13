@@ -19,6 +19,7 @@ export const NAV_GROUPS = [
     items: [
       { to: '/members', label: 'Members' },
       { to: '/employee-accounts', label: 'Employee Accounts' },
+      { to: '/transfers/employee-collection', label: 'Employee Collection' },
       { to: '/savings', label: 'Savings', end: true },
       { to: '/savings/transactions', label: 'Savings Entries' },
       { to: '/groups', label: 'Member Groups' },

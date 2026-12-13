@@ -310,11 +310,12 @@ journalsRoutes.post(
     const params = [society_id, branch_id, journal_entry_id];
 
     const sql = `SELECT t.*, s.name_en AS society_name, b.name_en AS branch_name,
-    p.party_name
+    p.party_name, c.name_en AS chart_of_accounts_name
     FROM b_journal_lines t
     LEFT JOIN a_societies s ON s.id = t.society_id
     LEFT JOIN a_branches b ON b.id = t.branch_id
     LEFT JOIN b_parties p on p.id = t.party_id
+    LEFT JOIN b_chart_of_accounts c on c.id = t.account_id
     WHERE s.id = $1
     AND b.id = $2
     AND t.journal_entry_id = $3

@@ -24,7 +24,7 @@ export default function SavingsTransactionsPage() {
     formDataItems,
     handleClose,
     handleCreate,
-    handleEdit,
+    handleView,
     handleChange,
     handleSubmit,
   } = useSavingsTransactions();
@@ -47,7 +47,7 @@ export default function SavingsTransactionsPage() {
           ) : (
             <>
               <Button size="sm" icon={<IconPlus />} onClick={handleCreate}>
-                New transaction
+                Add new
               </Button>
             </>
           )
@@ -67,7 +67,7 @@ export default function SavingsTransactionsPage() {
           <TransactionList
             rows={listData}
             loading={isBusy}
-            onEdit={handleEdit}
+            onView={handleView}
           />
         )}
       </PageCardBody>

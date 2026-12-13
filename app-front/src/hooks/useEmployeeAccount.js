@@ -238,6 +238,5 @@ export function useEmployeeAccount() {
     handleChange,
     handleSubmit,
     handleDelete,
-    handleCreateLedger,
   };
 }

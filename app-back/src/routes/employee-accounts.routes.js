@@ -63,7 +63,7 @@ employeeAccountsRoutes.post(
     const { society_id, branch_id } = reqBody;
     const params = [society_id, branch_id];
 
-    const sql = `SELECT t.*, m.name_en AS member_name
+    const sql = `SELECT t.chart_of_accounts_id, t.sub_ledger_id, t.employee_account_no, m.name_en AS member_name
       FROM c_employee_accounts t
       LEFT JOIN c_members m ON m.id = t.member_id
       WHERE t.society_id = $1

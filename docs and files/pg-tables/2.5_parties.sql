@@ -10,7 +10,7 @@ CREATE TABLE IF NOT EXISTS b_parties (
   society_id            UUID NOT NULL,                                         -- Society
   branch_id             UUID NOT NULL,                                         -- Branch
   chart_of_accounts_id  UUID, --make it not null  NOT NULL
-  account_id            UUID NOT NULL,
+  account_id            UUID NOT NULL, --c_employee_accounts.id, c_savings_accounts.id
   source_type           VARCHAR(50) NOT NULL,                                  -- Source module
   party_name            VARCHAR(50) NOT NULL,                                  -- Party name
   party_date            DATE NOT NULL,                                         -- Party date

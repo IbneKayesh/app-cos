@@ -14,12 +14,12 @@ import { membersRoutes } from './members.routes.js';
 import { savingsAccountsRoutes } from './savings-accounts.routes.js';
 import { employeeAccountsRoutes } from './employee-accounts.routes.js';
 import { savingsTransactionsRoutes } from './savings-transactions.routes.js';
+import { partiesRoutes } from './parties.routes.js';
 
 import { chartOfAccountsRoutes } from './chart-of-accounts.routes.js';
 import { branchLedgersRoutes } from './branch-ledgers.routes.js';
 import { financialYearsRoutes } from './financial-years.routes.js';
 import { accountingPeriodsRoutes } from './accounting-periods.routes.js';
-import { partiesRoutes } from './parties.routes.js';
 import { expenseCategoriesRoutes } from './expense-categories.routes.js';
 import { memberAccountsRoutes } from './member-accounts.routes.js';
 import { dpsAccountsRoutes } from './dps-accounts.routes.js';
@@ -50,12 +50,12 @@ apiRouter.use('/members', membersRoutes);
 apiRouter.use('/savings-accounts', savingsAccountsRoutes);
 apiRouter.use('/employee-accounts', employeeAccountsRoutes);
 apiRouter.use('/savings-transactions', savingsTransactionsRoutes);
+apiRouter.use('/parties', partiesRoutes);
 
 apiRouter.use('/chart-of-accounts', chartOfAccountsRoutes);
 apiRouter.use('/branch-ledgers', branchLedgersRoutes);
 apiRouter.use('/financial-years', financialYearsRoutes);
 apiRouter.use('/accounting-periods', accountingPeriodsRoutes);
-apiRouter.use('/parties', partiesRoutes);
 apiRouter.use('/expense-categories', expenseCategoriesRoutes);
 apiRouter.use('/member-accounts', memberAccountsRoutes);
 apiRouter.use('/dps-accounts', dpsAccountsRoutes);

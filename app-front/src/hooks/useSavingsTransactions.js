@@ -1,24 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/api/client.js";
+import { useConfirm } from "@/components/ConfirmDialog.jsx";
 import { useToast } from "@/components/Toast.jsx";
 import { useAlert } from "@/hooks/useAlert.jsx";
 
-const KIND_CONFIG = {
-  savings: {
-    label: "Savings",
-    endpoint: "/savings-accounts",
-    sourceType: "Savings",
-  },
-  dps: { label: "DPS", endpoint: "/dps-accounts", sourceType: "DPS" },
-  fdr: { label: "FDR", endpoint: "/fdr-accounts", sourceType: "FDR" },
-};
-
-const today = () => new Date().toISOString().slice(0, 10);
-
 export function useSavingsTransactions() {
-  const config = KIND_CONFIG["savings"];
   const toast = useToast();
   const alert = useAlert();
+  const confirm = useConfirm();
 
   const [listData, setListData] = useState([]);
   const [formData, setFormData] = useState({});
@@ -116,13 +105,13 @@ export function useSavingsTransactions() {
     await handleGetEmployeeCounter();
   };
 
-  const handleEdit = async (row) => {
+  const handleView = async (row) => {
     setError("");
     setFormData(row);
     setPgView("view");
     setPgName({
-      title: "Edit Saving Transaction",
-      subtitle: "Update the saving account transaction",
+      title: "View Saving Transaction",
+      subtitle: "View the saving account transaction",
     });
     console.log(row);
     await handleGetJournalLines(row.id);
@@ -142,7 +131,7 @@ export function useSavingsTransactions() {
   const handleChange = (name, value) => {
     setFormData((current) => ({ ...current, [name]: value }));
     if (name === "party_id_a") {
-      const current_row = parties_a.find((f) => f.id === value);
+      const current_row = parties_a.find((f) => f.sub_ledger_id === value);
       //console.log("current_row", current_row);
       setFormData((current) => ({
         ...current,
@@ -150,7 +139,7 @@ export function useSavingsTransactions() {
       }));
     }
     if (name === "party_id_b") {
-      const current_row = parties_b.find((f) => f.id === value);
+      const current_row = parties_b.find((f) => f.sub_ledger_id === value);
       //console.log("current_row", current_row);
       setFormData((current) => ({
         ...current,
@@ -172,14 +161,21 @@ export function useSavingsTransactions() {
     if (!formData.trn_date) return setError("Select a date");
     if (!formData.trn_narration) return setError("Write narrations");
 
+    const confirmed = await confirm({
+      title: "Save Transaction",
+      message: `Create a new transaction? This cannot be undone.`,
+      confirmLabel: "Create",
+    });
+    if (!confirmed) return;
+
     setIsBusy(true);
     try {
       await api.post(`/savings-transactions/create`, formData);
       toast.success(
         `Savings account ${formData.transaction_type} transaction created`,
       );
-      //closeEntry();
-      //await getAll();
+      handleClose();
+      await getAll();
     } catch (saveError) {
       setError(saveError.message);
       toast.error(saveError.message);
@@ -199,7 +195,7 @@ export function useSavingsTransactions() {
     formDataItems,
     handleClose,
     handleCreate,
-    handleEdit,
+    handleView,
     handleChange,
     handleSubmit,
   };

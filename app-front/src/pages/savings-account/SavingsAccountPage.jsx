@@ -57,7 +57,7 @@ export default function SavingsAccountPage() {
             </>
           ) : (
             <Button size="sm" icon={<IconPlus />} onClick={handleCreate}>
-              New savings
+              Add new
             </Button>
           )
         }

@@ -1,25 +1,25 @@
-import Button from '@/components/Button.jsx';
-import { IconCheck, IconArrowLeft, IconPlus } from '@/icons/index.jsx';
+import Button from "@/components/Button.jsx";
+import { IconCheck, IconArrowLeft, IconPlus } from "@/icons/index.jsx";
 import PageCard, {
   PageCardBody,
   PageCardFooter,
   PageCardHeader,
-} from '@/components/PageCard.jsx';
-import { useParty } from '@/hooks/useParty.js';
-import config from '@/models/parties.json';
-import PartyForm from './PartyForm.jsx';
-import PartyList from './PartyList.jsx';
+} from "@/components/PageCard.jsx";
+import { useParty } from "@/hooks/useParty.js";
+import PartyForm from "./PartyForm.jsx";
+import PartyList from "./PartyList.jsx";
 
 export default function PartyPage() {
   const {
-    listData,
+    pgView,
+    pgName,
     isBusy,
-    ledgerOptions,
-    branchOptions,
+    error,
+    listData,
     formData,
+    handleClose,
     handleCreate,
     handleEdit,
-    handleClose,
     handleChange,
     handleSubmit,
     handleDelete,
@@ -28,10 +28,10 @@ export default function PartyPage() {
   return (
     <PageCard>
       <PageCardHeader
-        title={formData ? (formData.id ? 'Edit Party' : 'New Party') : config.title}
-        subtitle={formData ? 'Update the sub-ledger party' : config.subtitle}
+        title={pgName.title}
+        subtitle={pgName.subtitle}
         actions={
-          formData ? (
+          pgView === "form" ? (
             <Button
               variant="secondary"
               size="sm"
@@ -42,20 +42,15 @@ export default function PartyPage() {
             </Button>
           ) : (
             <Button size="sm" icon={<IconPlus />} onClick={handleCreate}>
-              New party
+              Add new
             </Button>
           )
         }
       />
 
       <PageCardBody>
-        {formData ? (
-          <PartyForm
-            values={formData}
-            onChange={handleChange}
-            ledgers={ledgerOptions}
-            branches={branchOptions}
-          />
+        {pgView === "form" ? (
+          <PartyForm values={formData} onChange={handleChange} />
         ) : (
           <PartyList
             rows={listData}
@@ -66,15 +61,19 @@ export default function PartyPage() {
         )}
       </PageCardBody>
 
-      {formData && (
+      {pgView === "form" && (
         <PageCardFooter
           right={
             <>
               <Button variant="secondary" onClick={handleClose}>
                 Cancel
               </Button>
-              <Button icon={<IconCheck />} onClick={handleSubmit} disabled={isBusy}>
-                {isBusy ? 'Saving...' : formData.id ? 'Save changes' : 'Create'}
+              <Button
+                icon={<IconCheck />}
+                onClick={handleSubmit}
+                disabled={isBusy}
+              >
+                {isBusy ? "Saving..." : formData.id ? "Save changes" : "Create"}
               </Button>
             </>
           }

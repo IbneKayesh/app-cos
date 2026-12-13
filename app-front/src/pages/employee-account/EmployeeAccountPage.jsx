@@ -26,7 +26,6 @@ export default function EmployeeAccountPage() {
     handleChange,
     handleSubmit,
     handleDelete,
-    handleCreateLedger,
   } = useEmployeeAccount();
 
   return (
@@ -45,20 +44,10 @@ export default function EmployeeAccountPage() {
               >
                 Back to list
               </Button>
-              {formData.id && (
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  icon={<IconPlus />}
-                  onClick={handleCreateLedger}
-                >
-                  Create Ledger
-                </Button>
-              )}
             </>
           ) : (
             <Button size="sm" icon={<IconPlus />} onClick={handleCreate}>
-              New account
+              Add new
             </Button>
           )
         }
