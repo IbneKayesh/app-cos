@@ -1,25 +1,27 @@
-import Button from '@/components/Button.jsx';
-import { IconCheck, IconArrowLeft, IconPlus } from '@/icons/index.jsx';
+import Button from "@/components/Button.jsx";
+import { IconCheck, IconArrowLeft, IconPlus } from "@/icons/index.jsx";
 import PageCard, {
   PageCardBody,
   PageCardFooter,
   PageCardHeader,
-} from '@/components/PageCard.jsx';
-import { useBranchesCoa } from '@/hooks/useBranchesCoa.js';
-import config from '@/models/branches-coa.json';
-import BranchesCoaForm from './BranchesCoaForm.jsx';
-import BranchesCoaList from './BranchesCoaList.jsx';
+} from "@/components/PageCard.jsx";
+import { useBranchesCoa } from "@/hooks/useBranchesCoa.js";
+import BranchesCoaForm from "./BranchesCoaForm.jsx";
+import BranchesCoaList from "./BranchesCoaList.jsx";
 
 export default function BranchesCoaPage() {
   const {
-    listData,
+    pgView,
+    pgName,
     isBusy,
+    error,
+    listData,
     formData,
-    branches,
-    accounts,
+    ledgerOptions,
+    branchOptions,
+    handleClose,
     handleCreate,
     handleEdit,
-    handleClose,
     handleChange,
     handleSubmit,
     handleDelete,
@@ -28,10 +30,10 @@ export default function BranchesCoaPage() {
   return (
     <PageCard>
       <PageCardHeader
-        title={formData ? (formData.id ? 'Edit Branch Ledger' : 'New Branch Ledger') : config.title}
-        subtitle={formData ? 'Map a ledger account to this branch' : config.subtitle}
+        title={pgName.title}
+        subtitle={pgName.subtitle}
         actions={
-          formData ? (
+          pgView === "form" ? (
             <Button
               variant="secondary"
               size="sm"
@@ -42,19 +44,19 @@ export default function BranchesCoaPage() {
             </Button>
           ) : (
             <Button size="sm" icon={<IconPlus />} onClick={handleCreate}>
-              New branch ledger
+              Add new
             </Button>
           )
         }
       />
 
       <PageCardBody>
-        {formData ? (
+        {pgView === "form" ? (
           <BranchesCoaForm
             values={formData}
             onChange={handleChange}
-            branches={branches}
-            accounts={accounts}
+            branches={branchOptions}
+            ledgers={ledgerOptions}
           />
         ) : (
           <BranchesCoaList
@@ -66,15 +68,19 @@ export default function BranchesCoaPage() {
         )}
       </PageCardBody>
 
-      {formData && (
+      {pgView === "form" && (
         <PageCardFooter
           right={
             <>
               <Button variant="secondary" onClick={handleClose}>
-                Cancel
+                Close
               </Button>
-              <Button icon={<IconCheck />} onClick={handleSubmit} disabled={isBusy}>
-                {isBusy ? 'Saving...' : formData.id ? 'Save changes' : 'Create'}
+              <Button
+                icon={<IconCheck />}
+                onClick={handleSubmit}
+                disabled={isBusy}
+              >
+                {isBusy ? "Saving..." : formData.id ? "Save changes" : "Create"}
               </Button>
             </>
           }

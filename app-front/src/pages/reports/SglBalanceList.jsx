@@ -11,6 +11,7 @@ export default function SglBalanceList({ rows, loading }) {
     { key: "sub_gl_name", label: "Sub Ledger" },
     { key: "debit_amt", label: "Dr", type: "number" },
     { key: "credit_amt", label: "Cr", type: "number" },
+    { key: "balance_amt", label: "Balance", type: "number" },
   ];
   return (
     <DataTable

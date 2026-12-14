@@ -25,6 +25,7 @@ const PRODUCT_CATEGORY_OPTIONS = [
   { value: "FDR", label: "FDR" },
   { value: "LOAN", label: "Loan" },
   { value: "EMPLOYEE-COUNTER", label: "Employee Counter" },
+  { value: "OFFICE-CASHBOX", label: "Office Cashbox" },
 ];
 
 const MEMBER_GROUP_OPTIONS = [
@@ -47,9 +48,14 @@ const GENDER_OPTIONS = [
   { value: "other", label: "Other" },
 ];
 
-const TRN_TYPE_OPTIONS = [
+const SAVINGS_TRN_TYPE_OPTIONS = [
   { value: "Collection", label: "Collection" },
   { value: "Withdrawal", label: "Withdrawal" },
+];
+
+const EMPLOYEE_TRN_TYPE_OPTIONS = [
+  { value: "Day Opening", label: "Day Opening" },
+  { value: "Day Closing", label: "Day Closing" },
 ];
 
 export {
@@ -59,5 +65,6 @@ export {
   MEMBER_GROUP_OPTIONS,
   MEMBER_ROLE_OPTIONS,
   GENDER_OPTIONS,
-  TRN_TYPE_OPTIONS,
+  SAVINGS_TRN_TYPE_OPTIONS,
+  EMPLOYEE_TRN_TYPE_OPTIONS,
 };

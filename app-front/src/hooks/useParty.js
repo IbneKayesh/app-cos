@@ -22,6 +22,9 @@ export function useParty() {
     subtitle: "Registered sub-ledger party profile",
   });
 
+  const [ledgersOptions, setLedgersOptions] = useState([]);
+  const [subLedgersOptions, setSubLedgersOptions] = useState([]);
+
   useEffect(() => {
     if (error) alert.danger(error);
     else alert.hide();
@@ -44,30 +47,35 @@ export function useParty() {
     getAll();
   }, [getAll]);
 
-  // useEffect(() => {
-  //   api
-  //     .post('/chart-of-accounts/get-all', { limit: 200 })
-  //     .then((payload) =>
-  //       setLedgerOptions(
-  //         payload.data.map((row) => ({
-  //           value: row.id,
-  //           label: `${row.account_code} — ${row.name_en ?? ''}`,
-  //         })),
-  //       ),
-  //     )
-  //     .catch(() => {});
+  const handleGetCoa = async () => {
+    setIsBusy(true);
+    setError("");
+    try {
+      const payload = await api.post(
+        `/chart-of-accounts/get-all-chart-of-accounts`,
+      );
+      setLedgersOptions(payload.data);
+    } catch (loadError) {
+      setError(loadError.message);
+    } finally {
+      setIsBusy(false);
+    }
+  };
 
-  //   api
-  //     .post('/branches/get-all', { limit: 200 })
-  //     .then((payload) =>
-  //       setBranchOptions(payload.data.map((row) => ({ value: row.id, label: row.name_en }))),
-  //     )
-  //     .catch(() => {});
-  // }, []);
+  const handleGetMembers = async () => {
+    setIsBusy(true);
+    setError("");
+    try {
+      const payload = await api.post(`/members/get-all-member-references`);
+      setSubLedgersOptions(payload.data);
+    } catch (loadError) {
+      setError(loadError.message);
+    } finally {
+      setIsBusy(false);
+    }
+  };
 
-  const handleCreate = () => {
-    toast.error("Can not create sub-ledger party");
-    return;
+  const handleCreate = async () => {
     setError("");
     setFormData(toFormValues({}, config.fields, config.defaults));
     setPgView("form");
@@ -75,6 +83,8 @@ export function useParty() {
       title: "New Party",
       subtitle: "Create new sub-ledger party profile",
     });
+    await handleGetCoa();
+    await handleGetMembers();
   };
 
   const handleEdit = (row) => {
@@ -102,14 +112,23 @@ export function useParty() {
 
   const handleChange = (name, value) => {
     setFormData((current) => ({ ...current, [name]: value }));
+    if (name === "account_id") {
+      const current_row = subLedgersOptions.find((f) => f.id === value);
+      //console.log("current_row", current_row);
+      setFormData((current) => ({
+        ...current,
+        party_name: current_row.name_en,
+        party_address: current_row.member_group,
+      }));
+    }
   };
 
   const handleSubmit = async (event) => {
     event?.preventDefault();
     setError("");
 
-    toast.error("Can not submit sub-ledger party");
-    return;
+    // toast.error("Can not submit sub-ledger party");
+    // return;
 
     const errors = config.fields
       .map((field) =>
@@ -131,10 +150,10 @@ export function useParty() {
     setIsBusy(true);
     try {
       if (formData.id) {
-        await api.post(`-/update`, { id: formData.id, ...payload });
+        await api.post(`local-api/update`, { id: formData.id, ...payload });
         toast.success("Party updated");
       } else {
-        await api.post(`-/create`, payload);
+        await api.post(`/parties/create`, payload);
         toast.success("Party created");
       }
       handleClose();
@@ -173,6 +192,8 @@ export function useParty() {
     error,
     listData,
     formData,
+    ledgersOptions,
+    subLedgersOptions,
     handleClose,
     handleCreate,
     handleEdit,

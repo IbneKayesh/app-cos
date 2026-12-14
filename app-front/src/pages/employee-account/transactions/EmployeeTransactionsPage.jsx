@@ -5,13 +5,13 @@ import PageCard, {
   PageCardFooter,
   PageCardHeader,
 } from "@/components/PageCard.jsx";
-import { useEmployeeCollection } from "@/hooks/useEmployeeCollection.js";
+import { useEmployeeTransactions } from "@/hooks/useEmployeeTransactions.js";
 import TransactionForm from "./TransactionForm.jsx";
 import TransactionList from "./TransactionList.jsx";
 import TransactionView from "./TransactionView.jsx";
 
 /** Transaction entry and history page for one product kind. */
-export default function SavingsTransactionsPage() {
+export default function EmployeeTransactionsPage() {
   const {
     pgView,
     pgName,
@@ -27,7 +27,7 @@ export default function SavingsTransactionsPage() {
     handleView,
     handleChange,
     handleSubmit,
-  } = useEmployeeCollection();
+  } = useEmployeeTransactions();
 
   return (
     <PageCard>

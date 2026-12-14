@@ -60,7 +60,7 @@ employeeAccountsRoutes.post(
   "/get-all-employee-counter",
   asyncHandler(async (req, res) => {
     const reqBody = req.body ?? {};
-    const { society_id, branch_id } = reqBody;
+    const { society_id, branch_id, user_id } = reqBody;
     const params = [society_id, branch_id];
 
     const sql = `SELECT t.chart_of_accounts_id, t.sub_ledger_id, t.employee_account_no, m.name_en AS member_name
@@ -68,6 +68,33 @@ employeeAccountsRoutes.post(
       LEFT JOIN c_members m ON m.id = t.member_id
       WHERE t.society_id = $1
       AND t.branch_id = $2
+      ORDER BY t.employee_account_no ASC`;
+    const result = await query(sql, params);
+    res.json({
+      data: result.rows,
+      meta: {
+        success: true,
+        message: "Data retrived successfully",
+        rows: result.rows.length,
+      },
+    });
+  }),
+);
+
+
+employeeAccountsRoutes.post(
+  "/get-my-employee-counter",
+  asyncHandler(async (req, res) => {
+    const reqBody = req.body ?? {};
+    const { society_id, branch_id, user_id } = reqBody;
+    const params = [society_id, branch_id, user_id];
+
+    const sql = `SELECT t.chart_of_accounts_id, t.sub_ledger_id, t.employee_account_no, m.name_en AS member_name
+      FROM c_employee_accounts t
+      LEFT JOIN c_members m ON m.id = t.member_id
+      WHERE t.society_id = $1
+      AND t.branch_id = $2
+      AND t.member_id = $3
       ORDER BY t.employee_account_no ASC`;
     const result = await query(sql, params);
     res.json({

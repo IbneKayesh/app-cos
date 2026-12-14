@@ -11,9 +11,10 @@ CREATE TABLE IF NOT EXISTS c_dps_accounts (
   branch_id                 UUID NOT NULL,                                     -- Branch
   member_id                 UUID NOT NULL,                              -- Owning member (c_members)
   product_id                UUID NOT NULL,                                -- Financial product
+  chart_of_accounts_id      UUID,                                         -- chart of accounts
   sub_ledger_id             UUID,                                 -- Sub-ledger party (b_parties, update later)
   savings_id                UUID,                                 -- Linked savings account
-  dps_account_no                VARCHAR(50) NOT NULL,                                     -- Unique account number
+  dps_account_no            VARCHAR(50) NOT NULL,                                     -- Unique account number
   installment_amount        NUMERIC(19,6) NOT NULL,                            -- Installment amount
   frequency                 VARCHAR(30) NOT NULL,                              -- Daily, weekly, monthly, half-yearly, yearly
   start_date                DATE NOT NULL,                                     -- Starting date

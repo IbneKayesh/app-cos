@@ -27,7 +27,6 @@ const REQUIRED_UPDATE = [
   "status",
 ];
 
-
 function validateBody(body) {
   const missing = REQUIRED.filter(
     (column) =>
@@ -81,7 +80,6 @@ membersRoutes.post(
   }),
 );
 
-
 membersRoutes.post(
   "/get-all-member-members",
   asyncHandler(async (req, res) => {
@@ -115,7 +113,6 @@ membersRoutes.post(
   }),
 );
 
-
 membersRoutes.post(
   "/get-all-member-employee",
   asyncHandler(async (req, res) => {
@@ -148,8 +145,6 @@ membersRoutes.post(
     });
   }),
 );
-
-
 
 membersRoutes.post(
   "/create",

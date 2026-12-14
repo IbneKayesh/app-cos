@@ -4,7 +4,7 @@ import { useConfirm } from "@/components/ConfirmDialog.jsx";
 import { useToast } from "@/components/Toast.jsx";
 import { useAlert } from "@/hooks/useAlert.jsx";
 
-export function useEmployeeCollection() {
+export function useEmployeeTransactions() {
   const toast = useToast();
   const alert = useAlert();
   const confirm = useConfirm();
@@ -15,8 +15,8 @@ export function useEmployeeCollection() {
   const [error, setError] = useState("");
   const [pgView, setPgView] = useState("list");
   const [pgName, setPgName] = useState({
-    title: "Saving Transaction List",
-    subtitle: "Transaction on saving accounts",
+    title: "Employee Transaction List",
+    subtitle: "Transaction on employee accounts",
   });
   const [parties_a, setParties_a] = useState([]);
   const [parties_b, setParties_b] = useState([]);
@@ -33,7 +33,7 @@ export function useEmployeeCollection() {
     setError("");
     try {
       const payload = await api.post(`/journals/get-all-source`, {
-        source_type: "Savings",
+        source_type: "Employee",
       });
       setListData(payload.data);
       //console.log("payload.data",payload.data)
@@ -52,7 +52,7 @@ export function useEmployeeCollection() {
     setIsBusy(true);
     setError("");
     try {
-      const payload = await api.post(`/savings-accounts/get-all-savings-trn`);
+      const payload = await api.post(`/parties/get-all-references`);
       setParties_a(payload.data);
     } catch (loadError) {
       setError(loadError.message);
@@ -84,7 +84,7 @@ export function useEmployeeCollection() {
         journal_entry_id: id,
       });
       setFormDataItems(payload.data);
-      console.log("payload.data", payload.data);
+      //console.log("payload.data", payload.data);
     } catch (loadError) {
       setError(loadError.message);
     } finally {
@@ -94,11 +94,12 @@ export function useEmployeeCollection() {
 
   const handleCreate = async () => {
     setError("");
+    //setFormData(toFormValues({}, config.fields, config.defaults));
     setFormData({});
     setPgView("form");
     setPgName({
-      title: "New Employee Collection",
-      subtitle: "Create new employee collection account transaction",
+      title: "New Employee Transaction",
+      subtitle: "Create new employee account transaction",
     });
     await handleGetSavingAccounts();
     await handleGetEmployeeCounter();
@@ -109,9 +110,10 @@ export function useEmployeeCollection() {
     setFormData(row);
     setPgView("view");
     setPgName({
-      title: "View Saving Transaction",
-      subtitle: "View the saving account transaction",
+      title: "View Employee Transaction",
+      subtitle: "View the employee account transaction",
     });
+    console.log(row);
     await handleGetJournalLines(row.id);
   };
 
@@ -121,8 +123,8 @@ export function useEmployeeCollection() {
     setFormData(null);
     setPgView("list");
     setPgName({
-      title: "Saving Transaction List",
-      subtitle: "Transaction on saving accounts",
+      title: "Employee Transaction List",
+      subtitle: "Transaction on employee accounts",
     });
   };
 
@@ -168,9 +170,9 @@ export function useEmployeeCollection() {
 
     setIsBusy(true);
     try {
-      await api.post(`/savings-transactions/create`, formData);
+      await api.post(`/employee-transactions/create`, formData);
       toast.success(
-        `Savings account ${formData.transaction_type} transaction created`,
+        `Employee account ${formData.transaction_type} transaction created`,
       );
       handleClose();
       await getAll();

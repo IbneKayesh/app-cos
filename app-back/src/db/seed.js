@@ -126,7 +126,7 @@ async function seed() {
     const accounts = [
       [ID.cash, '1010', 'Cash in Hand', 'ASSET', 'DEBIT', false],
       [ID.bank, '1020', 'Bank — Sonali Bank', 'ASSET', 'DEBIT', false],
-      [ID.subledgerRahim, '2010-0001', 'Savings Payable — Rahim', 'LIABILITY', 'CREDIT', false],
+      // [ID.subledgerRahim, '2010-0001', 'Savings Payable — Rahim', 'LIABILITY', 'CREDIT', false],
       [ID.savingsPayable, '2010', 'Savings Payable', 'LIABILITY', 'CREDIT', false],
       [ID.dpsPayable, '2020', 'DPS Payable', 'LIABILITY', 'CREDIT', false],
       [ID.shareCapital, '3010', 'Share Capital', 'EQUITY', 'CREDIT', false],

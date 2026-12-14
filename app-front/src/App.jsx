@@ -31,7 +31,7 @@ import MemberGroupPage from '@/pages/member-group/MemberGroupPage.jsx';
 import MemberGroupDetailPage from '@/pages/member-group/MemberGroupDetailPage.jsx';
 import EmployeeAccountPage from '@/pages/employee-account/EmployeeAccountPage.jsx';
 import JLReportsPage from '@/pages/reports/JLReportsPage.jsx';
-import EmployeeCollectionPage from '@/pages/transfers/employee-collection/EmployeeCollectionPage.jsx';
+import EmployeeTransactionsPage from '@/pages/employee-account/transactions/EmployeeTransactionsPage.jsx';
 import { useAuth } from '@/context/AuthContext.jsx';
 
 export default function App() {
@@ -71,7 +71,7 @@ export default function App() {
         <Route path="/journals" element={<JournalPage />} />
         <Route path="/reports" element={<JLReportsPage />} />
         <Route path="/employee-accounts" element={<EmployeeAccountPage />} />
-        <Route path="/transfers/employee-collection" element={<EmployeeCollectionPage />} />
+        <Route path="/employee/transactions" element={<EmployeeTransactionsPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Layout>

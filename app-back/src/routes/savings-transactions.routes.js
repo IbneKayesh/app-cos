@@ -104,7 +104,7 @@ savingsTransactionsRoutes.post(
       prefix: "JV",
       pad: 4,
       society_id,
-      trn_date,
+      date: trn_date,
       filterColumn: "journal_date",
       filterValue: trn_date,
       includeDate: true,

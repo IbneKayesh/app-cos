@@ -66,7 +66,7 @@ export function useSavingsTransactions() {
     setError("");
     try {
       const payload = await api.post(
-        `/employee-accounts/get-all-employee-counter`,
+        `/employee-accounts/get-my-employee-counter`,
       );
       setParties_b(payload.data);
     } catch (loadError) {
@@ -84,7 +84,7 @@ export function useSavingsTransactions() {
         journal_entry_id: id,
       });
       setFormDataItems(payload.data);
-      console.log("payload.data", payload.data);
+      //console.log("payload.data", payload.data);
     } catch (loadError) {
       setError(loadError.message);
     } finally {

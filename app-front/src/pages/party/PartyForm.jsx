@@ -4,34 +4,50 @@ import InputCalendar from "@/components/InputCalendar.jsx";
 import InputText from "@/components/InputText.jsx";
 import { STATUS_OPTIONS } from "@/lib/utils.js";
 
-const SOURCE_OPTIONS = [
-  { value: "Member Accounts", label: "Member Accounts" },
-  { value: "Expenses", label: "Expenses" },
-  { value: "Loans", label: "Loans" },
+const PARTY_SOURCE_OPTIONS = [
+  { value: "References", label: "References" },
   { value: "Other", label: "Other" },
 ];
 
 /** Party form: a sub-ledger attached to one chart-of-accounts ledger. */
-export default function PartyForm({ values, onChange, ledgers, branches }) {
+export default function PartyForm({ values, onChange, ledgers, subLedgers }) {
   return (
     <FormGrid>
-      <FormColumn span={6}>
+      <FormColumn span={2}>
         <Dropdown
-          label="Ledger Account (parent)"
+          label="Source"
           required
-          options={ledgers}
-          value={values.account_id ?? ""}
-          onChange={(event) => onChange("account_id", event.target.value)}
+          options={PARTY_SOURCE_OPTIONS}
+          value={values.source_type ?? ""}
+          onChange={(event) => onChange("source_type", event.target.value)}
         />
       </FormColumn>
 
-      <FormColumn span={6}>
+      <FormColumn span={5}>
         <Dropdown
-          label="Branch"
+          label="Ledger Account"
           required
-          options={branches}
-          value={values.branch_id ?? ""}
-          onChange={(event) => onChange("branch_id", event.target.value)}
+          options={ledgers}
+          value={values.chart_of_accounts_id ?? ""}
+          onChange={(event) =>
+            onChange("chart_of_accounts_id", event.target.value)
+          }
+          optionValue="id"
+          optionLabel="name_en"
+          optionGrid="account_code:No,name_en:Name"
+        />
+      </FormColumn>
+
+      <FormColumn span={5}>
+        <Dropdown
+          label="Sub-Ledger Account"
+          required
+          options={subLedgers}
+          value={values.account_id ?? ""}
+          onChange={(event) => onChange("account_id", event.target.value)}
+          optionValue="id"
+          optionLabel="name_en"
+          optionGrid="member_no:No,name_en:Name,member_group:Group"
         />
       </FormColumn>
 
@@ -45,24 +61,14 @@ export default function PartyForm({ values, onChange, ledgers, branches }) {
         />
       </FormColumn>
 
-      <FormColumn span={4}>
-        <Dropdown
-          label="Source"
-          required
-          options={SOURCE_OPTIONS}
-          value={values.source_type ?? ""}
-          onChange={(event) => onChange("source_type", event.target.value)}
-        />
-      </FormColumn>
-
-      <FormColumn span={4}>
+      {/* <FormColumn span={2}>
         <InputCalendar
           label="Party Date"
           required
           value={values.party_date ?? ""}
           onChange={(event) => onChange("party_date", event.target.value)}
         />
-      </FormColumn>
+      </FormColumn> */}
 
       <FormColumn span={6}>
         <InputText
@@ -72,7 +78,7 @@ export default function PartyForm({ values, onChange, ledgers, branches }) {
         />
       </FormColumn>
 
-      <FormColumn span={6}>
+      <FormColumn span={2}>
         <Dropdown
           label="Status"
           required

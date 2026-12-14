@@ -44,7 +44,7 @@
       "name": "branch_id",
       "label": "Branch",
       "type": "select",
-      "required": true,
+      "required": false,
       "optionsFrom": { "endpoint": "/branches", "labelKey": "name_en" }
     },
     {
@@ -59,8 +59,23 @@
         { "value": "Other", "label": "Other" }
       ]
     },
-    { "name": "party_name", "label": "Party Name", "required": true, "maxLength": 50 },
-    { "name": "party_date", "label": "Party Date", "type": "date", "required": true },
+    {
+      "name": "chart_of_accounts_id",
+      "label": "Chart of Account",
+      "required": true
+    },
+    {
+      "name": "party_name",
+      "label": "Party Name",
+      "required": true,
+      "maxLength": 50
+    },
+    {
+      "name": "party_date",
+      "label": "Party Date",
+      "type": "date",
+      "required": true
+    },
     { "name": "party_address", "label": "Address", "wide": true },
     {
       "name": "status",

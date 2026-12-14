@@ -3,7 +3,7 @@ import Dropdown from "@/components/Dropdown.jsx";
 import InputCalendar from "@/components/InputCalendar.jsx";
 import InputNumber from "@/components/InputNumber.jsx";
 import InputText from "@/components/InputText.jsx";
-import { TRN_TYPE_OPTIONS } from "@/lib/utils.js";
+import { SAVINGS_TRN_TYPE_OPTIONS } from "@/lib/utils.js";
 
 /** Collection/withdrawal entry form shared by savings and DPS. */
 export default function TransactionForm({
@@ -18,7 +18,7 @@ export default function TransactionForm({
         <Dropdown
           label="Transaction"
           required
-          options={TRN_TYPE_OPTIONS}
+          options={SAVINGS_TRN_TYPE_OPTIONS}
           value={values.transaction_type ?? ""}
           onChange={(event) => onChange("transaction_type", event.target.value)}
         />

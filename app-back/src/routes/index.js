@@ -15,6 +15,7 @@ import { savingsAccountsRoutes } from './savings-accounts.routes.js';
 import { employeeAccountsRoutes } from './employee-accounts.routes.js';
 import { savingsTransactionsRoutes } from './savings-transactions.routes.js';
 import { partiesRoutes } from './parties.routes.js';
+import { employeeTransactionsRoutes } from './employee-transactions.routes.js';
 
 import { chartOfAccountsRoutes } from './chart-of-accounts.routes.js';
 import { branchLedgersRoutes } from './branch-ledgers.routes.js';
@@ -51,6 +52,7 @@ apiRouter.use('/savings-accounts', savingsAccountsRoutes);
 apiRouter.use('/employee-accounts', employeeAccountsRoutes);
 apiRouter.use('/savings-transactions', savingsTransactionsRoutes);
 apiRouter.use('/parties', partiesRoutes);
+apiRouter.use('/employee-transactions', employeeTransactionsRoutes);
 
 apiRouter.use('/chart-of-accounts', chartOfAccountsRoutes);
 apiRouter.use('/branch-ledgers', branchLedgersRoutes);

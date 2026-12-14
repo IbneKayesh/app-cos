@@ -395,7 +395,8 @@ reportsRoutes.post(
     const { society_id, branch_id } = reqBody;
     const params = [society_id, branch_id];
 
-    const sql = `SELECT c.account_type, c.name_en AS chart_of_accounts_name, p.party_name AS sub_gl_name, SUM(jl.debit) AS debit_amt, SUM(jl.credit) AS credit_amt
+    const sql = `SELECT c.account_type, c.name_en AS chart_of_accounts_name, p.party_name AS sub_gl_name, SUM(jl.debit) AS debit_amt, SUM(jl.credit) AS credit_amt,
+    SUM(jl.debit) - SUM(jl.credit) AS balance_amt
 FROM b_journal_lines jl
 JOIN b_parties p on jl.party_id = p.id
 JOIN b_chart_of_accounts c on p.chart_of_accounts_id = c.id

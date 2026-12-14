@@ -17,6 +17,8 @@ export default function PartyPage() {
     error,
     listData,
     formData,
+    ledgersOptions,
+    subLedgersOptions,
     handleClose,
     handleCreate,
     handleEdit,
@@ -50,7 +52,12 @@ export default function PartyPage() {
 
       <PageCardBody>
         {pgView === "form" ? (
-          <PartyForm values={formData} onChange={handleChange} />
+          <PartyForm
+            values={formData}
+            onChange={handleChange}
+            ledgers={ledgersOptions}
+            subLedgers={subLedgersOptions}
+          />
         ) : (
           <PartyList
             rows={listData}
@@ -66,7 +73,7 @@ export default function PartyPage() {
           right={
             <>
               <Button variant="secondary" onClick={handleClose}>
-                Cancel
+                Close
               </Button>
               <Button
                 icon={<IconCheck />}

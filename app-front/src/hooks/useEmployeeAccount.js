@@ -24,7 +24,6 @@ export function useEmployeeAccount() {
 
   const [memberOptions, setMemberOptions] = useState([]);
   const [productOptions, setProductOptions] = useState([]);
-  const [ledgerOptions, setLedgerOptions] = useState([]);
 
   useEffect(() => {
     if (error) alert.danger(error);
@@ -75,21 +74,6 @@ export function useEmployeeAccount() {
     }
   };
 
-  const handleGetCoa = async () => {
-    setIsBusy(true);
-    setError("");
-    try {
-      const payload = await api.post(
-        `/chart-of-accounts/get-all-chart-of-accounts`,
-      );
-      setLedgerOptions(payload.data);
-    } catch (loadError) {
-      setError(loadError.message);
-    } finally {
-      setIsBusy(false);
-    }
-  };
-
   const handleCreate = async () => {
     setError("");
     setFormData(toFormValues({}, config.fields, config.defaults));
@@ -100,7 +84,6 @@ export function useEmployeeAccount() {
     });
     await handleGetMembers();
     await handleGetProducts();
-    //await handleGetCoa();
   };
 
   const handleEdit = (row) => {
