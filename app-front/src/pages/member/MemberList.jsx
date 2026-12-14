@@ -2,7 +2,6 @@ import { useState } from "react";
 import Button from "@/components/Button.jsx";
 import { IconEdit, IconTrash } from "@/icons/index.jsx";
 import DataTable from "@/components/DataTable.jsx";
-import config from "@/models/members.json";
 
 /** Table view of the member list; data and actions come from MemberPage. */
 export default function MemberList({ rows, loading, onEdit, onDelete }) {
@@ -22,7 +21,7 @@ export default function MemberList({ rows, loading, onEdit, onDelete }) {
       rows={rows}
       loading={loading}
       emptyText="No members found"
-      searchPlaceholder={config.searchPlaceholder}
+      searchPlaceholder={"Search here..."}
       exportFileName="members"
       renderActions={(row) => (
         <>

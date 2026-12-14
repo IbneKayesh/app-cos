@@ -15,6 +15,9 @@ CREATE TABLE IF NOT EXISTS b_parties (
   party_name            VARCHAR(50) NOT NULL,                                  -- Party name
   party_date            DATE NOT NULL,                                         -- Party date
   party_address         VARCHAR(30),                                  -- Party address
+  current_balance               NUMERIC(19,6) NOT NULL DEFAULT 0,                        -- current balance
+  minimum_balance               NUMERIC(19,6) NOT NULL DEFAULT 0,                        -- minimum balance
+  maximum_balance               NUMERIC(19,6) NOT NULL DEFAULT 0,                        -- maximum balance
   status                VARCHAR(20) NOT NULL,                                  -- Active, Inactive, Stopped
   created_by            UUID NOT NULL,
   updated_by            UUID NOT NULL,

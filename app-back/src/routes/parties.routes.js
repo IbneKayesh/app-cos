@@ -13,6 +13,9 @@ const REQUIRED = [
   "source_type",
   "party_name",
   "party_address",
+  "current_balance",
+  "minimum_balance",
+  "maximum_balance",
   "status",
 ];
 
@@ -79,6 +82,9 @@ partiesRoutes.post(
       party_name,
       party_date,
       party_address,
+      current_balance,
+      minimum_balance,
+      maximum_balance,
       status,
       user_id,
     } = reqBody;
@@ -103,9 +109,11 @@ partiesRoutes.post(
 
     const result = await query(
       `INSERT INTO b_parties (society_id, branch_id, chart_of_accounts_id, account_id, source_type, party_name,
-            party_date, party_address, status, created_by, updated_by)
+            party_date, party_address, current_balance, minimum_balance, maximum_balance, status,
+            created_by, updated_by)
       VALUES ($1, $2, $3, $4, $5, $6,
-        now(), $7, $8, $9, $10)
+        now(), $7, $8, $9, $10, $11, $12,
+        $13)
         RETURNING id`,
       [
         society_id,
@@ -115,6 +123,9 @@ partiesRoutes.post(
         source_type,
         party_name,
         party_address,
+        current_balance,
+        minimum_balance,
+        maximum_balance,
         "Active",
         user_id,
         user_id,
@@ -215,7 +226,7 @@ AND c.source_type = 'Savings Account'`;
 );
 
 partiesRoutes.post(
-  "/get-all-references",
+  "/get-cash-bank",
   asyncHandler(async (req, res) => {
     const reqBody = req.body ?? {};
     const { society_id, branch_id } = reqBody;
@@ -228,7 +239,7 @@ partiesRoutes.post(
     LEFT JOIN b_chart_of_accounts c on t.chart_of_accounts_id = c.id
     WHERE t.society_id = $1
     AND t.branch_id = $2
-    AND t.source_type = 'References'
+    AND t.source_type IN ('Bank','Cash')
     AND t.status = 'Active'
     ORDER BY t.party_name ASC`;
     const result = await query(sql, params);
@@ -241,6 +252,79 @@ partiesRoutes.post(
 
     res.json({
       data: rows,
+      meta: {
+        success: true,
+        message: "Data retrived successfully",
+        rows: result.rows.length,
+      },
+    });
+  }),
+);
+
+partiesRoutes.post(
+  "/get-employees",
+  asyncHandler(async (req, res) => {
+    const reqBody = req.body ?? {};
+    const { society_id, branch_id } = reqBody;
+    const params = [society_id, branch_id];
+
+    const sql = `SELECT t.*, t.id AS sub_ledger_id, m.name_en AS member_name,
+    c.name_en AS chart_of_accounts_name
+    FROM b_parties t
+    LEFT JOIN c_members m on t.account_id = m.id
+    LEFT JOIN b_chart_of_accounts c on t.chart_of_accounts_id = c.id
+    WHERE t.society_id = $1
+    AND t.branch_id = $2
+    AND t.source_type IN ('Employees')
+    AND t.status = 'Active'
+    ORDER BY t.party_name ASC`;
+    const result = await query(sql, params);
+
+    const rows = result.rows.map((row) => {
+      const clean = { ...row };
+      delete clean.login_password;
+      return clean;
+    });
+
+    res.json({
+      data: rows,
+      meta: {
+        success: true,
+        message: "Data retrived successfully",
+        rows: result.rows.length,
+      },
+    });
+  }),
+);
+
+partiesRoutes.post(
+  "/get-savings-account",
+  asyncHandler(async (req, res) => {
+    const reqBody = req.body ?? {};
+    const { society_id, branch_id } = reqBody;
+    const params = [society_id, branch_id];
+
+    const sql = `SELECT t.*, t.id AS sub_ledger_id, m.name_en AS member_name,
+    c.name_en AS chart_of_accounts_name
+    FROM b_parties t
+    LEFT JOIN c_savings_accounts s on t.account_id = s.id
+    LEFT JOIN c_members m on s.member_id = m.id
+    LEFT JOIN b_chart_of_accounts c on t.chart_of_accounts_id = c.id
+    WHERE t.society_id = $1
+    AND t.branch_id = $2
+    AND t.source_type IN ('Savings Account')
+    AND t.status = 'Active'
+    ORDER BY t.party_name ASC`;
+    const result = await query(sql, params);
+
+    // const rows = result.rows.map((row) => {
+    //   const clean = { ...row };
+    //   delete clean.login_password;
+    //   return clean;
+    // });
+
+    res.json({
+      data: result.rows,
       meta: {
         success: true,
         message: "Data retrived successfully",

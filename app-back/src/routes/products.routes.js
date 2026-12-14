@@ -70,7 +70,7 @@ productsRoutes.post(
 );
 
 productsRoutes.post(
-  "/get-all-products-employee-counter",
+  "/get-all-products-dps",
   asyncHandler(async (req, res) => {
     const reqBody = req.body ?? {};
     const { society_id, branch_id } = reqBody;
@@ -80,7 +80,7 @@ productsRoutes.post(
     FROM a_products t
     LEFT JOIN b_chart_of_accounts c on c.id = t.chart_of_accounts_id
     WHERE t.society_id = $1
-    AND t.product_category = 'EMPLOYEE-COUNTER'
+    AND t.product_category = 'DPS'
     AND t.status = 'Active'
     ORDER BY t.product_code ASC`;
     const result = await query(sql, params);

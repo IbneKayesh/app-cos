@@ -55,18 +55,6 @@ export default function SavingsAccountForm({
       </FormColumn>
 
       <FormColumn span={4}>
-        {/* <Dropdown
-          label="Ledger Account"
-          required
-          options={ledgers}
-          value={values.chart_of_accounts_id ?? ""}
-          onChange={(event) =>
-            onChange("chart_of_accounts_id", event.target.value)
-          }
-          optionValue="id"
-          optionLabel="name_en"
-          optionGrid="account_code:No,name_en:Name,parent_name:Parent"
-        /> */}
         <InputText
           label="Ledger Account (auto)"
           disabled

@@ -52,7 +52,7 @@ export function useEmployeeTransactions() {
     setIsBusy(true);
     setError("");
     try {
-      const payload = await api.post(`/parties/get-all-references`);
+      const payload = await api.post(`/parties/get-cash-bank`);
       setParties_a(payload.data);
     } catch (loadError) {
       setError(loadError.message);
@@ -65,9 +65,7 @@ export function useEmployeeTransactions() {
     setIsBusy(true);
     setError("");
     try {
-      const payload = await api.post(
-        `/employee-accounts/get-all-employee-counter`,
-      );
+      const payload = await api.post(`/parties/get-employees`);
       setParties_b(payload.data);
     } catch (loadError) {
       setError(loadError.message);

@@ -62,11 +62,13 @@ export function useParty() {
     }
   };
 
-  const handleGetMembers = async () => {
+  const handleGetMembers = async (v) => {
     setIsBusy(true);
     setError("");
     try {
-      const payload = await api.post(`/members/get-all-member-references`);
+      const payload = await api.post(`/members/get-members-group`, {
+        group_id: v,
+      });
       setSubLedgersOptions(payload.data);
     } catch (loadError) {
       setError(loadError.message);
@@ -84,7 +86,6 @@ export function useParty() {
       subtitle: "Create new sub-ledger party profile",
     });
     await handleGetCoa();
-    await handleGetMembers();
   };
 
   const handleEdit = (row) => {
@@ -110,7 +111,7 @@ export function useParty() {
     });
   };
 
-  const handleChange = (name, value) => {
+  const handleChange = async (name, value) => {
     setFormData((current) => ({ ...current, [name]: value }));
     if (name === "account_id") {
       const current_row = subLedgersOptions.find((f) => f.id === value);
@@ -120,6 +121,9 @@ export function useParty() {
         party_name: current_row.name_en,
         party_address: current_row.member_group,
       }));
+    }
+    if (name === "source_type") {
+      await handleGetMembers(value);
     }
   };
 

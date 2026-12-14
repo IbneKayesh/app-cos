@@ -1,43 +1,46 @@
-import { useState } from 'react';
-import Button from '@/components/Button.jsx';
-import { IconCheck, IconArrowLeft, IconPlus } from '@/icons/index.jsx';
+import { useState } from "react";
+import Button from "@/components/Button.jsx";
+import { IconCheck, IconArrowLeft, IconPlus } from "@/icons/index.jsx";
 import PageCard, {
   PageCardBody,
   PageCardFooter,
   PageCardHeader,
-} from '@/components/PageCard.jsx';
-import { useDpsAccount } from '@/hooks/useDpsAccount.js';
-import config from '@/models/dps-accounts.json';
-import DpsAccountForm from './DpsAccountForm.jsx';
-import DpsAccountList from './DpsAccountList.jsx';
-import DpsAccountSchedule from './DpsAccountSchedule.jsx';
+} from "@/components/PageCard.jsx";
+import { useDpsAccount } from "@/hooks/useDpsAccount.js";
+import DpsAccountForm from "./DpsAccountForm.jsx";
+import DpsAccountList from "./DpsAccountList.jsx";
+import DpsAccountSchedule from "./DpsAccountSchedule.jsx";
 
 export default function DpsAccountPage() {
   const {
-    listData,
+    pgView,
+    pgName,
     isBusy,
     error,
-    memberAccountOptions,
-    partyOptions,
-    ledgerOptions,
+    listData,
     formData,
+    memberOptions,
+    productOptions,
+    savingOptions,
+    handleClose,
     handleCreate,
     handleEdit,
-    handleClose,
     handleChange,
     handleSubmit,
     handleDelete,
+    //schedules
+    schedules,
+    handleSchedules,
+    handleCollection,
   } = useDpsAccount();
-
-  const [schedulesFor, setSchedulesFor] = useState(null);
 
   return (
     <PageCard>
       <PageCardHeader
-        title={formData ? (formData.id ? 'Edit DPS Account' : 'New DPS Account') : config.title}
-        subtitle={formData ? 'Update the DPS account' : config.subtitle}
+        title={pgName.title}
+        subtitle={pgName.subtitle}
         actions={
-          formData ? (
+          pgView === "form" ? (
             <Button
               variant="secondary"
               size="sm"
@@ -48,20 +51,20 @@ export default function DpsAccountPage() {
             </Button>
           ) : (
             <Button size="sm" icon={<IconPlus />} onClick={handleCreate}>
-              New DPS
+              Add new
             </Button>
           )
         }
       />
 
       <PageCardBody>
-        {formData ? (
+        {pgView === "form" ? (
           <DpsAccountForm
             values={formData}
             onChange={handleChange}
-            memberAccounts={memberAccountOptions}
-            parties={partyOptions}
-            ledgers={ledgerOptions}
+            members={memberOptions}
+            products={productOptions}
+            savings={savingOptions}
           />
         ) : (
           <DpsAccountList
@@ -69,28 +72,36 @@ export default function DpsAccountPage() {
             loading={isBusy}
             onEdit={handleEdit}
             onDelete={handleDelete}
-            onSchedules={setSchedulesFor}
+            onSchedules={handleSchedules}
           />
         )}
       </PageCardBody>
 
-      {formData && (
+      {pgView === "form" && (
         <PageCardFooter
           right={
             <>
               <Button variant="secondary" onClick={handleClose}>
                 Cancel
               </Button>
-              <Button icon={<IconCheck />} onClick={handleSubmit} disabled={isBusy}>
-                {isBusy ? 'Saving...' : formData.id ? 'Save changes' : 'Create'}
+              <Button
+                icon={<IconCheck />}
+                onClick={handleSubmit}
+                disabled={isBusy}
+              >
+                {isBusy ? "Saving..." : formData.id ? "Save changes" : "Create"}
               </Button>
             </>
           }
         />
       )}
 
-      {schedulesFor && (
-        <DpsAccountSchedule account={schedulesFor} onClose={() => setSchedulesFor(null)} />
+      {pgView === "form" && schedules.length > 0 && (
+        <DpsAccountSchedule
+          rows={schedules}
+          loading={isBusy}
+          onCollection={handleCollection}
+        />
       )}
     </PageCard>
   );

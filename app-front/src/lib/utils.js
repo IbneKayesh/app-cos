@@ -24,14 +24,13 @@ const PRODUCT_CATEGORY_OPTIONS = [
   { value: "DPS", label: "DPS" },
   { value: "FDR", label: "FDR" },
   { value: "LOAN", label: "Loan" },
-  { value: "EMPLOYEE-COUNTER", label: "Employee Counter" },
-  { value: "OFFICE-CASHBOX", label: "Office Cashbox" },
 ];
 
 const MEMBER_GROUP_OPTIONS = [
   { value: "Members", label: "Members" },
   { value: "Employees", label: "Employees" },
-  { value: "References", label: "References" },
+  { value: "Cash", label: "Cash" },
+  { value: "Bank", label: "Bank" },
 ];
 
 const MEMBER_ROLE_OPTIONS = [
@@ -39,7 +38,8 @@ const MEMBER_ROLE_OPTIONS = [
   { value: "Users", label: "Users", group: "Employees" },
   { value: "Admin", label: "Admin", group: "Employees" },
   { value: "Super Admin", label: "Super Admin", group: "Employees" },
-  { value: "Guest", label: "Guest", group: "References" },
+  { value: "Guest", label: "Guest", group: "Cash" },
+  { value: "Guest", label: "Guest", group: "Bank" },
 ];
 
 const GENDER_OPTIONS = [

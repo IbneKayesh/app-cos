@@ -60,17 +60,17 @@ savingsAccountsRoutes.post(
 
 
 savingsAccountsRoutes.post(
-  "/get-all-savings-trn",
+  "/get-savings-account",
   asyncHandler(async (req, res) => {
     const reqBody = req.body ?? {};
-    const { society_id, branch_id } = reqBody;
-    const params = [society_id, branch_id];
+    const { society_id, branch_id, member_id } = reqBody;
+    const params = [society_id, branch_id, member_id];
 
-    const sql = `SELECT t.chart_of_accounts_id, t.sub_ledger_id, t.savings_account_no, m.name_en AS member_name
+    const sql = `SELECT t.*
       FROM c_savings_accounts t
-      LEFT JOIN c_members m ON m.id = t.member_id
      WHERE t.society_id = $1
      AND t.branch_id = $2
+     AND t.member_id = $3
     ORDER BY t.savings_account_no ASC`;
     const result = await query(sql, params);
     res.json({

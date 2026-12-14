@@ -1,12 +1,13 @@
 import FormGrid, { FormColumn } from "@/components/FormGrid.jsx";
 import Dropdown from "@/components/Dropdown.jsx";
-import InputCalendar from "@/components/InputCalendar.jsx";
+import InputNumber from "@/components/InputNumber.jsx";
 import InputText from "@/components/InputText.jsx";
 import { STATUS_OPTIONS } from "@/lib/utils.js";
 
 const PARTY_SOURCE_OPTIONS = [
-  { value: "References", label: "References" },
-  { value: "Other", label: "Other" },
+  { value: "Employees", label: "Employees" },
+  { value: "Cashbook", label: "Cashbook" },
+  { value: "Bank", label: "Bank" },
 ];
 
 /** Party form: a sub-ledger attached to one chart-of-accounts ledger. */
@@ -51,7 +52,7 @@ export default function PartyForm({ values, onChange, ledgers, subLedgers }) {
         />
       </FormColumn>
 
-      <FormColumn span={4}>
+      <FormColumn span={6}>
         <InputText
           label="Party Name"
           required
@@ -78,7 +79,40 @@ export default function PartyForm({ values, onChange, ledgers, subLedgers }) {
         />
       </FormColumn>
 
-      <FormColumn span={2}>
+      <FormColumn span={3}>
+        <InputNumber
+          label="Current Balance"
+          min="0"
+          step="any"
+          required
+          value={values.current_balance ?? ""}
+          onChange={(event) => onChange("current_balance", event.target.value)}
+        />
+      </FormColumn>
+      
+      <FormColumn span={3}>
+        <InputNumber
+          label="Minimum Balance"
+          min="0"
+          step="any"
+          required
+          value={values.minimum_balance ?? ""}
+          onChange={(event) => onChange("minimum_balance", event.target.value)}
+        />
+      </FormColumn>
+      
+      <FormColumn span={3}>
+        <InputNumber
+          label="Maximum Balance"
+          min="0"
+          step="any"
+          required
+          value={values.maximum_balance ?? ""}
+          onChange={(event) => onChange("maximum_balance", event.target.value)}
+        />
+      </FormColumn>
+
+      <FormColumn span={3}>
         <Dropdown
           label="Status"
           required

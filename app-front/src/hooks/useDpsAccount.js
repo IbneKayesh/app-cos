@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
-import { api } from '@/api/client.js';
-import { useConfirm } from '@/components/ConfirmDialog.jsx';
-import { useToast } from '@/components/Toast.jsx';
-import { useAlert } from '@/hooks/useAlert.jsx';
-import { toFormValues, validateField } from '@/lib/useResourcePage.js';
-import config from '@/models/dps-accounts.json';
+import { useCallback, useEffect, useState } from "react";
+import { api } from "@/api/client.js";
+import { useConfirm } from "@/components/ConfirmDialog.jsx";
+import { useToast } from "@/components/Toast.jsx";
+import { useAlert } from "@/hooks/useAlert.jsx";
+import { toFormValues, validateField } from "@/lib/useResourcePage.js";
+import config from "@/models/dps-accounts.json";
 
 /** State and actions for the DPS Accounts page. */
 export function useDpsAccount() {
@@ -13,13 +13,22 @@ export function useDpsAccount() {
   const confirm = useConfirm();
 
   const [listData, setListData] = useState([]);
-  const [isBusy, setIsBusy] = useState(false);
-  const [error, setError] = useState('');
-  const [memberAccountOptions, setMemberAccountOptions] = useState([]);
-  const [partyOptions, setPartyOptions] = useState([]);
-  const [ledgerOptions, setLedgerOptions] = useState([]);
-
   const [formData, setFormData] = useState({});
+  const [isBusy, setIsBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [pgView, setPgView] = useState("list");
+  const [pgName, setPgName] = useState({
+    title: "DPS Account List",
+    subtitle: "Registered dps accounts",
+  });
+
+  const [memberOptions, setMemberOptions] = useState([]);
+  const [productOptions, setProductOptions] = useState([]);
+  const [savingOptions, setSavingOptions] = useState([]);
+
+  //schedules
+
+  const [schedules, setSchedules] = useState([]);
 
   useEffect(() => {
     if (error) alert.danger(error);
@@ -28,10 +37,11 @@ export function useDpsAccount() {
 
   const getAll = useCallback(async () => {
     setIsBusy(true);
-    setError('');
+    setError("");
     try {
-      const payload = await api.post(`${config.endpoint}/get-all`, { limit: 200 });
+      const payload = await api.post(`/dps-accounts/get-all`);
       setListData(payload.data);
+      //console.log("payload.data",payload.data)
     } catch (loadError) {
       setError(loadError.message);
     } finally {
@@ -43,69 +53,108 @@ export function useDpsAccount() {
     getAll();
   }, [getAll]);
 
-  useEffect(() => {
-    api
-      .post('/member-accounts/get-all', { limit: 200 })
-      .then((payload) => {
-        setMemberAccountOptions(
-          payload.data.map((account) => ({
-            value: account.id,
-            label: `${account.account_no} — ${account.member_name ?? ''}`,
-          })),
-        );
-      })
-      .catch(() => {});
+  const handleGetMembers = async () => {
+    setIsBusy(true);
+    setError("");
+    try {
+      const payload = await api.post(`/members/get-all-member-members`);
+      setMemberOptions(payload.data);
+    } catch (loadError) {
+      setError(loadError.message);
+    } finally {
+      setIsBusy(false);
+    }
+  };
 
-    api
-      .post('/parties/get-all', { limit: 200 })
-      .then((payload) => {
-        setPartyOptions(
-          payload.data.map((party) => ({
-            value: party.id,
-            label: `${party.party_name}${party.account_name ? ` (${party.account_name})` : ''}`,
-          })),
-        );
-      })
-      .catch(() => {});
+  const handleGetProducts = async () => {
+    setIsBusy(true);
+    setError("");
+    try {
+      const payload = await api.post(`/products/get-all-products-dps`);
+      setProductOptions(payload.data);
+    } catch (loadError) {
+      setError(loadError.message);
+    } finally {
+      setIsBusy(false);
+    }
+  };
 
-    api
-      .post('/chart-of-accounts/get-all', { limit: 200 })
-      .then((payload) => {
-        setLedgerOptions(
-          payload.data.map((account) => ({
-            value: account.id,
-            label: `${account.account_code} — ${account.name_en ?? ''}`,
-          })),
-        );
-      })
-      .catch(() => {});
-  }, []);
+  const handleGetSavingsAccount = async (v) => {
+    setIsBusy(true);
+    setError("");
+    try {
+      const payload = await api.post(`/savings-accounts/get-savings-account`, {
+        member_id: v,
+      });
+      setSavingOptions(payload.data);
+    } catch (loadError) {
+      setError(loadError.message);
+    } finally {
+      setIsBusy(false);
+    }
+  };
 
-  const handleCreate = () => {
+  const handleCreate = async () => {
+    setError("");
     setFormData(toFormValues({}, config.fields, config.defaults));
-    setError('');
+    setPgView("form");
+    setPgName({
+      title: "New DPS Account",
+      subtitle: "Create new dps account profile",
+    });
+    await handleGetMembers();
+    await handleGetProducts();
+    setSchedules([]);
   };
 
   const handleEdit = (row) => {
-    setFormData({ ...toFormValues(row, config.fields, config.defaults), id: row.id });
-    setError('');
+    setError("");
+    setFormData(row);
+    setPgView("form");
+    setPgName({
+      title: "Edit DPS Account",
+      subtitle: "Update the dps account and settings",
+    });
+    setSchedules([]);
   };
 
   const handleClose = () => {
     setIsBusy(false);
-    setError('');
+    setError("");
     setFormData(null);
+    setPgView("list");
+    setPgName({
+      title: "DPS Account List",
+      subtitle: "Registered dps accounts",
+    });
+    setSchedules([]);
   };
 
-  const handleChange = (name, value) =>
+  const handleChange = async (name, value) => {
     setFormData((current) => ({ ...current, [name]: value }));
+    if (name === "member_id") {
+      await handleGetSavingsAccount(value);
+    }
+
+    if (name === "product_id") {
+      const current_row = productOptions.find((f) => f.id === value);
+      console.log("current_row", current_row);
+      setFormData((current) => ({
+        ...current,
+        chart_of_accounts_id: current_row.chart_of_accounts_id,
+        chart_of_accounts_name: current_row.chart_of_accounts_name,
+      }));
+    }
+  };
 
   const handleSubmit = async (event) => {
     event?.preventDefault();
-    setError('');
+    setError("");
 
     const errors = config.fields
-      .map((field) => validateField(field, formData[field.name], Boolean(formData?.id)))
+      .map((field) =>
+        validateField(field, formData[field.name], Boolean(formData?.id)),
+      )
       .filter(Boolean);
 
     if (errors.length) {
@@ -116,9 +165,9 @@ export function useDpsAccount() {
     const payload = {};
     for (const field of config.fields) {
       const raw = formData[field.name];
-      if (raw === undefined || raw === '') {
+      if (raw === undefined || raw === "") {
         payload[field.name] = null;
-      } else if (field.type === 'number') {
+      } else if (field.type === "number") {
         payload[field.name] = Number(raw);
       } else {
         payload[field.name] = raw;
@@ -128,11 +177,14 @@ export function useDpsAccount() {
     setIsBusy(true);
     try {
       if (formData.id) {
-        await api.post(`${config.endpoint}/update`, { id: formData.id, ...payload });
-        toast.success('DPS account updated');
+        await api.post(`/dps-accounts/update`, {
+          id: formData.id,
+          ...payload,
+        });
+        toast.success("DPS account updated");
       } else {
-        await api.post(`${config.endpoint}/create`, payload);
-        toast.success('DPS account created');
+        await api.post(`/dps-accounts/create`, payload);
+        toast.success("DPS account created");
       }
       handleClose();
       await getAll();
@@ -145,15 +197,15 @@ export function useDpsAccount() {
 
   const handleDelete = async (row) => {
     const confirmed = await confirm({
-      title: 'Delete DPS account',
-      message: `Delete "${row.account_no || 'this DPS account'}"? This cannot be undone.`,
-      confirmLabel: 'Delete',
+      title: "Delete DPS account",
+      message: `Delete "${row.account_no || "this DPS account"}"? This cannot be undone.`,
+      confirmLabel: "Delete",
     });
     if (!confirmed) return;
 
     try {
-      await api.post(`${config.endpoint}/delete`, { id: row.id });
-      toast.success('DPS account deleted');
+      await api.post(`/dps-accounts/delete`, { id: row.id });
+      toast.success("DPS account deleted");
       await getAll();
     } catch (deleteError) {
       setError(deleteError.message);
@@ -161,19 +213,69 @@ export function useDpsAccount() {
     }
   };
 
+  //dps schedules
+  const handleSchedules = async (row) => {
+    //console.log(row);
+    setFormData(row);
+    setPgView("form");
+    setIsBusy(true);
+    setError("");
+    try {
+      const payload = await api.post(`/dps-accounts/get-schedules`, {
+        dps_id: row.id,
+      });
+      setSchedules(payload.data);
+    } catch (loadError) {
+      setError(loadError.message);
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
+  const handleCollection = async (row) => {
+    //console.log(row);
+
+    const confirmed = await confirm({
+      title: "DPS Installment",
+      message: `Installment "${row.installment_no || "this DPS account"}"? This cannot be undone.`,
+      confirmLabel: "Collection",
+    });
+    if (!confirmed) return;
+
+    setIsBusy(true);
+    setError("");
+    try {
+      await api.post(`/dps-accounts/new-collections`, {
+        schedule_id: row.id,
+      });
+      toast.success("DPS installment collected");
+      await handleSchedules(formData);
+    } catch (loadError) {
+      setError(loadError.message);
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
   return {
-    listData,
+    pgView,
+    pgName,
     isBusy,
     error,
-    memberAccountOptions,
-    partyOptions,
-    ledgerOptions,
+    listData,
     formData,
+    memberOptions,
+    productOptions,
+    savingOptions,
+    handleClose,
     handleCreate,
     handleEdit,
-    handleClose,
     handleChange,
     handleSubmit,
     handleDelete,
+    //schedules
+    schedules,
+    handleSchedules,
+    handleCollection,
   };
 }

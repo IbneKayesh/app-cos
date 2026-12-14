@@ -22,7 +22,11 @@
     { "key": "installment_amount", "label": "Installment", "type": "money" },
     { "key": "frequency", "label": "Frequency" },
     { "key": "maturity_date", "label": "Maturity", "type": "date" },
-    { "key": "expected_maturity_amount", "label": "Expected Maturity", "type": "money" },
+    {
+      "key": "expected_maturity_amount",
+      "label": "Expected Maturity",
+      "type": "money"
+    },
     { "key": "status", "label": "Status", "badge": true }
   ],
   "filters": [
@@ -43,7 +47,14 @@
   ],
   "fields": [
     {
-      "name": "member_account_id",
+      "name": "chart_of_accounts_id",
+      "label": "Chart of Accounts",
+      "type": "select",
+      "required": true,
+      "wide": true
+    },
+    {
+      "name": "member_id",
       "label": "Member Account",
       "type": "select",
       "required": true,
@@ -54,15 +65,15 @@
       }
     },
     {
-      "name": "party_id",
-      "label": "Sub-ledger Party",
+      "name": "product_id",
+      "label": "Product",
       "type": "select",
       "required": true,
       "optionsFrom": { "endpoint": "/parties", "labelKey": "party_name" }
     },
     {
-      "name": "ledger_account_id",
-      "label": "Ledger Account",
+      "name": "savings_id",
+      "label": "Savings Account (Linked)",
       "type": "select",
       "required": true,
       "optionsFrom": {
@@ -90,9 +101,25 @@
         { "value": "Yearly", "label": "Yearly" }
       ]
     },
-    { "name": "start_date", "label": "Start Date", "type": "date", "required": true },
-    { "name": "maturity_date", "label": "Maturity Date", "type": "date", "required": true },
-    { "name": "duration", "label": "Duration", "type": "number", "required": true, "min": 1 },
+    {
+      "name": "start_date",
+      "label": "Start Date",
+      "type": "date",
+      "required": true
+    },
+    {
+      "name": "maturity_date",
+      "label": "Maturity Date",
+      "type": "date",
+      "required": true
+    },
+    {
+      "name": "duration",
+      "label": "Duration",
+      "type": "number",
+      "required": true,
+      "min": 1
+    },
     {
       "name": "duration_unit",
       "label": "Duration Unit",
@@ -119,10 +146,21 @@
       "min": 0,
       "max": 100
     },
-    { "name": "calculation_method", "label": "Calculation Method", "required": true },
+    {
+      "name": "calculation_method",
+      "label": "Calculation Method",
+      "required": true
+    },
     {
       "name": "expected_maturity_amount",
       "label": "Expected Maturity Amount",
+      "type": "number",
+      "required": true,
+      "min": 0
+    },
+    {
+      "name": "closing_maturity_amount",
+      "label": "Closing Maturity Amount",
       "type": "number",
       "required": true,
       "min": 0

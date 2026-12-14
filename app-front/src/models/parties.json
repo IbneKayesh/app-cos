@@ -77,6 +77,9 @@
       "required": true
     },
     { "name": "party_address", "label": "Address", "wide": true },
+    { "name": "current_balance", "label": "Current Balance", "wide": true },
+    { "name": "minimum_balance", "label": "Minimum Balance", "wide": true },
+    { "name": "maximum_balance", "label": "Maximum Balance", "wide": true },
     {
       "name": "status",
       "label": "Status",
