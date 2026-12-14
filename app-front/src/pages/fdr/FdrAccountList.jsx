@@ -12,6 +12,39 @@ export default function FdrAccountList({ rows, loading, onEdit, onDelete }) {
   const [status, setStatus] = useState('');
   const visibleRows = status ? rows.filter((row) => row.status === status) : rows;
 
+  const tbColumns = [
+    { key: 'fdr_no', label: 'FDR No' },
+    { key: 'member_name', label: 'Member' },
+    { key: 'principal_amount', label: 'Principal', type: 'money' },
+    { key: 'profit_rate', label: 'Profit Rate %' },
+    { key: 'start_date', label: 'Start', type: 'date' },
+    { key: 'maturity_date', label: 'Maturity', type: 'date' },
+    { key: 'expected_maturity_amount', label: 'Maturity Value', type: 'money' },
+    { key: 'status', label: 'Status', badge: true },
+    {
+      key: '#',
+      label: 'Action',
+      className: 'actions-col',
+      sortable: false,
+      body: (row) => (
+        <>
+          <Button variant="link" size="sm" icon={<IconEdit />} onClick={() => onEdit(row)}>
+            Edit
+          </Button>
+          <Button
+            variant="link"
+            size="sm"
+            className="danger"
+            icon={<IconTrash />}
+            onClick={() => onDelete(row)}
+          >
+            Delete
+          </Button>
+        </>
+      ),
+    },
+  ];
+
   return (
     <>
       {STATUS_FILTER && (
@@ -27,28 +60,12 @@ export default function FdrAccountList({ rows, loading, onEdit, onDelete }) {
       )}
 
       <DataTable
-        columns={config.columns}
+        columns={tbColumns}
         rows={visibleRows}
         loading={loading}
         emptyText="No FDR accounts found"
-        searchPlaceholder={config.searchPlaceholder}
+        searchPlaceholder={"Search here..."}
         exportFileName="fdr-accounts"
-        renderActions={(row) => (
-          <>
-            <Button variant="ghost" size="sm" className="link-btn" icon={<IconEdit />} onClick={() => onEdit(row)}>
-              Edit
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="link-btn danger"
-              icon={<IconTrash />}
-              onClick={() => onDelete(row)}
-            >
-              Delete
-            </Button>
-          </>
-        )}
       />
     </>
   );

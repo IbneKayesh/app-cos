@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '@/api/client.js';
-import { useConfirm } from '@/components/ConfirmDialog.jsx';
-import { useToast } from '@/components/Toast.jsx';
-import { useAlert } from '@/hooks/useAlert.jsx';
-import { toFormValues, validateField } from '@/lib/useResourcePage.js';
-import config from '@/models/expense-categories.json';
+import { useConfirm } from '@/context/ConfirmDialog.jsx';
+import { useToast } from '@/context/Toast.jsx';
+import { useAlert } from '@/context/AlertContext.jsx';
+import { toFormValues, validateFields, toPayload } from '@/models/validate.js';
+import expenseCategories from '@/models/expense-categories.json';
 
 /** State and actions for the Expense Categories page. */
 export function useExpenseCategory() {
@@ -29,7 +29,7 @@ export function useExpenseCategory() {
     setIsBusy(true);
     setError('');
     try {
-      const payload = await api.post(`${config.endpoint}/get-all`, { limit: 200 });
+      const payload = await api.post(`/expense-categories/get-all`, { limit: 200 });
       setListData(payload.data);
     } catch (loadError) {
       setError(loadError.message);
@@ -69,12 +69,12 @@ export function useExpenseCategory() {
   }, []);
 
   const handleCreate = () => {
-    setFormData(toFormValues({}, config.fields, config.defaults));
+    setFormData(toFormValues({}, expenseCategories));
     setError('');
   };
 
   const handleEdit = (row) => {
-    setFormData({ ...toFormValues(row, config.fields, config.defaults), id: row.id });
+    setFormData({ ...toFormValues(row, expenseCategories), id: row.id });
     setError('');
   };
 
@@ -91,28 +91,22 @@ export function useExpenseCategory() {
     event?.preventDefault();
     setError('');
 
-    const errors = config.fields
-      .map((field) => validateField(field, formData[field.name], Boolean(formData?.id)))
-      .filter(Boolean);
+    const errors = validateFields(expenseCategories, formData);
 
     if (errors.length) {
       setError(errors[0]);
       return;
     }
 
-    const payload = {};
-    for (const field of config.fields) {
-      const raw = formData[field.name];
-      payload[field.name] = raw === undefined || raw === '' ? null : raw;
-    }
+    const payload = toPayload(expenseCategories, formData);
 
     setIsBusy(true);
     try {
       if (formData.id) {
-        await api.post(`${config.endpoint}/update`, { id: formData.id, ...payload });
+        await api.post(`/expense-categories/update`, { id: formData.id, ...payload });
         toast.success('Expense category updated');
       } else {
-        await api.post(`${config.endpoint}/create`, payload);
+        await api.post(`/expense-categories/create`, payload);
         toast.success('Expense category created');
       }
       handleClose();
@@ -133,7 +127,7 @@ export function useExpenseCategory() {
     if (!confirmed) return;
 
     try {
-      await api.post(`${config.endpoint}/delete`, { id: row.id });
+      await api.post(`/expense-categories/delete`, { id: row.id });
       toast.success('Expense category deleted');
       await getAll();
     } catch (deleteError) {

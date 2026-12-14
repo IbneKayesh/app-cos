@@ -3,9 +3,9 @@ import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import App from '@/App.jsx';
 import { AuthProvider } from '@/context/AuthContext.jsx';
-import { ToastProvider } from '@/components/Toast.jsx';
-import { AlertProvider } from '@/hooks/useAlert.jsx';
-import { ConfirmProvider } from '@/components/ConfirmDialog.jsx';
+import { ToastProvider } from '@/context/Toast.jsx';
+import { AlertProvider } from '@/context/AlertContext.jsx';
+import { ConfirmProvider } from '@/context/ConfirmDialog.jsx';
 import '@/index.css';
 import '@/App.css';
 

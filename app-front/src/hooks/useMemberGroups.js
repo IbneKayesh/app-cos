@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '@/api/client.js';
-import { useConfirm } from '@/components/ConfirmDialog.jsx';
-import { useToast } from '@/components/Toast.jsx';
-import { useAlert } from '@/hooks/useAlert.jsx';
-import { toFormValues, validateField } from '@/lib/useResourcePage.js';
-import config from '@/models/member-groups.json';
+import { useConfirm } from '@/context/ConfirmDialog.jsx';
+import { useToast } from '@/context/Toast.jsx';
+import { useAlert } from '@/context/AlertContext.jsx';
+import { toFormValues, validateFields, toPayload } from '@/models/validate.js';
+import memberGroups from '@/models/member-groups.json';
 
 /** State and actions for the Member Groups list page. */
 export function useMemberGroups() {
@@ -28,7 +28,7 @@ export function useMemberGroups() {
     setIsBusy(true);
     setError('');
     try {
-      const payload = await api.post(`${config.endpoint}/get-all`, { limit: 200 });
+      const payload = await api.post(`/member-groups/get-all`, { limit: 200 });
       setListData(payload.data);
     } catch (loadError) {
       setError(loadError.message);
@@ -51,12 +51,12 @@ export function useMemberGroups() {
   }, []);
 
   const handleCreate = () => {
-    setFormData(toFormValues({}, config.fields, config.defaults));
+    setFormData(toFormValues({}, memberGroups));
     setError('');
   };
 
   const handleEdit = (row) => {
-    setFormData({ ...toFormValues(row, config.fields, config.defaults), id: row.id });
+    setFormData({ ...toFormValues(row, memberGroups), id: row.id });
     setError('');
   };
 
@@ -73,29 +73,21 @@ export function useMemberGroups() {
     event?.preventDefault();
     setError('');
 
-    const errors = config.fields
-      .map((field) => validateField(field, formData[field.name], Boolean(formData?.id)))
-      .filter(Boolean);
+    const errors = validateFields(memberGroups, formData);
     if (errors.length) {
       setError(errors[0]);
       return;
     }
 
-    const payload = {};
-    for (const field of config.fields) {
-      const raw = formData[field.name];
-      if (raw === undefined || raw === '') payload[field.name] = null;
-      else if (field.type === 'number') payload[field.name] = Number(raw);
-      else payload[field.name] = raw;
-    }
+    const payload = toPayload(memberGroups, formData);
 
     setIsBusy(true);
     try {
       if (formData.id) {
-        await api.post(`${config.endpoint}/update`, { id: formData.id, ...payload });
+        await api.post(`/member-groups/update`, { id: formData.id, ...payload });
         toast.success('Member group updated');
       } else {
-        await api.post(`${config.endpoint}/create`, payload);
+        await api.post(`/member-groups/create`, payload);
         toast.success('Member group created');
       }
       handleClose();
@@ -116,7 +108,7 @@ export function useMemberGroups() {
     if (!confirmed) return;
 
     try {
-      await api.post(`${config.endpoint}/delete`, { id: row.id });
+      await api.post(`/member-groups/delete`, { id: row.id });
       toast.success('Member group deleted');
       await getAll();
     } catch (deleteError) {

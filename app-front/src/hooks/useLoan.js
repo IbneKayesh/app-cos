@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '@/api/client.js';
-import { useConfirm } from '@/components/ConfirmDialog.jsx';
-import { useToast } from '@/components/Toast.jsx';
-import { useAlert } from '@/hooks/useAlert.jsx';
-import { toFormValues, validateField } from '@/lib/useResourcePage.js';
-import config from '@/models/loans.json';
+import { useConfirm } from '@/context/ConfirmDialog.jsx';
+import { useToast } from '@/context/Toast.jsx';
+import { useAlert } from '@/context/AlertContext.jsx';
+import { toFormValues, validateFields, toPayload } from '@/models/validate.js';
+import loans from '@/models/loans.json';
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -66,7 +66,7 @@ export function useLoan() {
     setIsBusy(true);
     setError('');
     try {
-      const payload = await api.post(`${config.endpoint}/get-all`, { limit: 200 });
+      const payload = await api.post(`/loans/get-all`, { limit: 200 });
       setListData(payload.data);
     } catch (loadError) {
       setError(loadError.message);
@@ -124,12 +124,12 @@ export function useLoan() {
   }, []);
 
   const handleCreate = () => {
-    setFormData(toFormValues({}, config.fields, config.defaults));
+    setFormData(toFormValues({}, loans));
     setError('');
   };
 
   const handleEdit = (row) => {
-    setFormData({ ...toFormValues(row, config.fields, config.defaults), id: row.id });
+    setFormData({ ...toFormValues(row, loans), id: row.id });
     setError('');
   };
 
@@ -146,34 +146,22 @@ export function useLoan() {
     event?.preventDefault();
     setError('');
 
-    const errors = config.fields
-      .map((field) => validateField(field, formData[field.name], Boolean(formData?.id)))
-      .filter(Boolean);
+    const errors = validateFields(loans, formData);
 
     if (errors.length) {
       setError(errors[0]);
       return;
     }
 
-    const payload = {};
-    for (const field of config.fields) {
-      const raw = formData[field.name];
-      if (raw === undefined || raw === '') {
-        payload[field.name] = null;
-      } else if (field.type === 'number') {
-        payload[field.name] = Number(raw);
-      } else {
-        payload[field.name] = raw;
-      }
-    }
+    const payload = toPayload(loans, formData);
 
     setIsBusy(true);
     try {
       if (formData.id) {
-        await api.post(`${config.endpoint}/update`, { id: formData.id, ...payload });
+        await api.post(`/loans/update`, { id: formData.id, ...payload });
         toast.success('Loan updated');
       } else {
-        await api.post(`${config.endpoint}/create`, payload);
+        await api.post(`/loans/create`, payload);
         toast.success('Loan application created');
       }
       handleClose();
@@ -194,7 +182,7 @@ export function useLoan() {
     if (!confirmed) return;
 
     try {
-      await api.post(`${config.endpoint}/delete`, { id: row.id });
+      await api.post(`/loans/delete`, { id: row.id });
       toast.success('Loan deleted');
       await getAll();
     } catch (deleteError) {

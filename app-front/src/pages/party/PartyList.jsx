@@ -1,7 +1,6 @@
 import Button from "@/components/Button.jsx";
 import { IconEdit, IconTrash } from "@/icons/index.jsx";
 import DataTable from "@/components/DataTable.jsx";
-import config from "@/models/parties.json";
 
 /** Table view of parties (sub-ledgers). */
 export default function PartyList({ rows, loading, onEdit, onDelete }) {
@@ -13,6 +12,33 @@ export default function PartyList({ rows, loading, onEdit, onDelete }) {
     { key: "chart_of_accounts_name", label: "Ledger Account" },
     { key: "branch_name", label: "Branch" },
     { key: "status", label: "Status", badge: true },
+    {
+      key: "#",
+      label: "Action",
+      className: "actions-col",
+      sortable: false,
+      body: (row) => (
+        <>
+          <Button
+            variant="link"
+            size="sm"
+            icon={<IconEdit />}
+            onClick={() => onEdit(row)}
+          >
+            Edit
+          </Button>
+          <Button
+            variant="link"
+            size="sm"
+            className="danger"
+            icon={<IconTrash />}
+            onClick={() => onDelete(row)}
+          >
+            Delete
+          </Button>
+        </>
+      ),
+    },
   ];
   return (
     <DataTable
@@ -20,30 +46,8 @@ export default function PartyList({ rows, loading, onEdit, onDelete }) {
       rows={rows}
       loading={loading}
       emptyText="No parties found"
-      searchPlaceholder={config.searchPlaceholder}
+      searchPlaceholder={"Search here..."}
       exportFileName="parties"
-      renderActions={(row) => (
-        <>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="link-btn"
-            icon={<IconEdit />}
-            onClick={() => onEdit(row)}
-          >
-            Edit
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="link-btn danger"
-            icon={<IconTrash />}
-            onClick={() => onDelete(row)}
-          >
-            Delete
-          </Button>
-        </>
-      )}
     />
   );
 }

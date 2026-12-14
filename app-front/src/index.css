@@ -10,8 +10,27 @@
   --surface: #ffffff;
   --surface-muted: #f8fafa;
   --sidebar: #0d2b28;
-  --sidebar-hover: #13413c;
   --sidebar-text: #cfe6e1;
+
+  /* Dark chrome used by both the sidebar and the topbar.
+     Same grid and teal gradient as the login page. */
+  --chrome: linear-gradient(rgba(255, 255, 255, 0.055) 1px, transparent 1px) 0 0 /
+      34px 34px,
+    linear-gradient(90deg, rgba(255, 255, 255, 0.055) 1px, transparent 1px) 0 0 /
+      34px 34px,
+    radial-gradient(circle at 18% 0%, rgba(23, 133, 123, 0.55), transparent 55%),
+    linear-gradient(165deg, var(--teal-deep) 0%, var(--teal-mid) 55%, var(--teal-dark) 100%);
+  --chrome-hover: rgba(255, 255, 255, 0.09);
+  --chrome-border: rgba(255, 255, 255, 0.12);
+  --chrome-shadow: 0 10px 24px rgba(6, 32, 29, 0.18);
+
+  /* Teal shades used by the chrome, the brand mark and the login page */
+  --teal-bright: #14a08f;
+  --teal-glow: #17857b;
+  --teal-deep: #0b2724;
+  --teal-mid: #0a3f3a;
+  --teal-dark: #0d5a52;
+  --teal-mint: #5fe3c9;
 
   /* Text */
   --text: #16211f;
@@ -31,18 +50,25 @@
   --danger-soft: #fdecea;
   --info: #1d4ed8;
   --info-soft: #e8eefc;
+  --success-border: #bfe8cf;
+  --warning-border: #f1d9a8;
+  --danger-border: #f5c6c2;
+  --info-border: #cbd8f7;
+  --help: #6d28d9;
+  --help-soft: #f3ecfe;
 
   /* Shape */
   --radius-sm: 6px;
   --radius: 10px;
   --radius-lg: 16px;
+  --radius-pill: 999px;
   --shadow-sm: 0 1px 2px rgba(13, 43, 40, 0.06);
   --shadow: 0 8px 24px rgba(13, 43, 40, 0.08);
   --shadow-lg: 0 24px 60px rgba(13, 43, 40, 0.18);
 
   /* Layout */
   --sidebar-width: 244px;
-  --topbar-height: 60px;
+  --topbar-height: 52px;
   --content-max: 1280px;
 
   color-scheme: light;
@@ -64,7 +90,8 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  font-family: 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial,
+    sans-serif;
   font-size: 15px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
@@ -104,4 +131,33 @@ code {
 ::selection {
   background: var(--brand-soft);
   color: var(--brand-dark);
+}
+
+/* Fewer animations for users who ask for them. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Keyboard focus ring. Inputs and buttons already show their own ring. */
+a:focus-visible,
+button:focus-visible,
+summary:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+/* Light ring on the dark sidebar and topbar. */
+.sidebar a:focus-visible,
+.sidebar button:focus-visible,
+.topbar a:focus-visible,
+.topbar button:focus-visible {
+  outline-color: #7ff0dc;
 }

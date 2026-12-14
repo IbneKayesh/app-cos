@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/api/client.js";
-import { useConfirm } from "@/components/ConfirmDialog.jsx";
-import { useToast } from "@/components/Toast.jsx";
-import { useAlert } from "@/hooks/useAlert.jsx";
-import { toFormValues, validateField } from "@/lib/useResourcePage.js";
-import config from "@/models/societies.json";
+import { useConfirm } from "@/context/ConfirmDialog.jsx";
+import { useToast } from "@/context/Toast.jsx";
+import { useAlert } from "@/context/AlertContext.jsx";
+import { toFormValues, validateFields, toPayload } from "@/models/validate.js";
+import societies from "@/models/societies.json";
 
 /** State and actions for the Society page (list, create, edit and delete). */
 export function useSociety() {
@@ -46,7 +46,7 @@ export function useSociety() {
 
   const handleCreate = () => {
     setError("");
-    setFormData(toFormValues({}, config.fields, config.defaults));
+    setFormData(toFormValues({}, societies));
     setPgView("form");
     setPgName({
       title: "New Society",
@@ -83,22 +83,14 @@ export function useSociety() {
     event?.preventDefault();
     setError("");
 
-    const errors = config.fields
-      .map((field) =>
-        validateField(field, formData[field.name], Boolean(formData?.id)),
-      )
-      .filter(Boolean);
+    const errors = validateFields(societies, formData);
 
     if (errors.length) {
       setError(errors[0]);
       return;
     }
 
-    const payload = {};
-    for (const field of config.fields) {
-      const raw = formData[field.name];
-      payload[field.name] = raw === undefined || raw === "" ? null : raw;
-    }
+    const payload = toPayload(societies, formData);
 
     setIsBusy(true);
     try {

@@ -12,6 +12,24 @@ export default function DpsAccountSchedule({ rows, loading, onCollection }) {
     { key: "paid_amount", label: "Paid", type: "money" },
     { key: "paid_date", label: "Paid On", type: "date" },
     { key: "status", label: "Status", badge: true },
+    {
+      key: "#",
+      label: "Action",
+      className: "actions-col",
+      sortable: false,
+      body: (row) => (
+        <>
+          <Button
+            variant="link"
+            size="sm"
+            icon={<IconCheck />}
+            onClick={() => onCollection(row)}
+          >
+            Collection
+          </Button>
+        </>
+      ),
+    },
   ];
   return (
     <DataTable
@@ -22,19 +40,6 @@ export default function DpsAccountSchedule({ rows, loading, onCollection }) {
       searchPlaceholder="Search installments..."
       pageSize={100}
       exportFileName={`dps-schedule`}
-      renderActions={(row) => (
-        <>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="link-btn"
-            icon={<IconCheck />}
-            onClick={() => onCollection(row)}
-          >
-            Collection
-          </Button>
-        </>
-      )}
     />
   );
 }

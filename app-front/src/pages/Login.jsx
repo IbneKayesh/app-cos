@@ -1,13 +1,20 @@
-import { useEffect, useState } from 'react';
-import { useAlert } from '@/hooks/useAlert.jsx';
+import { useState } from 'react';
 import { useAuth } from '@/context/AuthContext.jsx';
 import Button from '@/components/Button.jsx';
 import InputPassword from '@/components/InputPassword.jsx';
 import InputText from '@/components/InputText.jsx';
+import { IconCheck, IconLock, IconWarning } from '@/icons/index.jsx';
+
+const DEMO = { memberNo: 'ADM-0001', password: 'admin123' };
+
+const POINTS = [
+  'Member, savings and DPS accounts in one place',
+  'Daily transactions on a balanced ledger',
+  'Reports you can trust, branch by branch',
+];
 
 export default function Login() {
   const { login } = useAuth();
-  const { danger, hide } = useAlert();
   const [memberNo, setMemberNo] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -15,6 +22,12 @@ export default function Login() {
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+
+    if (!memberNo.trim() || !password) {
+      setError('Enter your member number and password.');
+      return;
+    }
+
     setError('');
     setLoading(true);
     try {
@@ -25,65 +38,120 @@ export default function Login() {
     }
   };
 
-  useEffect(() => {
-    if (error) danger(error);
-    else hide();
-  }, [error, danger, hide]);
+  // Typing after an error clears the message.
+  const onChange = (setter) => (event) => {
+    setter(event.target.value);
+    if (error) setError('');
+  };
+
+  const useDemo = () => {
+    setMemberNo(DEMO.memberNo);
+    setPassword(DEMO.password);
+    setError('');
+  };
 
   return (
     <div className="login-page">
-      <div className="login-aside">
-        <div className="brand brand-light">
-          <span className="brand-mark">S</span>
-          <span className="brand-text">
-            <strong>Samriddhi</strong>
-            <small>Co-operative Society</small>
-          </span>
+      <aside className="login-aside">
+        <div className="login-aside-top">
+          <div className="brand brand-light">
+            <span className="brand-mark">S</span>
+            <span className="brand-text">
+              <strong>Samriddhi</strong>
+              <small>Co-operative Society</small>
+            </span>
+          </div>
+          <span className="login-aside-badge">Society management</span>
         </div>
-        <h1>Members, savings and accounting in one place.</h1>
-        <p>
-          Track memberships, savings and DPS accounts, and keep every taka balanced
-          in the ledger.
-        </p>
-        <ul className="login-points">
-          <li>Member and branch management</li>
-          <li>Savings and DPS portfolios</li>
-          <li>Double-entry journal</li>
-        </ul>
-      </div>
 
-      <div className="login-panel">
-        <form className="login-card" onSubmit={handleSubmit}>
-          <h2>Sign in</h2>
-          <p className="muted">Use your membership number and password.</p>
+        <div className="login-aside-main">
+          <h1>Every member, every taka, in one clear view.</h1>
+          <p>
+            Track memberships, savings and DPS accounts, and keep every taka
+            balanced in the ledger.
+          </p>
+          <ul className="login-points">
+            {POINTS.map((point) => (
+              <li key={point}>
+                <span className="login-point-icon">
+                  <IconCheck size={13} />
+                </span>
+                {point}
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <p className="login-foot">© 2026 Samriddhi Co-operative Society</p>
+      </aside>
+
+      <main className="login-panel">
+        <form className="login-card" onSubmit={handleSubmit} noValidate>
+          <div className="login-card-brand">
+            <span className="brand-mark">S</span>
+            <span className="brand-text">
+              <strong>Samriddhi</strong>
+              <small>Co-operative Society</small>
+            </span>
+          </div>
+
+          <div className="login-card-head">
+            <span className="login-card-icon">
+              <IconLock size={18} />
+            </span>
+            <div>
+              <h2>Sign in</h2>
+              <p className="muted">Use your membership number and password.</p>
+            </div>
+          </div>
+
+          {error && (
+            <p className="login-error" role="alert">
+              <IconWarning size={15} />
+              <span>{error}</span>
+            </p>
+          )}
 
           <InputText
             label="Member No"
             value={memberNo}
-            onChange={(event) => setMemberNo(event.target.value)}
+            onChange={onChange(setMemberNo)}
             placeholder="ADM-0001"
             autoComplete="username"
+            autoFocus
+            disabled={loading}
             required
           />
 
           <InputPassword
             label="Password"
             value={password}
-            onChange={(event) => setPassword(event.target.value)}
+            onChange={onChange(setPassword)}
             placeholder="••••••••"
             autoComplete="current-password"
+            disabled={loading}
             required
           />
 
-          <Button type="submit" disabled={loading} className="btn-block">
+          <Button type="submit" loading={loading} className="btn-block">
             {loading ? 'Signing in...' : 'Sign in'}
           </Button>
 
           <p className="login-hint">
-            Demo: <code>ADM-0001</code> / <code>admin123</code>
+            <span>Demo account</span>
+            <button
+              type="button"
+              className="login-demo"
+              onClick={useDemo}
+              disabled={loading}
+            >
+              ADM-0001 / admin123
+            </button>
           </p>
         </form>
-      </div>
+
+        <p className="login-legal">Only society staff can sign in.</p>
+      </main>
     </div>
   );
 }

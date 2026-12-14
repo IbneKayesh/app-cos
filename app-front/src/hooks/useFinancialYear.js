@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '@/api/client.js';
-import { useConfirm } from '@/components/ConfirmDialog.jsx';
-import { useToast } from '@/components/Toast.jsx';
-import { useAlert } from '@/hooks/useAlert.jsx';
-import { toFormValues, validateField } from '@/lib/useResourcePage.js';
-import config from '@/models/financial-years.json';
+import { useConfirm } from '@/context/ConfirmDialog.jsx';
+import { useToast } from '@/context/Toast.jsx';
+import { useAlert } from '@/context/AlertContext.jsx';
+import { toFormValues, validateFields, toPayload } from '@/models/validate.js';
+import financialYears from '@/models/financial-years.json';
 
 /** State and actions for the Financial Years page. */
 export function useFinancialYear() {
@@ -27,7 +27,7 @@ export function useFinancialYear() {
     setIsBusy(true);
     setError('');
     try {
-      const payload = await api.post(`${config.endpoint}/get-all`, { limit: 200 });
+      const payload = await api.post(`/financial-years/get-all`, { limit: 200 });
       setListData(payload.data);
     } catch (loadError) {
       setError(loadError.message);
@@ -41,12 +41,12 @@ export function useFinancialYear() {
   }, [getAll]);
 
   const handleCreate = () => {
-    setFormData(toFormValues({}, config.fields, config.defaults));
+    setFormData(toFormValues({}, financialYears));
     setError('');
   };
 
   const handleEdit = (row) => {
-    setFormData({ ...toFormValues(row, config.fields, config.defaults), id: row.id });
+    setFormData({ ...toFormValues(row, financialYears), id: row.id });
     setError('');
   };
 
@@ -63,28 +63,22 @@ export function useFinancialYear() {
     event?.preventDefault();
     setError('');
 
-    const errors = config.fields
-      .map((field) => validateField(field, formData[field.name], Boolean(formData?.id)))
-      .filter(Boolean);
+    const errors = validateFields(financialYears, formData);
 
     if (errors.length) {
       setError(errors[0]);
       return;
     }
 
-    const payload = {};
-    for (const field of config.fields) {
-      const raw = formData[field.name];
-      payload[field.name] = raw === undefined || raw === '' ? null : raw;
-    }
+    const payload = toPayload(financialYears, formData);
 
     setIsBusy(true);
     try {
       if (formData.id) {
-        await api.post(`${config.endpoint}/update`, { id: formData.id, ...payload });
+        await api.post(`/financial-years/update`, { id: formData.id, ...payload });
         toast.success('Financial year updated');
       } else {
-        await api.post(`${config.endpoint}/create`, payload);
+        await api.post(`/financial-years/create`, payload);
         toast.success('Financial year created');
       }
       handleClose();
@@ -105,7 +99,7 @@ export function useFinancialYear() {
     if (!confirmed) return;
 
     try {
-      await api.post(`${config.endpoint}/delete`, { id: row.id });
+      await api.post(`/financial-years/delete`, { id: row.id });
       toast.success('Financial year deleted');
       await getAll();
     } catch (deleteError) {

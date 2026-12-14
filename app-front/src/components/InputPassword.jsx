@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { IconEye, IconEyeOff } from '@/icons/index.jsx';
 
 /** Password input with a show/hide toggle. */
@@ -9,9 +9,13 @@ export default function InputPassword({
   error = '',
   className = '',
   disabled = false,
+  id,
   ...props
 }) {
   const [visible, setVisible] = useState(false);
+  const autoId = useId();
+  const inputId = id || autoId;
+  const errorId = error ? `${inputId}-error` : undefined;
 
   const controlClass = label
     ? `input ${error ? 'input-error' : ''} password-input`.trim()
@@ -24,8 +28,10 @@ export default function InputPassword({
         className={controlClass}
         required={required}
         disabled={disabled}
-        aria-invalid={error ? 'true' : undefined}
         {...props}
+        id={inputId}
+        aria-invalid={error ? 'true' : undefined}
+        aria-describedby={errorId}
       />
       <button
         type="button"
@@ -51,7 +57,11 @@ export default function InputPassword({
         {required && <em className="required">*</em>}
       </span>
       {control}
-      {error && <small className="field-error">{error}</small>}
+      {error && (
+        <small className="field-error" id={errorId}>
+          {error}
+        </small>
+      )}
     </label>
   );
 }

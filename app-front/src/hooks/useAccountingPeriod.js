@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '@/api/client.js';
-import { useConfirm } from '@/components/ConfirmDialog.jsx';
-import { useToast } from '@/components/Toast.jsx';
-import { useAlert } from '@/hooks/useAlert.jsx';
-import { toFormValues, validateField } from '@/lib/useResourcePage.js';
-import config from '@/models/accounting-periods.json';
+import { useConfirm } from '@/context/ConfirmDialog.jsx';
+import { useToast } from '@/context/Toast.jsx';
+import { useAlert } from '@/context/AlertContext.jsx';
+import { toFormValues, validateFields, toPayload } from '@/models/validate.js';
+import accountingPeriods from '@/models/accounting-periods.json';
 
 /** State and actions for the Accounting Periods page. */
 export function useAccountingPeriod() {
@@ -28,7 +28,7 @@ export function useAccountingPeriod() {
     setIsBusy(true);
     setError('');
     try {
-      const payload = await api.post(`${config.endpoint}/get-all`, { limit: 200 });
+      const payload = await api.post(`/accounting-periods/get-all`, { limit: 200 });
       setListData(payload.data);
     } catch (loadError) {
       setError(loadError.message);
@@ -53,12 +53,12 @@ export function useAccountingPeriod() {
   }, []);
 
   const handleCreate = () => {
-    setFormData(toFormValues({}, config.fields, config.defaults));
+    setFormData(toFormValues({}, accountingPeriods));
     setError('');
   };
 
   const handleEdit = (row) => {
-    setFormData({ ...toFormValues(row, config.fields, config.defaults), id: row.id });
+    setFormData({ ...toFormValues(row, accountingPeriods), id: row.id });
     setError('');
   };
 
@@ -75,28 +75,22 @@ export function useAccountingPeriod() {
     event?.preventDefault();
     setError('');
 
-    const errors = config.fields
-      .map((field) => validateField(field, formData[field.name], Boolean(formData?.id)))
-      .filter(Boolean);
+    const errors = validateFields(accountingPeriods, formData);
 
     if (errors.length) {
       setError(errors[0]);
       return;
     }
 
-    const payload = {};
-    for (const field of config.fields) {
-      const raw = formData[field.name];
-      payload[field.name] = raw === undefined || raw === '' ? null : raw;
-    }
+    const payload = toPayload(accountingPeriods, formData);
 
     setIsBusy(true);
     try {
       if (formData.id) {
-        await api.post(`${config.endpoint}/update`, { id: formData.id, ...payload });
+        await api.post(`/accounting-periods/update`, { id: formData.id, ...payload });
         toast.success('Accounting period updated');
       } else {
-        await api.post(`${config.endpoint}/create`, payload);
+        await api.post(`/accounting-periods/create`, payload);
         toast.success('Accounting period created');
       }
       handleClose();
@@ -117,7 +111,7 @@ export function useAccountingPeriod() {
     if (!confirmed) return;
 
     try {
-      await api.post(`${config.endpoint}/delete`, { id: row.id });
+      await api.post(`/accounting-periods/delete`, { id: row.id });
       toast.success('Accounting period deleted');
       await getAll();
     } catch (deleteError) {

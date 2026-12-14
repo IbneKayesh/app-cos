@@ -3,7 +3,6 @@ import Button from "@/components/Button.jsx";
 import { IconCalendar, IconEdit, IconTrash } from "@/icons/index.jsx";
 import DataTable from "@/components/DataTable.jsx";
 import Dropdown from "@/components/Dropdown.jsx";
-import config from "@/models/dps-accounts.json";
 
 /** Table view of the DPS accounts list; data and actions come from the page. */
 export default function DpsAccountList({
@@ -24,7 +23,42 @@ export default function DpsAccountList({
       "label": "Expected Maturity",
       "type": "money"
     },
-    { "key": "status", "label": "Status", "badge": true }
+    { "key": "status", "label": "Status", "badge": true },
+    {
+      "key": "#",
+      "label": "Action",
+      "className": "actions-col",
+      "sortable": false,
+      "body": (row) => (
+        <>
+          <Button
+            variant="link"
+            size="sm"
+            icon={<IconCalendar />}
+            onClick={() => onSchedules(row)}
+          >
+            Schedules
+          </Button>
+          <Button
+            variant="link"
+            size="sm"
+            icon={<IconEdit />}
+            onClick={() => onEdit(row)}
+          >
+            Edit
+          </Button>
+          <Button
+            variant="link"
+            size="sm"
+            className="danger"
+            icon={<IconTrash />}
+            onClick={() => onDelete(row)}
+          >
+            Delete
+          </Button>
+        </>
+      )
+    }
   ];
 
   return (
@@ -33,39 +67,8 @@ export default function DpsAccountList({
       rows={rows}
       loading={loading}
       emptyText="No DPS accounts found"
-      searchPlaceholder={config.searchPlaceholder}
+      searchPlaceholder={"Search here..."}
       exportFileName="dps-accounts"
-      renderActions={(row) => (
-        <>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="link-btn"
-            icon={<IconCalendar />}
-            onClick={() => onSchedules(row)}
-          >
-            Schedules
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="link-btn"
-            icon={<IconEdit />}
-            onClick={() => onEdit(row)}
-          >
-            Edit
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="link-btn danger"
-            icon={<IconTrash />}
-            onClick={() => onDelete(row)}
-          >
-            Delete
-          </Button>
-        </>
-      )}
     />
   );
 }

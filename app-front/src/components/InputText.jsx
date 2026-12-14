@@ -1,3 +1,5 @@
+import { useId } from 'react';
+
 /** Single-line text input. `type` accepts text, email, tel, password, search. */
 export default function InputText({
   label,
@@ -6,8 +8,13 @@ export default function InputText({
   error = '',
   className = '',
   type = 'text',
+  id,
   ...props
 }) {
+  const autoId = useId();
+  const inputId = id || autoId;
+  const errorId = error ? `${inputId}-error` : undefined;
+
   const controlClass = label
     ? `input ${error ? 'input-error' : ''}`.trim()
     : `input ${error ? 'input-error' : ''} ${className}`.trim();
@@ -17,8 +24,10 @@ export default function InputText({
       type={type}
       className={controlClass}
       required={required}
-      aria-invalid={error ? 'true' : undefined}
       {...props}
+      id={inputId}
+      aria-invalid={error ? 'true' : undefined}
+      aria-describedby={errorId}
     />
   );
 
@@ -33,7 +42,11 @@ export default function InputText({
         {required && <em className="required">*</em>}
       </span>
       {control}
-      {error && <small className="field-error">{error}</small>}
+      {error && (
+        <small className="field-error" id={errorId}>
+          {error}
+        </small>
+      )}
     </label>
   );
 }

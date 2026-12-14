@@ -5,7 +5,8 @@ import DataTable from '@/components/DataTable.jsx';
 import Dropdown from '@/components/Dropdown.jsx';
 import Modal from '@/components/Modal.jsx';
 import PageCard, { PageCardBody, PageCardHeader } from '@/components/PageCard.jsx';
-import { IconArrowLeft, IconPlus } from '@/icons/index.jsx';
+import StatCard from '@/components/StatCard.jsx';
+import { IconArrowLeft, IconCheck, IconMoney, IconPlus, IconSend, IconUsers } from '@/icons/index.jsx';
 import { useMemberGroupDetail } from '@/hooks/useMemberGroupDetail.js';
 import { formatMoney, statusClass } from '@/lib/format.js';
 
@@ -17,16 +18,6 @@ const PAYOUT_COLUMNS = [
   { key: 'payout_date', label: 'Date', type: 'date' },
   { key: 'status', label: 'Status', badge: true },
 ];
-
-function StatCard({ label, value, hint, accent }) {
-  return (
-    <article className={`stat-card ${accent ? `stat-${accent}` : ''}`}>
-      <span className="stat-label">{label}</span>
-      <strong className="stat-value">{value}</strong>
-      {hint && <span className="stat-hint">{hint}</span>}
-    </article>
-  );
-}
 
 export default function MemberGroupDetailPage() {
   const { id } = useParams();
@@ -105,26 +96,30 @@ export default function MemberGroupDetailPage() {
             <StatCard
               label="Members"
               value={`${summary.member_count} / ${summary.member_limit}`}
+              icon={<IconUsers />}
+              tone="primary"
               hint={summary.member_count === summary.member_limit ? 'Group is full' : 'Add members to start'}
-              accent="teal"
             />
             <StatCard
               label="Share Value"
               value={formatMoney(summary.share_value)}
+              icon={<IconMoney />}
+              tone="info"
               hint="Per member, every month"
-              accent="blue"
             />
             <StatCard
               label="Collected"
               value={formatMoney(summary.total_collected)}
+              icon={<IconCheck />}
+              tone="warning"
               hint={`${summary.collected_months} month(s) collected`}
-              accent="amber"
             />
             <StatCard
               label="Paid Out"
               value={formatMoney(summary.total_paid_out)}
+              icon={<IconSend />}
+              tone="success"
               hint={`${summary.paid_months} winner(s) · ${summary.remaining_members} left`}
-              accent="green"
             />
           </div>
 
@@ -221,9 +216,9 @@ export default function MemberGroupDetailPage() {
                       <td>{member.won_month ? `M${member.won_month}` : '—'}</td>
                       <td className="actions-col">
                         <Button
-                          variant="ghost"
+                          variant="link"
                           size="sm"
-                          className="link-btn danger"
+                          className="danger"
                           disabled={group.isBusy || summary.collected_months > 0}
                           onClick={() => group.removeMember(member)}
                         >

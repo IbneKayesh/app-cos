@@ -1,7 +1,6 @@
 import Button from "@/components/Button.jsx";
 import { IconEye, IconTrash } from "@/icons/index.jsx";
 import DataTable from "@/components/DataTable.jsx";
-import config from "@/models/parties.json";
 
 /** Table view of parties (sub-ledgers). */
 export default function SglBalanceList({ rows, loading }) {
@@ -19,7 +18,7 @@ export default function SglBalanceList({ rows, loading }) {
       rows={rows}
       loading={loading}
       emptyText="No parties found"
-      searchPlaceholder={config.searchPlaceholder}
+      searchPlaceholder={"Search here..."}
       exportFileName="parties"
     />
   );

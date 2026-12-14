@@ -1,7 +1,6 @@
 import Button from "@/components/Button.jsx";
 import { IconEdit, IconTrash } from "@/icons/index.jsx";
 import DataTable from "@/components/DataTable.jsx";
-import config from "@/models/societies.json";
 
 /** Table-only view of the society list; data and actions come from SocietyPage. */
 export default function SocietyList({ rows, loading, onEdit, onDelete }) {
@@ -12,6 +11,33 @@ export default function SocietyList({ rows, loading, onEdit, onDelete }) {
     { key: "email", label: "Email" },
     { key: "currency_code", label: "Currency" },
     { key: "status", label: "Status", badge: true },
+    {
+      key: "#",
+      label: "Action",
+      className: "actions-col",
+      sortable: false,
+      body: (row) => (
+        <>
+          <Button
+            variant="link"
+            size="sm"
+            icon={<IconEdit />}
+            onClick={() => onEdit(row)}
+          >
+            Edit
+          </Button>
+          <Button
+            variant="link"
+            size="sm"
+            className="danger"
+            icon={<IconTrash />}
+            onClick={() => onDelete(row)}
+          >
+            Delete
+          </Button>
+        </>
+      ),
+    },
   ];
   
   return (
@@ -20,30 +46,8 @@ export default function SocietyList({ rows, loading, onEdit, onDelete }) {
       rows={rows}
       loading={loading}
       emptyText="No societies found"
-      searchPlaceholder={config.searchPlaceholder}
+      searchPlaceholder={"Search here..."}
       exportFileName="societies"
-      renderActions={(row) => (
-        <>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="link-btn"
-            icon={<IconEdit />}
-            onClick={() => onEdit(row)}
-          >
-            Edit
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="link-btn danger"
-            icon={<IconTrash />}
-            onClick={() => onDelete(row)}
-          >
-            Delete
-          </Button>
-        </>
-      )}
     />
   );
 }

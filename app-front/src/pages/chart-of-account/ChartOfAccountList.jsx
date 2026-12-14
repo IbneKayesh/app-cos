@@ -38,9 +38,13 @@ function buildTree(rows) {
   return ordered;
 }
 
-const COLUMNS = config.columns.map((column) =>
-  column.key === 'name_en' ? { ...column, key: 'display_name' } : column,
-);
+const COLUMNS = [
+  { key: 'account_code', label: 'Code' },
+  { key: 'display_name', label: 'Account' },
+  { key: 'account_type', label: 'Type' },
+  { key: 'normal_balance', label: 'Normal Balance' },
+  { key: 'status', label: 'Status', badge: true },
+];
 
 /** Table view of the chart of accounts; data and actions come from the page. */
 export default function ChartOfAccountList({ rows, loading, onEdit, onDelete }) {
@@ -65,28 +69,36 @@ export default function ChartOfAccountList({ rows, loading, onEdit, onDelete }) 
       )}
 
       <DataTable
-        columns={COLUMNS}
+        columns={[
+          ...COLUMNS,
+          {
+            key: '#',
+            label: 'Action',
+            className: 'actions-col',
+            sortable: false,
+            body: (row) => (
+              <>
+                <Button variant="link" size="sm" icon={<IconEdit />} onClick={() => onEdit(row)}>
+                  Edit
+                </Button>
+                <Button
+                  variant="link"
+                  size="sm"
+                  className="danger"
+                  icon={<IconTrash />}
+                  onClick={() => onDelete(row)}
+                >
+                  Delete
+                </Button>
+              </>
+            ),
+          },
+        ]}
         rows={visibleRows}
         loading={loading}
         emptyText="No ledger accounts found"
-        searchPlaceholder={config.searchPlaceholder}
+        searchPlaceholder={"Search here..."}
         exportFileName="chart-of-accounts"
-        renderActions={(row) => (
-          <>
-            <Button variant="ghost" size="sm" className="link-btn" icon={<IconEdit />} onClick={() => onEdit(row)}>
-              Edit
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="link-btn danger"
-              icon={<IconTrash />}
-              onClick={() => onDelete(row)}
-            >
-              Delete
-            </Button>
-          </>
-        )}
       />
     </>
   );

@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/api/client.js";
-import { useConfirm } from "@/components/ConfirmDialog.jsx";
-import { useToast } from "@/components/Toast.jsx";
-import { useAlert } from "@/hooks/useAlert.jsx";
-import { toFormValues, validateField } from "@/lib/useResourcePage.js";
-import config from "@/models/parties.json";
+import { useConfirm } from "@/context/ConfirmDialog.jsx";
+import { useToast } from "@/context/Toast.jsx";
+import { useAlert } from "@/context/AlertContext.jsx";
+import { toFormValues, validateFields, toPayload } from "@/models/validate.js";
+import parties from "@/models/parties.json";
 
 /** State and actions for the Parties (sub-ledger) page. */
 export function useParty() {
@@ -79,7 +79,7 @@ export function useParty() {
 
   const handleCreate = async () => {
     setError("");
-    setFormData(toFormValues({}, config.fields, config.defaults));
+    setFormData(toFormValues({}, parties));
     setPgView("form");
     setPgName({
       title: "New Party",
@@ -134,22 +134,14 @@ export function useParty() {
     // toast.error("Can not submit sub-ledger party");
     // return;
 
-    const errors = config.fields
-      .map((field) =>
-        validateField(field, formData[field.name], Boolean(formData?.id)),
-      )
-      .filter(Boolean);
+    const errors = validateFields(parties, formData);
 
     if (errors.length) {
       setError(errors[0]);
       return;
     }
 
-    const payload = {};
-    for (const field of config.fields) {
-      const raw = formData[field.name];
-      payload[field.name] = raw === undefined || raw === "" ? null : raw;
-    }
+    const payload = toPayload(parties, formData);
 
     setIsBusy(true);
     try {

@@ -1,18 +1,11 @@
 import { useEffect, useState } from 'react';
-import { useAlert } from '@/hooks/useAlert.jsx';
+import { useAlert } from '@/context/AlertContext.jsx';
 import { Link } from 'react-router-dom';
 import { api } from '@/api/client.js';
 import { formatDate, formatMoney, statusClass } from '@/lib/format.js';
-
-function StatCard({ label, value, hint, accent }) {
-  return (
-    <article className={`stat-card ${accent ? `stat-${accent}` : ''}`}>
-      <span className="stat-label">{label}</span>
-      <strong className="stat-value">{value}</strong>
-      {hint && <span className="stat-hint">{hint}</span>}
-    </article>
-  );
-}
+import StatCard from '@/components/StatCard.jsx';
+import { formatNumber } from '@/components/chartUtils.js';
+import { IconChart, IconCheck, IconMoney, IconUsers } from '@/icons/index.jsx';
 
 export default function Dashboard() {
   const { danger, hide } = useAlert();
@@ -50,26 +43,33 @@ export default function Dashboard() {
         <StatCard
           label="Members"
           value={summary.members.total}
+          icon={<IconUsers />}
+          tone="primary"
           hint={`${summary.members.active} active`}
-          accent="teal"
+          formatValue={formatNumber}
         />
         <StatCard
           label="Savings Accounts"
           value={summary.savings.total}
+          icon={<IconMoney />}
+          tone="info"
           hint={`${formatMoney(summary.savings.opening_deposits)} opening deposits`}
-          accent="blue"
+          formatValue={formatNumber}
         />
         <StatCard
           label="DPS Accounts"
           value={summary.dps.total}
+          icon={<IconChart />}
+          tone="warning"
           hint={`${formatMoney(summary.dps.expected_maturity)} expected maturity`}
-          accent="amber"
+          formatValue={formatNumber}
         />
         <StatCard
           label="DPS Collected"
           value={formatMoney(summary.schedules.collected)}
+          icon={<IconCheck />}
+          tone="success"
           hint={`of ${formatMoney(summary.schedules.expected)} due`}
-          accent="green"
         />
       </div>
 

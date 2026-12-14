@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/api/client.js";
-import { useConfirm } from "@/components/ConfirmDialog.jsx";
-import { useToast } from "@/components/Toast.jsx";
-import { useAlert } from "@/hooks/useAlert.jsx";
-import { toFormValues, validateField } from "@/lib/useResourcePage.js";
-import config from "@/models/products.json";
+import { useConfirm } from "@/context/ConfirmDialog.jsx";
+import { useToast } from "@/context/Toast.jsx";
+import { useAlert } from "@/context/AlertContext.jsx";
+import { toFormValues, validateFields, toPayload } from "@/models/validate.js";
+import products from "@/models/products.json";
 
 /** State and actions for the Products page. */
 export function useProducts() {
@@ -64,7 +64,7 @@ export function useProducts() {
 
   const handleCreate = async () => {
     setError("");
-    setFormData(toFormValues({}, config.fields, config.defaults));
+    setFormData(toFormValues({}, products));
     setPgView("form");
     setPgName({
       title: "New Product",
@@ -102,22 +102,14 @@ export function useProducts() {
     event?.preventDefault();
     setError("");
 
-    const errors = config.fields
-      .map((field) =>
-        validateField(field, formData[field.name], Boolean(formData?.id)),
-      )
-      .filter(Boolean);
+    const errors = validateFields(products, formData);
 
     if (errors.length) {
       setError(errors[0]);
       return;
     }
 
-    const payload = {};
-    for (const field of config.fields) {
-      const raw = formData[field.name];
-      payload[field.name] = raw === undefined || raw === "" ? null : raw;
-    }
+    const payload = toPayload(products, formData);
 
     setIsBusy(true);
     try {

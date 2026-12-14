@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '@/api/client.js';
-import { useAlert } from '@/hooks/useAlert.jsx';
+import { useAlert } from '@/context/AlertContext.jsx';
 
 /** Loads the audit trail and tracks the entry opened in the detail dialog. */
 export function useAuditLogs() {

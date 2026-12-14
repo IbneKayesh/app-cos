@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '@/api/client.js';
-import { useConfirm } from '@/components/ConfirmDialog.jsx';
-import { useToast } from '@/components/Toast.jsx';
-import { useAlert } from '@/hooks/useAlert.jsx';
-import { toFormValues, validateField } from '@/lib/useResourcePage.js';
-import config from '@/models/chart-of-accounts.json';
+import { useConfirm } from '@/context/ConfirmDialog.jsx';
+import { useToast } from '@/context/Toast.jsx';
+import { useAlert } from '@/context/AlertContext.jsx';
+import { toFormValues, validateFields, toPayload } from '@/models/validate.js';
+import chartOfAccounts from '@/models/chart-of-accounts.json';
 
 /** State and actions for the Chart of Accounts page. */
 export function useChartOfAccount() {
@@ -27,7 +27,7 @@ export function useChartOfAccount() {
     setIsBusy(true);
     setError('');
     try {
-      const payload = await api.post(`${config.endpoint}/get-all`, { limit: 200 });
+      const payload = await api.post(`/chart-of-accounts/get-all`, { limit: 200 });
       setListData(payload.data);
     } catch (loadError) {
       setError(loadError.message);
@@ -41,12 +41,12 @@ export function useChartOfAccount() {
   }, [getAll]);
 
   const handleCreate = () => {
-    setFormData(toFormValues({}, config.fields, config.defaults));
+    setFormData(toFormValues({}, chartOfAccounts));
     setError('');
   };
 
   const handleEdit = (row) => {
-    setFormData({ ...toFormValues(row, config.fields, config.defaults), id: row.id });
+    setFormData({ ...toFormValues(row, chartOfAccounts), id: row.id });
     setError('');
   };
 
@@ -63,28 +63,22 @@ export function useChartOfAccount() {
     event?.preventDefault();
     setError('');
 
-    const errors = config.fields
-      .map((field) => validateField(field, formData[field.name], Boolean(formData?.id)))
-      .filter(Boolean);
+    const errors = validateFields(chartOfAccounts, formData);
 
     if (errors.length) {
       setError(errors[0]);
       return;
     }
 
-    const payload = {};
-    for (const field of config.fields) {
-      const raw = formData[field.name];
-      payload[field.name] = raw === undefined || raw === '' ? null : raw;
-    }
+    const payload = toPayload(chartOfAccounts, formData);
 
     setIsBusy(true);
     try {
       if (formData.id) {
-        await api.post(`${config.endpoint}/update`, { id: formData.id, ...payload });
+        await api.post(`/chart-of-accounts/update`, { id: formData.id, ...payload });
         toast.success('Account updated');
       } else {
-        await api.post(`${config.endpoint}/create`, payload);
+        await api.post(`/chart-of-accounts/create`, payload);
         toast.success('Account created');
       }
       handleClose();
@@ -105,7 +99,7 @@ export function useChartOfAccount() {
     if (!confirmed) return;
 
     try {
-      await api.post(`${config.endpoint}/delete`, { id: row.id });
+      await api.post(`/chart-of-accounts/delete`, { id: row.id });
       toast.success('Account deleted');
       await getAll();
     } catch (deleteError) {

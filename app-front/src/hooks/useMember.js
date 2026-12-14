@@ -1,10 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/api/client.js";
-import { useConfirm } from "@/components/ConfirmDialog.jsx";
-import { useToast } from "@/components/Toast.jsx";
-import { useAlert } from "@/hooks/useAlert.jsx";
-import { toFormValues, validateField } from "@/lib/useResourcePage.js";
-import config from "@/models/members.json";
+import { useConfirm } from "@/context/ConfirmDialog.jsx";
+import { useToast } from "@/context/Toast.jsx";
+import { useAlert } from "@/context/AlertContext.jsx";
+import {
+  toFormValues,
+  validateFields,
+  toPayload,
+} from "@/models/validate.js";
+import members from "@/models/members.json";
 
 /** State and actions for the Members page (list, create, edit and delete). */
 export function useMember() {
@@ -47,7 +51,7 @@ export function useMember() {
 
   const handleCreate = () => {
     setError("");
-    setFormData(toFormValues({}, config.fields, config.defaults));
+    setFormData(toFormValues({}, members));
     setPgView("form");
     setPgName({
       title: "New Member",
@@ -84,22 +88,14 @@ export function useMember() {
     event?.preventDefault();
     setError("");
 
-    const errors = config.fields
-      .map((field) =>
-        validateField(field, formData[field.name], Boolean(formData?.id)),
-      )
-      .filter(Boolean);
+    const errors = validateFields(members, formData);
 
     if (errors.length) {
       setError(errors[0]);
       return;
     }
 
-    const payload = {};
-    for (const field of config.fields) {
-      const raw = formData[field.name];
-      payload[field.name] = raw === undefined || raw === "" ? null : raw;
-    }
+    const payload = toPayload(members, formData);
 
     setIsBusy(true);
     try {

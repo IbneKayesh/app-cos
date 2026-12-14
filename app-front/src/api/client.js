@@ -1,13 +1,9 @@
+import { getItem } from "@/lib/storage.js";
+
 /** Every API route is POST, so this client only sends POST requests. */
-const STORAGE_KEY = "coop_member";
 
 async function post(path, body = {}) {
-  let user_info = {};
-  try {
-    user_info = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}") || {};
-  } catch {
-    user_info = {};
-  }
+  const user_info = getItem("session", {}) || {};
 
   const requestBody = {
     ...body,

@@ -2,7 +2,6 @@ import { useState } from "react";
 import Button from "@/components/Button.jsx";
 import { IconEdit, IconTrash } from "@/icons/index.jsx";
 import DataTable from "@/components/DataTable.jsx";
-import config from "@/models/products.json";
 
 /** Table view of the product list; data and actions come from ProductPage. */
 export default function ProductList({ rows, loading, onEdit, onDelete }) {
@@ -14,6 +13,33 @@ export default function ProductList({ rows, loading, onEdit, onDelete }) {
     { key: "product_category", label: "Category" },
     { key: "description", label: "Description" },
     { key: "status", label: "Status", badge: true },
+    {
+      key: "#",
+      label: "Action",
+      className: "actions-col",
+      sortable: false,
+      body: (row) => (
+        <>
+          <Button
+            variant="link"
+            size="sm"
+            icon={<IconEdit />}
+            onClick={() => onEdit(row)}
+          >
+            Edit
+          </Button>
+          <Button
+            variant="link"
+            size="sm"
+            className="danger"
+            icon={<IconTrash />}
+            onClick={() => onDelete(row)}
+          >
+            Delete
+          </Button>
+        </>
+      ),
+    },
   ];
 
   return (
@@ -22,30 +48,8 @@ export default function ProductList({ rows, loading, onEdit, onDelete }) {
       rows={rows}
       loading={loading}
       emptyText="No products found"
-      searchPlaceholder={config.searchPlaceholder}
+      searchPlaceholder={"Search here..."}
       exportFileName="products"
-      renderActions={(row) => (
-        <>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="link-btn"
-            icon={<IconEdit />}
-            onClick={() => onEdit(row)}
-          >
-            Edit
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="link-btn danger"
-            icon={<IconTrash />}
-            onClick={() => onDelete(row)}
-          >
-            Delete
-          </Button>
-        </>
-      )}
     />
   );
 }

@@ -22,6 +22,66 @@ export default function LoanList({
 
   const pure = (row) => ['Applied', 'Approved'].includes(row.status);
 
+  const tbColumns = [
+    { key: 'loan_no', label: 'Loan No' },
+    { key: 'member_name', label: 'Member' },
+    { key: 'principal_amount', label: 'Principal', type: 'money' },
+    { key: 'profit_rate', label: 'Profit Rate %' },
+    { key: 'total_installments', label: 'Installments' },
+    { key: 'outstanding_principal', label: 'Outstanding', type: 'money' },
+    { key: 'disbursement_date', label: 'Disbursed', type: 'date' },
+    { key: 'status', label: 'Status', badge: true },
+    {
+      key: '#',
+      label: 'Action',
+      className: 'actions-col',
+      sortable: false,
+      body: (row) => (
+        <>
+          {row.status === 'Applied' && (
+            <Button variant="link" size="sm" onClick={() => onApprove(row)}>
+              Approve
+            </Button>
+          )}
+          {row.status === 'Approved' && (
+            <Button variant="link" size="sm" onClick={() => onAction('disburse', row)}>
+              Disburse
+            </Button>
+          )}
+          {row.status === 'Active' && (
+            <Button variant="link" size="sm" onClick={() => onAction('collect', row)}>
+              Collect
+            </Button>
+          )}
+          {['Active', 'Closed'].includes(row.status) && (
+            <Button variant="link" size="sm" onClick={() => onAction('penalty', row)}>
+              Penalty
+            </Button>
+          )}
+          {!pure(row) && (
+            <Button variant="link" size="sm" onClick={() => onSchedule(row)}>
+              Schedule
+            </Button>
+          )}
+          <Button variant="link" size="sm" icon={<IconEdit />} onClick={() => onEdit(row)}>
+            Edit
+          </Button>
+          {pure(row) && (
+            <Button
+              variant="link"
+              size="sm"
+              className="danger"
+              icon={<IconTrash />}
+              onClick={() => onDelete(row)}
+            >
+              Delete
+            </Button>
+          )}
+        </>
+      ),
+    },
+  ];
+
   return (
     <>
       {STATUS_FILTER && (
@@ -37,55 +97,12 @@ export default function LoanList({
       )}
 
       <DataTable
-        columns={config.columns}
+        columns={tbColumns}
         rows={visibleRows}
         loading={loading}
         emptyText="No loans found"
-        searchPlaceholder={config.searchPlaceholder}
+        searchPlaceholder={"Search here..."}
         exportFileName="loans"
-        renderActions={(row) => (
-          <>
-            {row.status === 'Applied' && (
-              <Button variant="ghost" size="sm" className="link-btn" onClick={() => onApprove(row)}>
-                Approve
-              </Button>
-            )}
-            {row.status === 'Approved' && (
-              <Button variant="ghost" size="sm" className="link-btn" onClick={() => onAction('disburse', row)}>
-                Disburse
-              </Button>
-            )}
-            {row.status === 'Active' && (
-              <Button variant="ghost" size="sm" className="link-btn" onClick={() => onAction('collect', row)}>
-                Collect
-              </Button>
-            )}
-            {['Active', 'Closed'].includes(row.status) && (
-              <Button variant="ghost" size="sm" className="link-btn" onClick={() => onAction('penalty', row)}>
-                Penalty
-              </Button>
-            )}
-            {!pure(row) && (
-              <Button variant="ghost" size="sm" className="link-btn" onClick={() => onSchedule(row)}>
-                Schedule
-              </Button>
-            )}
-            <Button variant="ghost" size="sm" className="link-btn" icon={<IconEdit />} onClick={() => onEdit(row)}>
-              Edit
-            </Button>
-            {pure(row) && (
-              <Button
-                variant="ghost"
-                size="sm"
-                className="link-btn danger"
-                icon={<IconTrash />}
-                onClick={() => onDelete(row)}
-              >
-                Delete
-              </Button>
-            )}
-          </>
-        )}
       />
     </>
   );

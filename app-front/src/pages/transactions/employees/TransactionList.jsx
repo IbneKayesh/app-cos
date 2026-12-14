@@ -11,6 +11,24 @@ export default function TransactionList({ rows, loading, onView }) {
     { key: "total_debit", label: "Amount", type: "money" },
     { key: "branch_name", label: "Branch" },
     { key: "status", label: "Status", badge: true },
+    {
+      key: "#",
+      label: "Action",
+      className: "actions-col",
+      sortable: false,
+      body: (row) => (
+        <>
+          <Button
+            variant="link"
+            size="sm"
+            icon={<IconEye />}
+            onClick={() => onView(row)}
+          >
+            View
+          </Button>
+        </>
+      ),
+    },
   ];
   return (
     <DataTable
@@ -20,19 +38,6 @@ export default function TransactionList({ rows, loading, onView }) {
       emptyText={`No transactions yet`}
       searchPlaceholder="Search journal no or narration..."
       exportFileName={`transactions`}
-      renderActions={(row) => (
-        <>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="link-btn"
-            icon={<IconEye />}
-            onClick={() => onView(row)}
-          >
-            View
-          </Button>
-        </>
-      )}
     />
   );
 }

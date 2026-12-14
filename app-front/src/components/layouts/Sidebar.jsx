@@ -2,17 +2,23 @@ import { useEffect, useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext.jsx";
 import Button from "@/components/Button.jsx";
+import { getItem, setItem } from "@/lib/storage.js";
 import {
+  IconClose,
   IconFile,
   IconFolderClosed,
   IconFolderOpen,
   IconLogout,
+  IconSearch,
 } from "@/icons/index.jsx";
 
 export const NAV_GROUPS = [
   {
     label: "Overview",
-    items: [{ to: "/", label: "Dashboard", end: true }],
+    items: [
+      { to: "/", label: "Dashboard", end: true },
+      { to: "/examples", label: "Examples", dev: true },
+    ],
   },
   {
     label: "Members & Accounts",
@@ -58,15 +64,36 @@ export const NAV_GROUPS = [
 
 /** Sidebar navigation, brand and signed-in user footer. */
 export default function Sidebar({ hidden, menuOpen, onCloseMenu }) {
-  const { member, logout } = useAuth();
+  const { logout } = useAuth();
   const location = useLocation();
-  const [openGroups, setOpenGroups] = useState(() =>
-    Object.fromEntries(NAV_GROUPS.map((group) => [group.label, true])),
-  );
+  const [openGroups, setOpenGroups] = useState(() => ({
+    ...Object.fromEntries(NAV_GROUPS.map((group) => [group.label, true])),
+    ...getItem('openGroups', {}),
+  }));
+  const [query, setQuery] = useState("");
+
+  // Dev-only items, such as Examples, are hidden in a production build.
+  const groups = NAV_GROUPS.map((group) => ({
+    ...group,
+    items: group.items.filter((item) => !item.dev || import.meta.env.DEV),
+  })).filter((group) => group.items.length > 0);
+
+  const needle = query.trim().toLowerCase();
+  const matches = needle
+    ? groups.flatMap((group) =>
+        group.items
+          .filter((item) => item.label.toLowerCase().includes(needle))
+          .map((item) => ({ ...item, group: group.label })),
+      )
+    : [];
+
+  useEffect(() => {
+    setItem('openGroups', openGroups);
+  }, [openGroups]);
 
   // Make sure the group holding the current page is expanded.
   useEffect(() => {
-    const activeGroup = NAV_GROUPS.find((group) =>
+    const activeGroup = groups.find((group) =>
       group.items.some((item) =>
         item.end
           ? location.pathname === item.to
@@ -86,33 +113,70 @@ export default function Sidebar({ hidden, menuOpen, onCloseMenu }) {
   const toggleGroup = (label) =>
     setOpenGroups((current) => ({ ...current, [label]: !current[label] }));
 
-  const initials = (member?.name_en || "?")
-    .split(" ")
-    .map((part) => part[0])
-    .slice(0, 2)
-    .join("")
-    .toUpperCase();
-
   return (
     <>
       <aside
         className={`sidebar ${hidden ? "sidebar-hidden" : ""} ${menuOpen ? "sidebar-open" : ""}`}
       >
-        <div className="brand">
-          <span className="brand-mark">S</span>
-          <span className="brand-text">
-            <strong>Samriddhi</strong>
-            <small>Co-operative Society</small>
-          </span>
+        <div className="sidebar-search">
+          <IconSearch size={14} className="sidebar-search-icon" />
+          <input
+            type="search"
+            className="sidebar-search-input"
+            value={query}
+            placeholder="Search menus..."
+            aria-label="Search menus"
+            onChange={(event) => setQuery(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Escape") setQuery("");
+            }}
+          />
+          {query && (
+            <button
+              type="button"
+              className="sidebar-search-clear"
+              aria-label="Clear search"
+              onClick={() => setQuery("")}
+            >
+              <IconClose size={12} />
+            </button>
+          )}
         </div>
 
         <nav className="nav">
-          {NAV_GROUPS.map((group) => (
+          {needle ? (
+            matches.length > 0 ? (
+              <div className="nav-group">
+                <span className="nav-search-label">
+                  {matches.length} {matches.length === 1 ? "result" : "results"}
+                </span>
+                {matches.map((item) => (
+                  <NavLink
+                    key={item.to}
+                    to={item.to}
+                    end={item.end}
+                    title={`${item.group} · ${item.label}`}
+                    className={({ isActive }) =>
+                      `nav-link ${isActive ? "active" : ""}`
+                    }
+                    onClick={onCloseMenu}
+                  >
+                    <IconFile size={14} />
+                    <span className="nav-label">{item.label}</span>
+                  </NavLink>
+                ))}
+              </div>
+            ) : (
+              <p className="nav-search-empty">No menu matches “{query.trim()}”.</p>
+            )
+          ) : (
+            groups.map((group) => (
             <div className="nav-group" key={group.label}>
               <button
                 type="button"
                 className={`nav-group-toggle ${openGroups[group.label] ? "is-open" : ""}`}
                 aria-expanded={Boolean(openGroups[group.label])}
+                aria-controls={`nav-group-${group.label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
                 onClick={() => toggleGroup(group.label)}
               >
                 {openGroups[group.label] ? (
@@ -123,8 +187,12 @@ export default function Sidebar({ hidden, menuOpen, onCloseMenu }) {
                 <span className="nav-group-label">{group.label}</span>
               </button>
 
-              {openGroups[group.label] &&
-                group.items.map((item) => (
+              <div
+                id={`nav-group-${group.label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
+                className="nav-items"
+                hidden={!openGroups[group.label]}
+              >
+                {group.items.map((item) => (
                   <NavLink
                     key={item.to}
                     to={item.to}
@@ -133,25 +201,19 @@ export default function Sidebar({ hidden, menuOpen, onCloseMenu }) {
                     className={({ isActive }) =>
                       `nav-link ${isActive ? "active" : ""}`
                     }
+                    onClick={onCloseMenu}
                   >
                     <IconFile size={14} />
                     <span className="nav-label">{item.label}</span>
                   </NavLink>
                 ))}
+              </div>
             </div>
-          ))}
+            ))
+          )}
         </nav>
 
         <div className="sidebar-footer">
-          <div className="user-chip">
-            <span className="avatar">{initials}</span>
-            <span className="user-meta">
-              <strong>{member?.name_en}</strong>
-              <small>
-                {member?.member_role} · {member?.branch_name}
-              </small>
-            </span>
-          </div>
           <Button
             variant="ghost"
             size="sm"

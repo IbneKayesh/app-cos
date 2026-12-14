@@ -1,34 +1,48 @@
 import Button from '@/components/Button.jsx';
 import { IconEdit, IconTrash } from '@/icons/index.jsx';
 import DataTable from '@/components/DataTable.jsx';
-import config from '@/models/expense-categories.json';
 
 /** Table view of expense categories. */
 export default function ExpenseCategoryList({ rows, loading, onEdit, onDelete }) {
-  return (
-    <DataTable
-      columns={config.columns}
-      rows={rows}
-      loading={loading}
-      emptyText="No expense categories found"
-      searchPlaceholder={config.searchPlaceholder}
-      exportFileName="expense-categories"
-      renderActions={(row) => (
+  const tbColumns = [
+    { key: 'code', label: 'Code' },
+    { key: 'name_en', label: 'Category' },
+    { key: 'account_name', label: 'Expense Ledger' },
+    { key: 'party_name', label: 'Sub-ledger Party' },
+    { key: 'description', label: 'Description' },
+    { key: 'status', label: 'Status', badge: true },
+    {
+      key: '#',
+      label: 'Action',
+      className: 'actions-col',
+      sortable: false,
+      body: (row) => (
         <>
-          <Button variant="ghost" size="sm" className="link-btn" icon={<IconEdit />} onClick={() => onEdit(row)}>
+          <Button variant="link" size="sm" icon={<IconEdit />} onClick={() => onEdit(row)}>
             Edit
           </Button>
           <Button
-            variant="ghost"
+            variant="link"
             size="sm"
-            className="link-btn danger"
+            className="danger"
             icon={<IconTrash />}
             onClick={() => onDelete(row)}
           >
             Delete
           </Button>
         </>
-      )}
+      ),
+    },
+  ];
+
+  return (
+    <DataTable
+      columns={tbColumns}
+      rows={rows}
+      loading={loading}
+      emptyText="No expense categories found"
+      searchPlaceholder={"Search here..."}
+      exportFileName="expense-categories"
     />
   );
 }

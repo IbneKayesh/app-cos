@@ -1,5 +1,17 @@
-import { createContext, useCallback, useContext, useMemo, useState } from 'react';
-import { IconClose } from '@/icons/index.jsx';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import {
+  IconCheckCircle,
+  IconClose,
+  IconInfo,
+  IconWarning,
+} from '@/icons/index.jsx';
+
+const ALERT_ICONS = {
+  danger: <IconWarning size={16} />,
+  warning: <IconWarning size={16} />,
+  success: <IconCheckCircle size={16} />,
+  info: <IconInfo size={16} />,
+};
 
 const AlertContext = createContext(null);
 
@@ -20,6 +32,12 @@ export function AlertProvider({ children }) {
   }, []);
 
   const hide = useCallback(() => setAlert(null), []);
+
+  // The toast stack moves down while an alert shows at the top center.
+  useEffect(() => {
+    document.body.classList.toggle('has-alert', Boolean(alert));
+    return () => document.body.classList.remove('has-alert');
+  }, [alert]);
 
   const value = useMemo(
     () => ({
@@ -42,6 +60,7 @@ export function AlertProvider({ children }) {
             className={`alert alert-${alert.variant}`}
             role={alert.variant === 'danger' ? 'alert' : 'status'}
           >
+            <span className="alert-icon">{ALERT_ICONS[alert.variant]}</span>
             <span className="alert-message">{alert.text}</span>
             <button
               type="button"
@@ -49,7 +68,7 @@ export function AlertProvider({ children }) {
               aria-label="Dismiss alert"
               onClick={hide}
             >
-              <IconClose size={14} />
+              <IconClose size={16} />
             </button>
           </div>
         </div>

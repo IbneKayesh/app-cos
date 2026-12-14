@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '@/api/client.js';
-import { useAlert } from '@/hooks/useAlert.jsx';
+import { useAlert } from '@/context/AlertContext.jsx';
 
 export const REPORT_TABS = [
   { id: 'pnl', label: 'Profit & Loss' },

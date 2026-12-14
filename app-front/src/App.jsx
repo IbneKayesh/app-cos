@@ -1,4 +1,5 @@
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { useEffect } from 'react';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import Layout from '@/components/layouts/Layout.jsx';
 import Login from '@/pages/Login.jsx';
 import Dashboard from '@/pages/Dashboard.jsx';
@@ -35,10 +36,58 @@ import MemberGroupPage from '@/pages/member-group/MemberGroupPage.jsx';
 import MemberGroupDetailPage from '@/pages/member-group/MemberGroupDetailPage.jsx';
 import EmployeeAccountPage from '@/pages/employee-account/EmployeeAccountPage.jsx';
 import JLReportsPage from '@/pages/reports/JLReportsPage.jsx';
+import ExamplePage from '@/pages/ExamplePage.jsx';
 import { useAuth } from '@/context/AuthContext.jsx';
+
+const APP_NAME = 'Samriddhi Co-operative Society';
+
+const PAGE_TITLES = {
+  '/': 'Dashboard',
+  '/members': 'Members',
+  '/savings': 'Savings',
+  '/savings/transactions': 'Savings Entries',
+  '/dps': 'DPS',
+  '/employee/transactions': 'Employee Entries',
+  '/fdr': 'FDR',
+  '/fdr/transactions': 'FDR Entries',
+  '/loans': 'Loans',
+  '/transfers': 'Transfers',
+  '/transfers/member': 'Member Transfers',
+  '/groups': 'Member Groups',
+  '/employee-accounts': 'Employee Accounts',
+  '/journals': 'Journals',
+  '/reports': 'Reports',
+  '/parties': 'Parties',
+  '/financial-years': 'Financial Years',
+  '/accounting-periods': 'Accounting Periods',
+  '/expenses': 'Expenses',
+  '/expense-categories': 'Expense Categories',
+  '/chart-of-accounts': 'Chart of Accounts',
+  '/branches-coa': 'Branch COA',
+  '/audit-logs': 'Audit Logs',
+  '/society': 'Society',
+  '/branches': 'Branches',
+  '/products': 'Products',
+  '/examples': 'Examples',
+};
+
+/** Longest known route that starts the current path, so detail pages get a name. */
+function pageTitle(pathname) {
+  if (PAGE_TITLES[pathname]) return PAGE_TITLES[pathname];
+  const match = Object.keys(PAGE_TITLES)
+    .filter((path) => path !== '/' && pathname.startsWith(`${path}/`))
+    .sort((a, b) => b.length - a.length)[0];
+  return match ? PAGE_TITLES[match] : null;
+}
 
 export default function App() {
   const { member } = useAuth();
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    const title = pageTitle(pathname);
+    document.title = title ? `${title} · ${APP_NAME}` : APP_NAME;
+  }, [pathname]);
 
   if (!member) return <Login />;
 
@@ -75,6 +124,9 @@ export default function App() {
         <Route path="/journals" element={<JournalPage />} />
         <Route path="/reports" element={<JLReportsPage />} />
         <Route path="/employee-accounts" element={<EmployeeAccountPage />} />
+        {import.meta.env.DEV && (
+          <Route path="/examples" element={<ExamplePage />} />
+        )}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Layout>

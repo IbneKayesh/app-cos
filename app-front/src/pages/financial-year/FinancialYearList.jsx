@@ -12,6 +12,36 @@ export default function FinancialYearList({ rows, loading, onEdit, onDelete }) {
   const [status, setStatus] = useState('');
   const visibleRows = status ? rows.filter((row) => row.status === status) : rows;
 
+  const tbColumns = [
+    { key: 'year_name', label: 'Financial Year' },
+    { key: 'start_date', label: 'Start Date', type: 'date' },
+    { key: 'end_date', label: 'End Date', type: 'date' },
+    { key: 'is_current', label: 'Current', type: 'boolean' },
+    { key: 'status', label: 'Status', badge: true },
+    {
+      key: '#',
+      label: 'Action',
+      className: 'actions-col',
+      sortable: false,
+      body: (row) => (
+        <>
+          <Button variant="link" size="sm" icon={<IconEdit />} onClick={() => onEdit(row)}>
+            Edit
+          </Button>
+          <Button
+            variant="link"
+            size="sm"
+            className="danger"
+            icon={<IconTrash />}
+            onClick={() => onDelete(row)}
+          >
+            Delete
+          </Button>
+        </>
+      ),
+    },
+  ];
+
   return (
     <>
       {STATUS_FILTER && (
@@ -27,28 +57,12 @@ export default function FinancialYearList({ rows, loading, onEdit, onDelete }) {
       )}
 
       <DataTable
-        columns={config.columns}
+        columns={tbColumns}
         rows={visibleRows}
         loading={loading}
         emptyText="No financial years found"
-        searchPlaceholder={config.searchPlaceholder}
+        searchPlaceholder={"Search here..."}
         exportFileName="financial-years"
-        renderActions={(row) => (
-          <>
-            <Button variant="ghost" size="sm" className="link-btn" icon={<IconEdit />} onClick={() => onEdit(row)}>
-              Edit
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="link-btn danger"
-              icon={<IconTrash />}
-              onClick={() => onDelete(row)}
-            >
-              Delete
-            </Button>
-          </>
-        )}
       />
     </>
   );

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Button from '@/components/Button.jsx';
 import InputText from '@/components/InputText.jsx';
 import { formatCell, statusClass } from '@/lib/format.js';
+import { IconDownload, IconFolderClosed } from '@/icons/index.jsx';
 
 function downloadCsv(columns, rows, fileName) {
   const escape = (value) =>
@@ -51,7 +52,17 @@ function compareRows(a, b, key, type, direction) {
  * Search, sorting and paging act on every row passed in. Search and paging
  * can also be server-controlled by passing `onSearchChange` / `onPageChange`.
  *
- * columns: [{ key, label, type, badge, align, sortable }]
+ * columns: [{ key, label, type, badge, align, sortable, className, body, footer }]
+ *
+ * The footer has a page size list: 25, 50, 75 and 100 rows. It is hidden
+ * when paging is server-controlled.
+ *
+ * `rowKey` names the field used as the React key (default 'id'); a row
+ * without that field falls back to its index.
+ *
+ * `body(row, index)` renders a cell, instead of the value from `row[key]`.
+ * `footer(rows)` renders a footer cell for that column; `rows` are the rows
+ * after search and sort. The `footer` prop replaces the whole footer row.
  */
 export default function DataTable({
   columns,
@@ -59,7 +70,6 @@ export default function DataTable({
   loading = false,
   emptyText = 'No records found',
   onRowClick,
-  renderActions,
   footer,
   search,
   onSearchChange,
@@ -70,7 +80,8 @@ export default function DataTable({
   pages,
   onPageChange,
   total,
-  pageSize = 10,
+  pageSize = 25,
+  rowKey = 'id',
   paginate = true,
   exportFileName,
   exportable = true,
@@ -81,6 +92,20 @@ export default function DataTable({
   const [query, setQuery] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [sort, setSort] = useState(null);
+  const [size, setSize] = useState(pageSize);
+
+  // Follow the prop if the parent changes it later.
+  useEffect(() => {
+    setSize(pageSize);
+    setCurrentPage(1);
+  }, [pageSize]);
+
+  // The prop size is always offered, even when a page sets its own value.
+  const sizeOptions = useMemo(() => {
+    const options = [25, 50, 75, 100];
+    if (!options.includes(pageSize)) options.push(pageSize);
+    return options.sort((a, b) => a - b);
+  }, [pageSize]);
 
   const searchValue = searchControlled ? search ?? '' : query;
 
@@ -104,7 +129,7 @@ export default function DataTable({
 
   const pageCount = pagingControlled
     ? Math.max(1, Number(pages) || 1)
-    : Math.max(1, Math.ceil(sortedRows.length / Math.max(1, pageSize)));
+    : Math.max(1, Math.ceil(sortedRows.length / Math.max(1, size)));
 
   const activePage = Math.min(
     Math.max(1, pagingControlled ? Number(page) || 1 : currentPage),
@@ -115,7 +140,7 @@ export default function DataTable({
     ? sortedRows
     : pagingControlled
       ? sortedRows
-      : sortedRows.slice((activePage - 1) * pageSize, activePage * pageSize);
+      : sortedRows.slice((activePage - 1) * size, activePage * size);
 
   const recordCount = pagingControlled ? Number(total ?? rows.length) : sortedRows.length;
 
@@ -144,7 +169,8 @@ export default function DataTable({
     else setCurrentPage(clamped);
   };
 
-  const columnCount = columns.length + (renderActions ? 1 : 0);
+  const columnCount = columns.length;
+  const hasColumnFooter = columns.some((column) => typeof column.footer === 'function');
 
   return (
     <div className="data-table">
@@ -154,6 +180,7 @@ export default function DataTable({
             <InputText
               className="data-table-search"
               type="search"
+              aria-label={searchPlaceholder}
               placeholder={searchPlaceholder}
               value={searchValue}
               onChange={handleSearch}
@@ -166,10 +193,12 @@ export default function DataTable({
             <Button
               variant="secondary"
               size="sm"
+              aria-label="Export CSV"
+              title="Export CSV"
               disabled={!sortedRows.length}
               onClick={() => downloadCsv(columns, sortedRows, exportFileName)}
             >
-              Export
+              <IconDownload />
             </Button>
           )}
         </div>
@@ -186,7 +215,10 @@ export default function DataTable({
                 return (
                   <th
                     key={column.key}
-                    className={column.align === 'right' ? 'align-right' : undefined}
+                    scope="col"
+                    className={[column.align === 'right' ? 'align-right' : '', column.className ?? '']
+                      .join(' ')
+                      .trim() || undefined}
                     aria-sort={
                       active ? (sort.direction === 'asc' ? 'ascending' : 'descending') : 'none'
                     }
@@ -208,7 +240,6 @@ export default function DataTable({
                   </th>
                 );
               })}
-              {renderActions && <th className="actions-col">Actions</th>}
             </tr>
           </thead>
 
@@ -216,7 +247,10 @@ export default function DataTable({
             {loading && (
               <tr>
                 <td colSpan={columnCount} className="empty">
-                  Loading...
+                  <span className="table-state">
+                    <span className="spinner" aria-hidden="true" />
+                    Loading...
+                  </span>
                 </td>
               </tr>
             )}
@@ -224,24 +258,44 @@ export default function DataTable({
             {!loading && visibleRows.length === 0 && (
               <tr>
                 <td colSpan={columnCount} className="empty">
-                  {emptyText}
+                  <span className="table-state">
+                    <IconFolderClosed size={18} />
+                    {emptyText}
+                  </span>
                 </td>
               </tr>
             )}
 
             {!loading &&
-              visibleRows.map((row) => (
+              visibleRows.map((row, rowIndex) => (
                 <tr
-                  key={row.id}
+                  key={row[rowKey] ?? rowIndex}
                   className={onRowClick ? 'clickable' : undefined}
+                  tabIndex={onRowClick ? 0 : undefined}
                   onClick={onRowClick ? () => onRowClick(row) : undefined}
+                  onKeyDown={
+                    onRowClick
+                      ? (event) => {
+                          if (event.key === 'Enter' || event.key === ' ') {
+                            event.preventDefault();
+                            onRowClick(row);
+                          }
+                        }
+                      : undefined
+                  }
                 >
                   {columns.map((column) => (
                     <td
                       key={column.key}
-                      className={column.align === 'right' ? 'align-right' : undefined}
+                      className={
+                        [column.align === 'right' ? 'align-right' : '', column.className ?? '']
+                          .join(' ')
+                          .trim() || undefined
+                      }
                     >
-                      {column.badge ? (
+                      {typeof column.body === 'function' ? (
+                        column.body(row, rowIndex)
+                      ) : column.badge ? (
                         <span className={statusClass(row[column.key])}>
                           {formatCell(row[column.key])}
                         </span>
@@ -250,17 +304,32 @@ export default function DataTable({
                       )}
                     </td>
                   ))}
-
-                  {renderActions && (
-                    <td className="actions-col" onClick={(event) => event.stopPropagation()}>
-                      {renderActions(row)}
-                    </td>
-                  )}
                 </tr>
               ))}
           </tbody>
 
-          {footer && <tfoot>{footer}</tfoot>}
+          {footer ? (
+            <tfoot>{footer}</tfoot>
+          ) : (
+            hasColumnFooter && (
+              <tfoot>
+                <tr>
+                  {columns.map((column) => (
+                    <td
+                      key={column.key}
+                      className={
+                        [column.align === 'right' ? 'align-right' : '', column.className ?? '']
+                          .join(' ')
+                          .trim() || undefined
+                      }
+                    >
+                      {typeof column.footer === 'function' ? column.footer(sortedRows) : null}
+                    </td>
+                  ))}
+                </tr>
+              </tfoot>
+            )
+          )}
         </table>
       </div>
 
@@ -269,6 +338,28 @@ export default function DataTable({
           <span>{recordCount} record(s)</span>
 
           <div className="pager">
+            {!pagingControlled && (
+              <label className="page-size">
+                Rows
+                <select
+                  className="page-size-select"
+                  value={size}
+                  disabled={loading}
+                  aria-label="Rows per page"
+                  onChange={(event) => {
+                    setSize(Number(event.target.value));
+                    if (!pagingControlled) setCurrentPage(1);
+                  }}
+                >
+                  {sizeOptions.map((option) => (
+                    <option key={option} value={option}>
+                      {option}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+
             <Button
               variant="secondary"
               size="sm"

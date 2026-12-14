@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { IconChevronDown } from '@/icons/index.jsx';
 
@@ -12,6 +12,7 @@ import { IconChevronDown } from '@/icons/index.jsx';
  *   optionGrid="code:Code,name_en:Name,opening_date:Date"
  *
  * Items are sorted by label and filtered from the search box inside the panel.
+ * Pass `sort={false}` to keep the order of `options`.
  * Selecting an option calls `onChange({ target: { value, name } })` with the
  * value as a string, matching the native <select> contract.
  */
@@ -22,6 +23,7 @@ export default function Dropdown({
   optionValue = 'value',
   optionLabel = 'label',
   optionGrid = '',
+  sort = false,
   placeholder = 'Select...',
   wide = false,
   error = '',
@@ -32,6 +34,9 @@ export default function Dropdown({
   name,
   ...props
 }) {
+  const autoId = useId();
+  const errorId = error ? `${autoId}-error` : undefined;
+
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
@@ -68,10 +73,15 @@ export default function Dropdown({
 
   const sortedItems = useMemo(
     () =>
-      [...items].sort((a, b) =>
-        a.label.localeCompare(b.label, undefined, { numeric: true, sensitivity: 'base' }),
-      ),
-    [items],
+      sort
+        ? [...items].sort((a, b) =>
+            a.label.localeCompare(b.label, undefined, {
+              numeric: true,
+              sensitivity: 'base',
+            }),
+          )
+        : items,
+    [items, sort],
   );
 
   const filteredItems = useMemo(() => {
@@ -204,6 +214,8 @@ export default function Dropdown({
         className={`input dropdown-trigger ${error ? 'input-error' : ''}`.trim()}
         aria-haspopup="listbox"
         aria-expanded={open}
+        aria-invalid={error ? 'true' : undefined}
+        aria-describedby={errorId}
         disabled={disabled}
         onClick={() => (open ? close() : openPanel())}
         onKeyDown={onTriggerKeyDown}
@@ -301,7 +313,11 @@ export default function Dropdown({
         {required && <em className="required">*</em>}
       </span>
       {trigger}
-      {error && <small className="field-error">{error}</small>}
+      {error && (
+        <small className="field-error" id={errorId}>
+          {error}
+        </small>
+      )}
     </label>
   );
 }

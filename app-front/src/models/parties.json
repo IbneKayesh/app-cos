@@ -1,95 +1,58 @@
 {
-  "endpoint": "/parties",
-  "title": "Parties",
-  "subtitle": "Sub-ledgers maintained under each chart-of-accounts ledger",
-  "searchPlaceholder": "Search party or source...",
-  "defaults": {
-    "status": "Active",
-    "source_type": "Member Accounts",
-    "party_date": "@today"
+  "account_id": {
+    "type": "string",
+    "label": "Ledger Account",
+    "required": true
   },
-  "columns": [
-    { "key": "party_name", "label": "Party" },
-    { "key": "source_type", "label": "Source" },
-    { "key": "account_code", "label": "Ledger Code" },
-    { "key": "account_name", "label": "Ledger Account" },
-    { "key": "branch_name", "label": "Branch" },
-    { "key": "party_date", "label": "Date", "type": "date" },
-    { "key": "status", "label": "Status", "badge": true }
-  ],
-  "filters": [
-    {
-      "name": "status",
-      "label": "Status",
-      "options": [
-        { "value": "Active", "label": "Active" },
-        { "value": "Inactive", "label": "Inactive" },
-        { "value": "Stopped", "label": "Stopped" }
-      ]
-    }
-  ],
-  "fields": [
-    {
-      "name": "account_id",
-      "label": "Ledger Account",
-      "type": "select",
-      "required": true,
-      "wide": true,
-      "optionsFrom": {
-        "endpoint": "/chart-of-accounts",
-        "labelTemplate": "{account_code} — {name_en}"
-      }
-    },
-    {
-      "name": "branch_id",
-      "label": "Branch",
-      "type": "select",
-      "required": false,
-      "optionsFrom": { "endpoint": "/branches", "labelKey": "name_en" }
-    },
-    {
-      "name": "source_type",
-      "label": "Source",
-      "type": "select",
-      "required": true,
-      "options": [
-        { "value": "Member Accounts", "label": "Member Accounts" },
-        { "value": "Expenses", "label": "Expenses" },
-        { "value": "Loans", "label": "Loans" },
-        { "value": "Other", "label": "Other" }
-      ]
-    },
-    {
-      "name": "chart_of_accounts_id",
-      "label": "Chart of Account",
-      "required": true
-    },
-    {
-      "name": "party_name",
-      "label": "Party Name",
-      "required": true,
-      "maxLength": 50
-    },
-    {
-      "name": "party_date",
-      "label": "Party Date",
-      "type": "date",
-      "required": true
-    },
-    { "name": "party_address", "label": "Address", "wide": true },
-    { "name": "current_balance", "label": "Current Balance", "wide": true },
-    { "name": "minimum_balance", "label": "Minimum Balance", "wide": true },
-    { "name": "maximum_balance", "label": "Maximum Balance", "wide": true },
-    {
-      "name": "status",
-      "label": "Status",
-      "type": "select",
-      "required": true,
-      "options": [
-        { "value": "Active", "label": "Active" },
-        { "value": "Inactive", "label": "Inactive" },
-        { "value": "Stopped", "label": "Stopped" }
-      ]
-    }
-  ]
+  "branch_id": {
+    "type": "string",
+    "label": "Branch",
+    "required": false
+  },
+  "source_type": {
+    "type": "string",
+    "label": "Source",
+    "required": true
+  },
+  "chart_of_accounts_id": {
+    "type": "string",
+    "label": "Chart of Account",
+    "required": true
+  },
+  "party_name": {
+    "type": "string",
+    "label": "Party Name",
+    "required": true,
+    "maxLength": 50
+  },
+  "party_date": {
+    "type": "date",
+    "label": "Party Date",
+    "required": true
+  },
+  "party_address": {
+    "type": "string",
+    "label": "Address",
+    "required": false
+  },
+  "current_balance": {
+    "type": "string",
+    "label": "Current Balance",
+    "required": false
+  },
+  "minimum_balance": {
+    "type": "string",
+    "label": "Minimum Balance",
+    "required": false
+  },
+  "maximum_balance": {
+    "type": "string",
+    "label": "Maximum Balance",
+    "required": false
+  },
+  "status": {
+    "type": "string",
+    "label": "Status",
+    "required": true
+  }
 }

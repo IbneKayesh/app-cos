@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '@/api/client.js';
-import { useConfirm } from '@/components/ConfirmDialog.jsx';
-import { useToast } from '@/components/Toast.jsx';
-import { useAlert } from '@/hooks/useAlert.jsx';
-import { toFormValues, validateField } from '@/lib/useResourcePage.js';
-import config from '@/models/fdr-accounts.json';
+import { useConfirm } from '@/context/ConfirmDialog.jsx';
+import { useToast } from '@/context/Toast.jsx';
+import { useAlert } from '@/context/AlertContext.jsx';
+import { toFormValues, validateFields, toPayload } from '@/models/validate.js';
+import fdrAccounts from '@/models/fdr-accounts.json';
 
 function toOptions(rows, label) {
   return rows.map((row) => ({
@@ -38,7 +38,7 @@ export function useFdrAccount() {
     setIsBusy(true);
     setError('');
     try {
-      const payload = await api.post(`${config.endpoint}/get-all`, { limit: 200 });
+      const payload = await api.post(`/fdr-accounts/get-all`, { limit: 200 });
       setListData(payload.data);
     } catch (loadError) {
       setError(loadError.message);
@@ -90,12 +90,12 @@ export function useFdrAccount() {
   }, []);
 
   const handleCreate = () => {
-    setFormData(toFormValues({}, config.fields, config.defaults));
+    setFormData(toFormValues({}, fdrAccounts));
     setError('');
   };
 
   const handleEdit = (row) => {
-    setFormData({ ...toFormValues(row, config.fields, config.defaults), id: row.id });
+    setFormData({ ...toFormValues(row, fdrAccounts), id: row.id });
     setError('');
   };
 
@@ -112,34 +112,22 @@ export function useFdrAccount() {
     event?.preventDefault();
     setError('');
 
-    const errors = config.fields
-      .map((field) => validateField(field, formData[field.name], Boolean(formData?.id)))
-      .filter(Boolean);
+    const errors = validateFields(fdrAccounts, formData);
 
     if (errors.length) {
       setError(errors[0]);
       return;
     }
 
-    const payload = {};
-    for (const field of config.fields) {
-      const raw = formData[field.name];
-      if (raw === undefined || raw === '') {
-        payload[field.name] = null;
-      } else if (field.type === 'number') {
-        payload[field.name] = Number(raw);
-      } else {
-        payload[field.name] = raw;
-      }
-    }
+    const payload = toPayload(fdrAccounts, formData);
 
     setIsBusy(true);
     try {
       if (formData.id) {
-        await api.post(`${config.endpoint}/update`, { id: formData.id, ...payload });
+        await api.post(`/fdr-accounts/update`, { id: formData.id, ...payload });
         toast.success('FDR account updated');
       } else {
-        await api.post(`${config.endpoint}/create`, payload);
+        await api.post(`/fdr-accounts/create`, payload);
         toast.success('FDR account created');
       }
       handleClose();
@@ -160,7 +148,7 @@ export function useFdrAccount() {
     if (!confirmed) return;
 
     try {
-      await api.post(`${config.endpoint}/delete`, { id: row.id });
+      await api.post(`/fdr-accounts/delete`, { id: row.id });
       toast.success('FDR account deleted');
       await getAll();
     } catch (deleteError) {

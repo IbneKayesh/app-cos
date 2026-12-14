@@ -28,6 +28,36 @@ export default function AccountingPeriodList({ rows, loading, onEdit, onDelete }
       (!yearId || row.financial_year_id === yearId),
   );
 
+  const tbColumns = [
+    { key: 'period_name', label: 'Period' },
+    { key: 'financial_year_name', label: 'Financial Year' },
+    { key: 'start_date', label: 'Start Date', type: 'date' },
+    { key: 'end_date', label: 'End Date', type: 'date' },
+    { key: 'status', label: 'Status', badge: true },
+    {
+      key: '#',
+      label: 'Action',
+      className: 'actions-col',
+      sortable: false,
+      body: (row) => (
+        <>
+          <Button variant="link" size="sm" icon={<IconEdit />} onClick={() => onEdit(row)}>
+            Edit
+          </Button>
+          <Button
+            variant="link"
+            size="sm"
+            className="danger"
+            icon={<IconTrash />}
+            onClick={() => onDelete(row)}
+          >
+            Delete
+          </Button>
+        </>
+      ),
+    },
+  ];
+
   return (
     <>
       <div className="table-filters">
@@ -52,28 +82,12 @@ export default function AccountingPeriodList({ rows, loading, onEdit, onDelete }
       </div>
 
       <DataTable
-        columns={config.columns}
+        columns={tbColumns}
         rows={visibleRows}
         loading={loading}
         emptyText="No accounting periods found"
-        searchPlaceholder={config.searchPlaceholder}
+        searchPlaceholder={"Search here..."}
         exportFileName="accounting-periods"
-        renderActions={(row) => (
-          <>
-            <Button variant="ghost" size="sm" className="link-btn" icon={<IconEdit />} onClick={() => onEdit(row)}>
-              Edit
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="link-btn danger"
-              icon={<IconTrash />}
-              onClick={() => onDelete(row)}
-            >
-              Delete
-            </Button>
-          </>
-        )}
       />
     </>
   );

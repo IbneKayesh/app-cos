@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/api/client.js";
-import { useConfirm } from "@/components/ConfirmDialog.jsx";
-import { useToast } from "@/components/Toast.jsx";
-import { useAlert } from "@/hooks/useAlert.jsx";
-import { toFormValues, validateField } from "@/lib/useResourcePage.js";
-import config from "@/models/savings-accounts.json";
+import { useConfirm } from "@/context/ConfirmDialog.jsx";
+import { useToast } from "@/context/Toast.jsx";
+import { useAlert } from "@/context/AlertContext.jsx";
+import { toFormValues, validateFields, toPayload } from "@/models/validate.js";
+import savingsAccounts from "@/models/savings-accounts.json";
 
 /** State and actions for the Savings Accounts page. */
 export function useSavingsAccount() {
@@ -92,7 +92,7 @@ export function useSavingsAccount() {
 
   const handleCreate = async () => {
     setError("");
-    setFormData(toFormValues({}, config.fields, config.defaults));
+    setFormData(toFormValues({}, savingsAccounts));
     setPgView("form");
     setPgName({
       title: "New Saving Account",
@@ -142,28 +142,14 @@ export function useSavingsAccount() {
     event?.preventDefault();
     setError("");
 
-    const errors = config.fields
-      .map((field) =>
-        validateField(field, formData[field.name], Boolean(formData?.id)),
-      )
-      .filter(Boolean);
+    const errors = validateFields(savingsAccounts, formData);
 
     if (errors.length) {
       setError(errors[0]);
       return;
     }
 
-    const payload = {};
-    for (const field of config.fields) {
-      const raw = formData[field.name];
-      if (raw === undefined || raw === "") {
-        payload[field.name] = null;
-      } else if (field.type === "number") {
-        payload[field.name] = Number(raw);
-      } else {
-        payload[field.name] = raw;
-      }
-    }
+    const payload = toPayload(savingsAccounts, formData);
 
     setIsBusy(true);
     try {

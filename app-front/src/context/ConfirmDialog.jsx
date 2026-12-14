@@ -1,19 +1,27 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import Button from '@/components/Button.jsx';
 import Modal from '@/components/Modal.jsx';
+import { IconCheck, IconClose, IconHelp } from '@/icons/index.jsx';
 
 const ConfirmContext = createContext(null);
 
 /**
  * Confirmation dialog built on Modal. Renders nothing while `open` is false.
+ * `icon` is a node shown before the title and colored by `variant`; it defaults
+ * to the question mark icon. `cancelIcon` and `confirmIcon` set the button
+ * icons and default to a cross and a check.
  */
 export function ConfirmDialog({
   open,
   title = 'Are you sure?',
   message,
+  cancelIcon = <IconClose size={14} />,
+  confirmIcon = <IconCheck size={14} />,
   confirmLabel = 'Confirm',
   cancelLabel = 'Cancel',
   variant = 'danger',
+  icon = <IconHelp size={16} />,
+  size = 'sm',
   loading = false,
   onConfirm,
   onCancel,
@@ -24,16 +32,32 @@ export function ConfirmDialog({
     <Modal
       title={title}
       label={title}
+      size={size}
+      closable={false}
+      className="confirm-dialog"
+      icon={
+        icon ? <span className={`confirm-icon ${variant}`}>{icon}</span> : undefined
+      }
       onClose={onCancel}
       footer={
-        <>
-          <Button variant="secondary" onClick={onCancel} disabled={loading}>
+        <div className="confirm-actions">
+          <Button
+            variant="secondary"
+            icon={cancelIcon}
+            onClick={onCancel}
+            disabled={loading}
+          >
             {cancelLabel}
           </Button>
-          <Button variant={variant} onClick={onConfirm} disabled={loading}>
+          <Button
+            variant={variant}
+            icon={confirmIcon}
+            loading={loading}
+            onClick={onConfirm}
+          >
             {loading ? 'Working...' : confirmLabel}
           </Button>
-        </>
+        </div>
       }
     >
       <p className="confirm-message">{message}</p>
@@ -91,6 +115,8 @@ export function ConfirmProvider({ children }) {
           confirmLabel={request.confirmLabel}
           cancelLabel={request.cancelLabel}
           variant={request.variant}
+          icon={request.icon}
+          size={request.size}
           onConfirm={() => settle(true)}
           onCancel={() => settle(false)}
         />

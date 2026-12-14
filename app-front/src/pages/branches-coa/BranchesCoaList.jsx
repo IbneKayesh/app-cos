@@ -12,6 +12,36 @@ export default function BranchesCoaList({ rows, loading, onEdit, onDelete }) {
   const [status, setStatus] = useState('');
   const visibleRows = status ? rows.filter((row) => row.status === status) : rows;
 
+  const tbColumns = [
+    { key: 'branch_name', label: 'Branch' },
+    { key: 'account_code', label: 'Code' },
+    { key: 'account_name', label: 'Account' },
+    { key: 'status', label: 'Status', badge: true },
+    { key: 'created_at', label: 'Created', type: 'date' },
+    {
+      key: '#',
+      label: 'Action',
+      className: 'actions-col',
+      sortable: false,
+      body: (row) => (
+        <>
+          <Button variant="link" size="sm" icon={<IconEdit />} onClick={() => onEdit(row)}>
+            Edit
+          </Button>
+          <Button
+            variant="link"
+            size="sm"
+            className="danger"
+            icon={<IconTrash />}
+            onClick={() => onDelete(row)}
+          >
+            Delete
+          </Button>
+        </>
+      ),
+    },
+  ];
+
   return (
     <>
       {STATUS_FILTER && (
@@ -27,28 +57,12 @@ export default function BranchesCoaList({ rows, loading, onEdit, onDelete }) {
       )}
 
       <DataTable
-        columns={config.columns}
+        columns={tbColumns}
         rows={visibleRows}
         loading={loading}
         emptyText="No branch ledgers found"
-        searchPlaceholder={config.searchPlaceholder}
+        searchPlaceholder={"Search here..."}
         exportFileName="branch-ledgers"
-        renderActions={(row) => (
-          <>
-            <Button variant="ghost" size="sm" className="link-btn" icon={<IconEdit />} onClick={() => onEdit(row)}>
-              Edit
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="link-btn danger"
-              icon={<IconTrash />}
-              onClick={() => onDelete(row)}
-            >
-              Delete
-            </Button>
-          </>
-        )}
       />
     </>
   );

@@ -1,30 +1,24 @@
 import { createContext, useContext, useMemo, useState } from 'react';
 import { api } from '@/api/client.js';
+import { clearStorage, getItem, setItem } from '@/lib/storage.js';
 
-const STORAGE_KEY = 'coop_member';
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
-  const [member, setMember] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem(STORAGE_KEY));
-    } catch {
-      return null;
-    }
-  });
+  const [member, setMember] = useState(() => getItem('session'));
 
   async function login(memberNo, password) {
     const { data } = await api.post('/login', {
       member_no: memberNo,
       login_password: password,
     });
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    setItem('session', data);
     setMember(data);
     return data;
   }
 
   function logout() {
-    localStorage.removeItem(STORAGE_KEY);
+    clearStorage();
     setMember(null);
   }
 

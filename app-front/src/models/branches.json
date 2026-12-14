@@ -1,100 +1,55 @@
 {
-  "endpoint": "/branches",
-  "title": "Branches",
-  "subtitle": "Society branch offices",
-  "searchPlaceholder": "Search code, name, phone...",
-  "defaults": {
-    "status": "Active",
-    "opening_date": "@today"
+  "branch_code": {
+    "type": "string",
+    "label": "Branch Code",
+    "required": false,
+    "minLength": 2,
+    "maxLength": 30
   },
-  "columns": [
-    { "key": "branch_code", "label": "Code" },
-    { "key": "name_en", "label": "Branch" },
-    { "key": "phone", "label": "Phone" },
-    { "key": "opening_date", "label": "Opened", "type": "date" },
-    { "key": "status", "label": "Status", "badge": true }
-  ],
-  "filters": [
-    {
-      "name": "status",
-      "label": "Status",
-      "options": [
-        { "value": "Active", "label": "Active" },
-        { "value": "Inactive", "label": "Inactive" },
-        { "value": "Stopped", "label": "Stopped" }
-      ]
-    }
-  ],
-  "fields": [
-    {
-      "name": "branch_code",
-      "label": "Branch Code",
-      "type": "text",
-      "required": false,
-      "minLength": 2,
-      "maxLength": 30,
-      "pattern": "^[A-Za-z0-9-]+$",
-      "patternMessage": "Use letters, numbers and hyphens only"
-    },
-    {
-      "name": "name_en",
-      "label": "Name",
-      "type": "text",
-      "required": true,
-      "maxLength": 200
-    },
-    {
-      "name": "name_bn",
-      "label": "Name (Bangla)",
-      "type": "text",
-      "maxLength": 200
-    },
-    {
-      "name": "phone",
-      "label": "Phone",
-      "type": "text",
-      "maxLength": 20,
-      "pattern": "^[0-9+\\-() ]{6,20}$",
-      "patternMessage": "Enter a valid phone number"
-    },
-    {
-      "name": "email",
-      "label": "Email",
-      "type": "text",
-      "maxLength": 150,
-      "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
-      "patternMessage": "Enter a valid email address"
-    },
-    {
-      "name": "opening_date",
-      "label": "Opening Date",
-      "type": "date",
-      "required": true
-    },
-    {
-      "name": "status",
-      "label": "Status",
-      "type": "select",
-      "required": true,
-      "options": [
-        { "value": "Active", "label": "Active" },
-        { "value": "Inactive", "label": "Inactive" },
-        { "value": "Stopped", "label": "Stopped" }
-      ]
-    },
-    {
-      "name": "address_en",
-      "label": "Address",
-      "type": "textarea",
-      "wide": true,
-      "maxLength": 500
-    },
-    {
-      "name": "address_bn",
-      "label": "Address (Bangla)",
-      "type": "textarea",
-      "wide": true,
-      "maxLength": 500
-    }
-  ]
+  "name_en": {
+    "type": "string",
+    "label": "Name",
+    "required": true,
+    "maxLength": 200
+  },
+  "name_bn": {
+    "type": "string",
+    "label": "Name (Bangla)",
+    "required": false,
+    "maxLength": 200
+  },
+  "phone": {
+    "type": "string",
+    "label": "Phone",
+    "required": false,
+    "maxLength": 20
+  },
+  "email": {
+    "type": "string",
+    "label": "Email",
+    "required": false,
+    "maxLength": 150
+  },
+  "opening_date": {
+    "type": "date",
+    "label": "Opening Date",
+    "required": true
+  },
+  "status": {
+    "type": "string",
+    "label": "Status",
+    "required": true
+  },
+  "address_en": {
+    "type": "string",
+    "label": "Address",
+    "required": false,
+    "maxLength": 500
+  },
+  "address_bn": {
+    "type": "string",
+    "label": "Address (Bangla)",
+    "required": false,
+    "maxLength": 500
+  }
 }
