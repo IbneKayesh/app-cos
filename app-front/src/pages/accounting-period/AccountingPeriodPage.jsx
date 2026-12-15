@@ -1,25 +1,27 @@
-import Button from '@/components/Button.jsx';
-import { IconCheck, IconArrowLeft, IconPlus } from '@/icons/index.jsx';
+import Button from "@/components/Button.jsx";
+import { IconCheck, IconArrowLeft, IconPlus } from "@/icons/index.jsx";
 import PageCard, {
   PageCardBody,
   PageCardFooter,
   PageCardHeader,
-} from '@/components/PageCard.jsx';
-import { useAccountingPeriod } from '@/hooks/useAccountingPeriod.js';
-import config from '@/models/accounting-periods.json';
-import AccountingPeriodForm from './AccountingPeriodForm.jsx';
-import AccountingPeriodList from './AccountingPeriodList.jsx';
+} from "@/components/PageCard.jsx";
+import { useAccountingPeriod } from "@/hooks/useAccountingPeriod.js";
+import config from "@/models/accounting-periods.json";
+import AccountingPeriodForm from "./AccountingPeriodForm.jsx";
+import AccountingPeriodList from "./AccountingPeriodList.jsx";
 
 export default function AccountingPeriodPage() {
   const {
-    listData,
+    pgView,
+    pgName,
     isBusy,
     error,
-    yearOptions,
+    listData,
     formData,
+    yearOptions,
+    handleClose,
     handleCreate,
     handleEdit,
-    handleClose,
     handleChange,
     handleSubmit,
     handleDelete,
@@ -28,10 +30,10 @@ export default function AccountingPeriodPage() {
   return (
     <PageCard>
       <PageCardHeader
-        title={formData ? (formData.id ? 'Edit Accounting Period' : 'New Accounting Period') : config.title}
-        subtitle={formData ? 'Update the accounting period' : config.subtitle}
+        title={pgName.title}
+        subtitle={pgName.subtitle}
         actions={
-          formData ? (
+          pgView === "form" ? (
             <Button
               variant="secondary"
               size="sm"
@@ -42,15 +44,19 @@ export default function AccountingPeriodPage() {
             </Button>
           ) : (
             <Button size="sm" icon={<IconPlus />} onClick={handleCreate}>
-              New period
+              Add new
             </Button>
           )
         }
       />
 
       <PageCardBody>
-        {formData ? (
-          <AccountingPeriodForm values={formData} onChange={handleChange} years={yearOptions} />
+        {pgView === "form" ? (
+          <AccountingPeriodForm
+            values={formData}
+            onChange={handleChange}
+            years={yearOptions}
+          />
         ) : (
           <AccountingPeriodList
             rows={listData}
@@ -61,15 +67,19 @@ export default function AccountingPeriodPage() {
         )}
       </PageCardBody>
 
-      {formData && (
+      {pgView === "form" && (
         <PageCardFooter
           right={
             <>
               <Button variant="secondary" onClick={handleClose}>
-                Cancel
+                Close
               </Button>
-              <Button icon={<IconCheck />} onClick={handleSubmit} disabled={isBusy}>
-                {isBusy ? 'Saving...' : formData.id ? 'Save changes' : 'Create'}
+              <Button
+                icon={<IconCheck />}
+                onClick={handleSubmit}
+                disabled={isBusy}
+              >
+                {isBusy ? "Saving..." : formData.id ? "Save changes" : "Create"}
               </Button>
             </>
           }

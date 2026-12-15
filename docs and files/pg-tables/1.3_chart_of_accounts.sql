@@ -1,11 +1,11 @@
--- 2.1_chart_of_accounts
--- Group 2
+-- 1.3_chart_of_accounts
+-- Group 1
 -- Generated from pre-tables/ — table is created without foreign keys;
 -- all FKs, composite uniques and indexes live in 99_constraints.sql.
 
 BEGIN;
 
-CREATE TABLE IF NOT EXISTS b_chart_of_accounts (
+CREATE TABLE IF NOT EXISTS a_chart_of_accounts (
   id                 UUID PRIMARY KEY DEFAULT gen_random_uuid(),               -- Ledger account ID
   society_id         UUID NOT NULL,                                            -- Society
   parent_id          UUID,                                                     -- Parent ledger

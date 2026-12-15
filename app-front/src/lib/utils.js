@@ -58,6 +58,11 @@ const EMPLOYEE_TRN_TYPE_OPTIONS = [
   { value: "Day Closing", label: "Day Closing" },
 ];
 
+const BOOL_OPTIONS = [
+  { value: "true", label: "Yes" },
+  { value: "false", label: "No" },
+];
+
 export {
   STATUS_OPTIONS,
   MONTH_OPTIONS,
@@ -67,4 +72,5 @@ export {
   GENDER_OPTIONS,
   SAVINGS_TRN_TYPE_OPTIONS,
   EMPLOYEE_TRN_TYPE_OPTIONS,
+  BOOL_OPTIONS,
 };

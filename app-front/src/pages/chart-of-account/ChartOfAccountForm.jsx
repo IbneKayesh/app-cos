@@ -1,6 +1,7 @@
 import FormGrid, { FormColumn } from '@/components/FormGrid.jsx';
 import Dropdown from '@/components/Dropdown.jsx';
 import InputText from '@/components/InputText.jsx';
+import { STATUS_OPTIONS } from "@/lib/utils.js";
 
 const ACCOUNT_TYPE_OPTIONS = [
   { value: 'ASSET', label: 'Asset' },
@@ -20,17 +21,11 @@ const YES_NO_OPTIONS = [
   { value: 'true', label: 'Yes' },
 ];
 
-const STATUS_OPTIONS = [
-  { value: 'Active', label: 'Active' },
-  { value: 'Inactive', label: 'Inactive' },
-  { value: 'Stopped', label: 'Stopped' },
-];
-
 /** Ledger account form on the shared 12-column form grid. */
 export default function ChartOfAccountForm({ values, onChange }) {
   return (
     <FormGrid>
-      <FormColumn span={3}>
+      <FormColumn span={2}>
         <InputText
           label="Account Code"
           required
@@ -39,7 +34,7 @@ export default function ChartOfAccountForm({ values, onChange }) {
         />
       </FormColumn>
 
-      <FormColumn span={6}>
+      <FormColumn span={5}>
         <InputText
           label="Name"
           required
@@ -48,7 +43,7 @@ export default function ChartOfAccountForm({ values, onChange }) {
         />
       </FormColumn>
 
-      <FormColumn span={3}>
+      <FormColumn span={2}>
         <Dropdown
           label="Status"
           required
@@ -58,7 +53,7 @@ export default function ChartOfAccountForm({ values, onChange }) {
         />
       </FormColumn>
 
-      <FormColumn span={6}>
+      <FormColumn span={3}>
         <InputText
           label="Name (Bangla)"
           value={values.name_bn ?? ''}
@@ -86,7 +81,7 @@ export default function ChartOfAccountForm({ values, onChange }) {
         />
       </FormColumn>
 
-      <FormColumn span={4}>
+      <FormColumn span={3}>
         <Dropdown
           label="Is Group Account"
           required
@@ -96,7 +91,7 @@ export default function ChartOfAccountForm({ values, onChange }) {
         />
       </FormColumn>
 
-      <FormColumn span={4}>
+      <FormColumn span={3}>
         <Dropdown
           label="System Account"
           required

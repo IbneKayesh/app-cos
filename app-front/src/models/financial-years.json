@@ -18,11 +18,13 @@
   "is_current": {
     "type": "string",
     "label": "Current Year",
-    "required": true
+    "required": true,    
+    "default": "true"
   },
   "status": {
     "type": "string",
     "label": "Status",
-    "required": true
+    "required": true,
+    "default": "Active"
   }
 }

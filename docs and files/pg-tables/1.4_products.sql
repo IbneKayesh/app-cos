@@ -8,7 +8,7 @@ BEGIN;
 CREATE TABLE IF NOT EXISTS a_products (
   id                UUID PRIMARY KEY DEFAULT gen_random_uuid(),                -- Product ID
   society_id        UUID NOT NULL,                                             -- Society
-  chart_of_accounts_id UUID, --make it not null NOT NULL
+  chart_of_accounts_id UUID NOT NULL, --make it not null NOT NULL
   product_code      VARCHAR(30) NOT NULL,                                      -- Product code
   name_en           VARCHAR(150) NOT NULL,                                     -- Product name
   name_bn           VARCHAR(150),                                     -- Bangla name

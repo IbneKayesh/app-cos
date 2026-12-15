@@ -30,10 +30,8 @@ export const NAV_GROUPS = [
       { to: "/fdr", label: "FDR", end: true },
       { to: "/employee/transactions", label: "Employee Entries" },
       { to: "/loans", label: "Loans" },
-      { to: "/transfers", label: "Transfers", end: true },
       { to: "/transfers/member", label: "Member Transfers" },
       { to: "/groups", label: "Member Groups" },
-      { to: "/employee-accounts", label: "Employee Accounts" },
     ],
   },
   {

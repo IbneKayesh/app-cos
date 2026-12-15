@@ -36,7 +36,7 @@ function validateDates(body) {
   if (
     body.start_date &&
     body.maturity_date &&
-    body.maturity_date < body.start_date
+    new Date(body.maturity_date) < new Date(body.start_date)
   ) {
     throw new ApiError(400, "maturity_date must be on or after start_date");
   }

@@ -13,10 +13,15 @@ export function useFinancialYear() {
   const confirm = useConfirm();
 
   const [listData, setListData] = useState([]);
-  const [isBusy, setIsBusy] = useState(false);
-  const [error, setError] = useState('');
-
   const [formData, setFormData] = useState({});
+  const [isBusy, setIsBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [pgView, setPgView] = useState("list");
+  const [pgName, setPgName] = useState({
+    title: "FY List",
+    subtitle: "Registered Financial Year settings",
+  });
+
 
   useEffect(() => {
     if (error) alert.danger(error);
@@ -26,8 +31,9 @@ export function useFinancialYear() {
   const getAll = useCallback(async () => {
     setIsBusy(true);
     setError('');
+    setListData([]);
     try {
-      const payload = await api.post(`/financial-years/get-all`, { limit: 200 });
+      const payload = await api.post(`/financial-years/get-all`);
       setListData(payload.data);
     } catch (loadError) {
       setError(loadError.message);
@@ -41,23 +47,39 @@ export function useFinancialYear() {
   }, [getAll]);
 
   const handleCreate = () => {
-    setFormData(toFormValues({}, financialYears));
-    setError('');
-  };
-
-  const handleEdit = (row) => {
-    setFormData({ ...toFormValues(row, financialYears), id: row.id });
-    setError('');
-  };
-
-  const handleClose = () => {
-    setIsBusy(false);
-    setError('');
-    setFormData(null);
-  };
-
-  const handleChange = (name, value) =>
-    setFormData((current) => ({ ...current, [name]: value }));
+     setError("");
+     setFormData(toFormValues({}, financialYears));
+     setPgView("form");
+     setPgName({
+       title: "New FY",
+       subtitle: "Create new Financial Year settings",
+     });
+   };
+ 
+   const handleEdit = (row) => {
+     setError("");
+     setFormData(row);
+     setPgView("form");
+     setPgName({
+       title: "Edit FY",
+       subtitle: "Update the Financial Year settings",
+     });
+   };
+ 
+   const handleClose = () => {
+     setIsBusy(false);
+     setError("");
+     setFormData(null);
+     setPgView("list");
+     setPgName({
+       title: "FY List",
+       subtitle: "Registered Financial Year settings",
+     });
+   };
+ 
+   const handleChange = (name, value) => {
+     setFormData((current) => ({ ...current, [name]: value }));
+   };
 
   const handleSubmit = async (event) => {
     event?.preventDefault();
@@ -109,13 +131,15 @@ export function useFinancialYear() {
   };
 
   return {
-    listData,
+    pgView,
+    pgName,
     isBusy,
     error,
+    listData,
     formData,
+    handleClose,
     handleCreate,
     handleEdit,
-    handleClose,
     handleChange,
     handleSubmit,
     handleDelete,

@@ -1,24 +1,26 @@
-import Button from '@/components/Button.jsx';
-import { IconCheck, IconArrowLeft, IconPlus } from '@/icons/index.jsx';
+import Button from "@/components/Button.jsx";
+import { IconCheck, IconArrowLeft, IconPlus } from "@/icons/index.jsx";
 import PageCard, {
   PageCardBody,
   PageCardFooter,
   PageCardHeader,
-} from '@/components/PageCard.jsx';
-import { useChartOfAccount } from '@/hooks/useChartOfAccount.js';
-import config from '@/models/chart-of-accounts.json';
-import ChartOfAccountForm from './ChartOfAccountForm.jsx';
-import ChartOfAccountList from './ChartOfAccountList.jsx';
+} from "@/components/PageCard.jsx";
+import { useChartOfAccount } from "@/hooks/useChartOfAccount.js";
+import config from "@/models/chart-of-accounts.json";
+import ChartOfAccountForm from "./ChartOfAccountForm.jsx";
+import ChartOfAccountList from "./ChartOfAccountList.jsx";
 
 export default function ChartOfAccountPage() {
   const {
-    listData,
+    pgView,
+    pgName,
     isBusy,
     error,
+    listData,
     formData,
+    handleClose,
     handleCreate,
     handleEdit,
-    handleClose,
     handleChange,
     handleSubmit,
     handleDelete,
@@ -27,10 +29,10 @@ export default function ChartOfAccountPage() {
   return (
     <PageCard>
       <PageCardHeader
-        title={formData ? (formData.id ? 'Edit Account' : 'New Account') : config.title}
-        subtitle={formData ? 'Update the ledger account' : config.subtitle}
+        title={pgName.title}
+        subtitle={pgName.subtitle}
         actions={
-          formData ? (
+          pgView === "form" ? (
             <Button
               variant="secondary"
               size="sm"
@@ -41,14 +43,14 @@ export default function ChartOfAccountPage() {
             </Button>
           ) : (
             <Button size="sm" icon={<IconPlus />} onClick={handleCreate}>
-              New account
+              Add new
             </Button>
           )
         }
       />
 
       <PageCardBody>
-        {formData ? (
+        {pgView === "form" ? (
           <ChartOfAccountForm values={formData} onChange={handleChange} />
         ) : (
           <ChartOfAccountList
@@ -60,15 +62,19 @@ export default function ChartOfAccountPage() {
         )}
       </PageCardBody>
 
-      {formData && (
+      {pgView === "form" && (
         <PageCardFooter
           right={
             <>
               <Button variant="secondary" onClick={handleClose}>
-                Cancel
+                Close
               </Button>
-              <Button icon={<IconCheck />} onClick={handleSubmit} disabled={isBusy}>
-                {isBusy ? 'Saving...' : formData.id ? 'Save changes' : 'Create'}
+              <Button
+                icon={<IconCheck />}
+                onClick={handleSubmit}
+                disabled={isBusy}
+              >
+                {isBusy ? "Saving..." : formData.id ? "Save changes" : "Create"}
               </Button>
             </>
           }

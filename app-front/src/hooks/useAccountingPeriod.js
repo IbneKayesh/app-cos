@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
-import { api } from '@/api/client.js';
-import { useConfirm } from '@/context/ConfirmDialog.jsx';
-import { useToast } from '@/context/Toast.jsx';
-import { useAlert } from '@/context/AlertContext.jsx';
-import { toFormValues, validateFields, toPayload } from '@/models/validate.js';
-import accountingPeriods from '@/models/accounting-periods.json';
+import { useCallback, useEffect, useState } from "react";
+import { api } from "@/api/client.js";
+import { useConfirm } from "@/context/ConfirmDialog.jsx";
+import { useToast } from "@/context/Toast.jsx";
+import { useAlert } from "@/context/AlertContext.jsx";
+import { toFormValues, validateFields, toPayload } from "@/models/validate.js";
+import accountingPeriods from "@/models/accounting-periods.json";
 
 /** State and actions for the Accounting Periods page. */
 export function useAccountingPeriod() {
@@ -13,11 +13,15 @@ export function useAccountingPeriod() {
   const confirm = useConfirm();
 
   const [listData, setListData] = useState([]);
-  const [isBusy, setIsBusy] = useState(false);
-  const [error, setError] = useState('');
-  const [yearOptions, setYearOptions] = useState([]);
-
   const [formData, setFormData] = useState({});
+  const [isBusy, setIsBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [pgView, setPgView] = useState("list");
+  const [pgName, setPgName] = useState({
+    title: "Accounting Period List",
+    subtitle: "Registered Accounting Period settings",
+  });
+  const [yearOptions, setYearOptions] = useState([]);
 
   useEffect(() => {
     if (error) alert.danger(error);
@@ -26,9 +30,10 @@ export function useAccountingPeriod() {
 
   const getAll = useCallback(async () => {
     setIsBusy(true);
-    setError('');
+    setError("");
+    setListData([]);
     try {
-      const payload = await api.post(`/accounting-periods/get-all`, { limit: 200 });
+      const payload = await api.post(`/accounting-periods/get-all`);
       setListData(payload.data);
     } catch (loadError) {
       setError(loadError.message);
@@ -41,39 +46,57 @@ export function useAccountingPeriod() {
     getAll();
   }, [getAll]);
 
-  useEffect(() => {
-    api
-      .post('/financial-years/get-all', { limit: 200 })
-      .then((payload) => {
-        setYearOptions(
-          payload.data.map((year) => ({ value: year.id, label: year.year_name })),
-        );
-      })
-      .catch(() => {});
-  }, []);
+  const handleGetFYears = async () => {
+    setIsBusy(true);
+    setError("");
+    try {
+      const payload = await api.post(`/financial-years/get-all`);
+      setYearOptions(payload.data);
+    } catch (loadError) {
+      setError(loadError.message);
+    } finally {
+      setIsBusy(false);
+    }
+  };
 
-  const handleCreate = () => {
+  const handleCreate = async () => {
+    setError("");
     setFormData(toFormValues({}, accountingPeriods));
-    setError('');
+    setPgView("form");
+    setPgName({
+      title: "New Accounting Period",
+      subtitle: "Create new Accounting Period settings",
+    });
+    await handleGetFYears();
   };
 
   const handleEdit = (row) => {
-    setFormData({ ...toFormValues(row, accountingPeriods), id: row.id });
-    setError('');
+    setError("");
+    setFormData(row);
+    setPgView("form");
+    setPgName({
+      title: "Edit Accounting Period",
+      subtitle: "Update the Accounting Period settings",
+    });
   };
 
   const handleClose = () => {
     setIsBusy(false);
-    setError('');
+    setError("");
     setFormData(null);
+    setPgView("list");
+    setPgName({
+      title: "Accounting Period List",
+      subtitle: "Registered Accounting Period settings",
+    });
   };
 
-  const handleChange = (name, value) =>
+  const handleChange = (name, value) => {
     setFormData((current) => ({ ...current, [name]: value }));
-
+  };
   const handleSubmit = async (event) => {
     event?.preventDefault();
-    setError('');
+    setError("");
 
     const errors = validateFields(accountingPeriods, formData);
 
@@ -87,11 +110,14 @@ export function useAccountingPeriod() {
     setIsBusy(true);
     try {
       if (formData.id) {
-        await api.post(`/accounting-periods/update`, { id: formData.id, ...payload });
-        toast.success('Accounting period updated');
+        await api.post(`/accounting-periods/update`, {
+          id: formData.id,
+          ...payload,
+        });
+        toast.success("Accounting period updated");
       } else {
         await api.post(`/accounting-periods/create`, payload);
-        toast.success('Accounting period created');
+        toast.success("Accounting period created");
       }
       handleClose();
       await getAll();
@@ -104,15 +130,15 @@ export function useAccountingPeriod() {
 
   const handleDelete = async (row) => {
     const confirmed = await confirm({
-      title: 'Delete accounting period',
-      message: `Delete "${row.period_name || 'this period'}"? This cannot be undone.`,
-      confirmLabel: 'Delete',
+      title: "Delete accounting period",
+      message: `Delete "${row.period_name || "this period"}"? This cannot be undone.`,
+      confirmLabel: "Delete",
     });
     if (!confirmed) return;
 
     try {
       await api.post(`/accounting-periods/delete`, { id: row.id });
-      toast.success('Accounting period deleted');
+      toast.success("Accounting period deleted");
       await getAll();
     } catch (deleteError) {
       setError(deleteError.message);
@@ -121,14 +147,16 @@ export function useAccountingPeriod() {
   };
 
   return {
-    listData,
+    pgView,
+    pgName,
     isBusy,
     error,
-    yearOptions,
+    listData,
     formData,
+    yearOptions,
+    handleClose,
     handleCreate,
     handleEdit,
-    handleClose,
     handleChange,
     handleSubmit,
     handleDelete,
