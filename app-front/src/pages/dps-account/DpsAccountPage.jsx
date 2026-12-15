@@ -10,6 +10,7 @@ import { useDpsAccount } from "@/hooks/useDpsAccount.js";
 import DpsAccountForm from "./DpsAccountForm.jsx";
 import DpsAccountList from "./DpsAccountList.jsx";
 import DpsAccountSchedule from "./DpsAccountSchedule.jsx";
+import DpsAccountView from "./DpsAccountView.jsx";
 
 export default function DpsAccountPage() {
   const {
@@ -58,7 +59,7 @@ export default function DpsAccountPage() {
       />
 
       <PageCardBody>
-        {pgView === "form" ? (
+        {pgView === "form" && schedules.length === 0 ? (
           <DpsAccountForm
             values={formData}
             onChange={handleChange}
@@ -66,6 +67,8 @@ export default function DpsAccountPage() {
             products={productOptions}
             savings={savingOptions}
           />
+        ) : pgView === "form" && schedules.length > 0 ? (
+          <DpsAccountView values={formData} />
         ) : (
           <DpsAccountList
             rows={listData}
@@ -77,12 +80,12 @@ export default function DpsAccountPage() {
         )}
       </PageCardBody>
 
-      {pgView === "form" && (
+      {pgView === "form" && schedules.length === 0 && (
         <PageCardFooter
           right={
             <>
               <Button variant="secondary" onClick={handleClose}>
-                Cancel
+                Close
               </Button>
               <Button
                 icon={<IconCheck />}

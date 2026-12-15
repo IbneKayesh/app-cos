@@ -9,16 +9,14 @@ import SavingsAccountPage from '@/pages/savings-account/SavingsAccountPage.jsx';
 import SavingsTransactionsPage from '@/pages/transactions/savings/SavingsTransactionsPage.jsx';
 import DpsAccountPage from '@/pages/dps-account/DpsAccountPage.jsx';
 import EmployeeTransactionsPage from '@/pages/transactions/employees/EmployeeTransactionsPage.jsx';
-
+import FdrAccountPage from '@/pages/fdr-account/FdrAccountPage.jsx';
 
 
 import JournalPage from '@/pages/journal/JournalPage.jsx';
 import ReportsPage from '@/pages/reports/ReportsPage.jsx';
-import FdrTransactionsPage from '@/pages/fdr/FdrTransactionsPage.jsx';
+import FdrTransactionsPage from '@/pages/fdr-account/FdrTransactionsPage.jsx';
 import TransferPage from '@/pages/transactions/TransferPage.jsx';
 import MemberTransferPage from '@/pages/transactions/MemberTransferPage.jsx';
-import MemberProfile from '@/pages/member/MemberProfile.jsx';
-import MemberStatement from '@/pages/member/MemberStatement.jsx';
 import BranchPage from '@/pages/branch/BranchPage.jsx';
 import SocietyPage from '@/pages/society/SocietyPage.jsx';
 import ProductPage from '@/pages/product/ProductPage.jsx';
@@ -26,7 +24,7 @@ import ChartOfAccountPage from '@/pages/chart-of-account/ChartOfAccountPage.jsx'
 import BranchesCoaPage from '@/pages/branches-coa/BranchesCoaPage.jsx';
 import FinancialYearPage from '@/pages/financial-year/FinancialYearPage.jsx';
 import AccountingPeriodPage from '@/pages/accounting-period/AccountingPeriodPage.jsx';
-import FdrAccountPage from '@/pages/fdr/FdrAccountPage.jsx';
+
 import LoanPage from '@/pages/loan/LoanPage.jsx';
 import ExpenseEntryPage from '@/pages/expense/ExpenseEntryPage.jsx';
 import ExpenseCategoryPage from '@/pages/expense/ExpenseCategoryPage.jsx';
@@ -101,8 +99,7 @@ export default function App() {
         <Route path="/dps" element={<DpsAccountPage />} />
         <Route path="/employee/transactions" element={<EmployeeTransactionsPage />} />
 
-        <Route path="/members/:id" element={<MemberProfile />} />
-        <Route path="/members/:id/statement" element={<MemberStatement />} />
+        {/* <Route path="/members/:id/statement" element={<MemberStatement />} /> */}
         <Route path="/groups" element={<MemberGroupPage />} />
         <Route path="/groups/:id" element={<MemberGroupDetailPage />} />
         <Route path="/society" element={<SocietyPage />} />

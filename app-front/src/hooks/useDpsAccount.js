@@ -38,6 +38,7 @@ export function useDpsAccount() {
   const getAll = useCallback(async () => {
     setIsBusy(true);
     setError("");
+    setListData([]);
     try {
       const payload = await api.post(`/dps-accounts/get-all`);
       setListData(payload.data);

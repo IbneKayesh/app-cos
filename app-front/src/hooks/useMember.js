@@ -3,11 +3,7 @@ import { api } from "@/api/client.js";
 import { useConfirm } from "@/context/ConfirmDialog.jsx";
 import { useToast } from "@/context/Toast.jsx";
 import { useAlert } from "@/context/AlertContext.jsx";
-import {
-  toFormValues,
-  validateFields,
-  toPayload,
-} from "@/models/validate.js";
+import { toFormValues, validateFields, toPayload } from "@/models/validate.js";
 import members from "@/models/members.json";
 
 /** State and actions for the Members page (list, create, edit and delete). */
@@ -26,7 +22,6 @@ export function useMember() {
     subtitle: "Registered member profile and settings with the Branch",
   });
 
-
   useEffect(() => {
     if (error) alert.danger(error);
     else alert.hide();
@@ -35,6 +30,7 @@ export function useMember() {
   const getAll = useCallback(async () => {
     setIsBusy(true);
     setError("");
+    setListData([]);
     try {
       const payload = await api.post(`/members/get-all`);
       setListData(payload.data);
@@ -138,6 +134,44 @@ export function useMember() {
     }
   };
 
+  //member profile
+  const [listDataProfile, setListDataProfile] = useState([]);
+  const savings = listDataProfile?.savings ?? [];
+  const dps = listDataProfile?.dps ?? [];
+  const fdr = listDataProfile?.fdr ?? [];
+  const groups = listDataProfile?.groups ?? [];
+  const journals = listDataProfile?.journals ?? [];
+  const sum = (rows, key) =>
+    rows.reduce((total, row) => total + Number(row[key] || 0), 0);
+
+  const handleProfile = async (row) => {
+    //console.log("row", row);
+    setError("");
+    setFormData(row);
+    setPgView("profile");
+    setPgName({
+      title: "View Member Profile",
+      subtitle: "View the member profile and settings",
+    });
+
+    let cancelled = false;
+    api
+      .post("/members/profile", { id: row.id })
+      .then((payload) => {
+        if (!cancelled) setListDataProfile(payload.data);
+      })
+      .catch((loadError) => {
+        if (!cancelled) setError(loadError.message);
+      })
+      .finally(() => {
+        if (!cancelled) setIsBusy(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  };
+
   return {
     pgView,
     pgName,
@@ -151,57 +185,8 @@ export function useMember() {
     handleChange,
     handleSubmit,
     handleDelete,
-  };
-}
-
-/** Loads one member with savings, DPS and journals for the profile and statement. */
-export function useMemberProfile(id) {
-  const alert = useAlert();
-  const [listData, setListData] = useState(null);
-  const [error, setError] = useState("");
-  const [isBusy, setIsBusy] = useState(false);
-
-  useEffect(() => {
-    if (error) alert.danger(error);
-    else alert.hide();
-  }, [error, alert]);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    setIsBusy(true);
-    setError("");
-
-    api
-      .post("/members/profile", { id })
-      .then((payload) => {
-        if (!cancelled) setListData(payload.data);
-      })
-      .catch((loadError) => {
-        if (!cancelled) setError(loadError.message);
-      })
-      .finally(() => {
-        if (!cancelled) setIsBusy(false);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [id]);
-
-  const savings = listData?.savings ?? [];
-  const dps = listData?.dps ?? [];
-  const fdr = listData?.fdr ?? [];
-  const groups = listData?.groups ?? [];
-  const journals = listData?.journals ?? [];
-
-  const sum = (rows, key) =>
-    rows.reduce((total, row) => total + Number(row[key] || 0), 0);
-
-  return {
-    listData,
-    isBusy,
-    error,
+    //profile
+    listDataProfile,
     totals: {
       openingDeposit: sum(savings, "opening_deposit"),
       maturityAmount: sum(dps, "expected_maturity_amount"),
@@ -209,5 +194,6 @@ export function useMemberProfile(id) {
       groupDeposits: sum(groups, "total_deposited"),
       journalDebit: sum(journals, "total_debit"),
     },
+    handleProfile,
   };
 }

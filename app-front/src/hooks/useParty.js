@@ -33,6 +33,7 @@ export function useParty() {
   const getAll = useCallback(async () => {
     setIsBusy(true);
     setError("");
+    setListData([]);
     try {
       const payload = await api.post(`/parties/get-all`);
       setListData(payload.data);

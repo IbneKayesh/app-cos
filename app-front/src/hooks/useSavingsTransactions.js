@@ -3,6 +3,8 @@ import { api } from "@/api/client.js";
 import { useConfirm } from "@/context/ConfirmDialog.jsx";
 import { useToast } from "@/context/Toast.jsx";
 import { useAlert } from "@/context/AlertContext.jsx";
+import { toFormValues, validateFields, toPayload } from "@/models/validate.js";
+import savingsTransction from "@/models/savings-transction.json";
 
 export function useSavingsTransactions() {
   const toast = useToast();
@@ -31,6 +33,7 @@ export function useSavingsTransactions() {
   const getAll = useCallback(async () => {
     setIsBusy(true);
     setError("");
+    setListData([]);
     try {
       const payload = await api.post(`/journals/get-all-source`, {
         source_type: "Savings",
@@ -92,8 +95,7 @@ export function useSavingsTransactions() {
 
   const handleCreate = async () => {
     setError("");
-    //setFormData(toFormValues({}, config.fields, config.defaults));
-    setFormData({});
+    setFormData(toFormValues({}, savingsTransction));
     setPgView("form");
     setPgName({
       title: "New Saving Transaction",
@@ -159,6 +161,15 @@ export function useSavingsTransactions() {
     if (!formData.trn_date) return setError("Select a date");
     if (!formData.trn_narration) return setError("Write narrations");
 
+    const errors = validateFields(savingsTransction, formData);
+
+    if (errors.length) {
+      setError(errors[0]);
+      return;
+    }
+
+    const payload = toPayload(savingsTransction, formData);
+
     const confirmed = await confirm({
       title: "Save Transaction",
       message: `Create a new transaction? This cannot be undone.`,
@@ -168,7 +179,7 @@ export function useSavingsTransactions() {
 
     setIsBusy(true);
     try {
-      await api.post(`/savings-transactions/create`, formData);
+      await api.post(`/savings-transactions/create`, { ...payload });
       toast.success(
         `Savings account ${formData.transaction_type} transaction created`,
       );

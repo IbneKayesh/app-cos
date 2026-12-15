@@ -34,6 +34,7 @@ export function useSavingsAccount() {
   const getAll = useCallback(async () => {
     setIsBusy(true);
     setError("");
+    setListData([]);
     try {
       const payload = await api.post(`/savings-accounts/get-all`);
       setListData(payload.data);

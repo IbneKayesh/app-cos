@@ -30,6 +30,7 @@ export function useSociety() {
   const getAll = useCallback(async () => {
     setIsBusy(true);
     setError("");
+    setListData([]);
     try {
       const payload = await api.post(`/societies/get-all`);
       setListData(payload.data);

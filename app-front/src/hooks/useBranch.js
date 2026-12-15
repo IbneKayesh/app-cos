@@ -30,6 +30,7 @@ export function useBranch() {
   const getAll = useCallback(async () => {
     setIsBusy(true);
     setError("");
+    setListData([]);
     try {
       const payload = await api.post(`/branches/get-all`);
       setListData(payload.data);

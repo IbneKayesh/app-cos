@@ -1,29 +1,23 @@
 {
-  "branch_id": {
-    "type": "string",
-    "label": "Branch",
-    "required": true
-  },
-  "member_account_id": {
+  "member_id": {
     "type": "string",
     "label": "Member Account",
     "required": true
   },
-  "party_id": {
+  "product_id": {
     "type": "string",
-    "label": "Sub-ledger Party",
+    "label": "Product",
     "required": true
   },
-  "ledger_account_id": {
+  "chart_of_accounts_id": {
     "type": "string",
-    "label": "FDR Ledger",
+    "label": "Chart of Accounts",
     "required": true
   },
-  "fdr_no": {
+  "savings_id": {
     "type": "string",
-    "label": "FDR No (auto)",
-    "required": false,
-    "maxLength": 50
+    "label": "Savings Account (Linked)",
+    "required": true
   },
   "principal_amount": {
     "type": "number",
@@ -67,6 +61,12 @@
   "expected_maturity_amount": {
     "type": "number",
     "label": "Expected Maturity Amount",
+    "required": true,
+    "min": 0
+  },
+  "closing_maturity_amount": {
+    "type": "number",
+    "label": "Closing Maturity Amount",
     "required": true,
     "min": 0
   },

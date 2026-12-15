@@ -9,6 +9,7 @@ import { useMember } from "@/hooks/useMember.js";
 import config from "@/models/members.json";
 import MemberForm from "./MemberForm.jsx";
 import MemberList from "./MemberList.jsx";
+import MemberView from "./MemberView.jsx";
 
 export default function MemberPage() {
   const {
@@ -24,6 +25,9 @@ export default function MemberPage() {
     handleChange,
     handleSubmit,
     handleDelete,
+    listDataProfile,
+    totals,
+    handleProfile,
   } = useMember();
 
   return (
@@ -32,7 +36,7 @@ export default function MemberPage() {
         title={pgName.title}
         subtitle={pgName.subtitle}
         actions={
-          pgView === "form" ? (
+          pgView === "form" || pgView === "profile" ? (
             <Button
               variant="secondary"
               size="sm"
@@ -52,12 +56,19 @@ export default function MemberPage() {
       <PageCardBody>
         {pgView === "form" ? (
           <MemberForm values={formData} onChange={handleChange} />
+        ) : pgView === "profile" ? (
+          <MemberView
+            values={formData}
+            lines={listDataProfile}
+            totals={totals}
+          />
         ) : (
           <MemberList
             rows={listData}
             loading={isBusy}
             onEdit={handleEdit}
             onDelete={handleDelete}
+            onProfile={handleProfile}
           />
         )}
       </PageCardBody>
@@ -67,7 +78,7 @@ export default function MemberPage() {
           right={
             <>
               <Button variant="secondary" onClick={handleClose}>
-                Cancel
+                Close
               </Button>
               <Button
                 icon={<IconCheck />}

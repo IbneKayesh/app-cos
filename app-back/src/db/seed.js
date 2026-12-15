@@ -125,18 +125,17 @@ async function seed() {
 
     const accounts = [
       [ID.cash, '1010', 'Cash in Hand', 'ASSET', 'DEBIT', false],
-      [ID.bank, '1020', 'Bank — Sonali Bank', 'ASSET', 'DEBIT', false],
-      // [ID.subledgerRahim, '2010-0001', 'Savings Payable — Rahim', 'LIABILITY', 'CREDIT', false],
+      [ID.bank, '1020', 'Bank', 'ASSET', 'DEBIT', false],
+      [ID.loanReceivable, '1030', 'Cash Transit', 'ASSET', 'DEBIT', false],
       [ID.savingsPayable, '2010', 'Savings Payable', 'LIABILITY', 'CREDIT', false],
       [ID.dpsPayable, '2020', 'DPS Payable', 'LIABILITY', 'CREDIT', false],
-      [ID.shareCapital, '3010', 'Share Capital', 'EQUITY', 'CREDIT', false],
-      [ID.serviceIncome, '4010', 'Service Charge Income', 'INCOME', 'CREDIT', false],
-      [ID.salaryExpense, '5010', 'Salary Expense', 'EXPENSE', 'DEBIT', false],
-      [ID.stationeryExpense, '5020', 'Stationery Expense', 'EXPENSE', 'DEBIT', false],
       [ID.fdrPayable, '2030', 'FDR Payable', 'LIABILITY', 'CREDIT', false],
-      [ID.loanReceivable, '1030', 'Loan Receivable', 'ASSET', 'DEBIT', false],
-      [ID.loanIncome, '4020', 'Loan Profit Income', 'INCOME', 'CREDIT', false],
-      [ID.penaltyIncome, '4030', 'Loan Penalty Income', 'INCOME', 'CREDIT', false],
+      [ID.shareCapital, '3010', 'Share Capital', 'EQUITY', 'CREDIT', false],
+      [ID.serviceIncome, '4010', 'Bank Profit Income', 'INCOME', 'CREDIT', false],
+      [ID.loanIncome, '4020', 'DPS Profit Income', 'INCOME', 'CREDIT', false],
+      [ID.penaltyIncome, '4030', 'FDR Profit Income', 'INCOME', 'CREDIT', false],
+      [ID.salaryExpense, '5010', 'Family Expense', 'EXPENSE', 'DEBIT', false],
+      [ID.stationeryExpense, '5020', 'Personal Expense', 'EXPENSE', 'DEBIT', false],
     ];
 
     for (const [id, code, name, type, normalBalance] of accounts) {
@@ -207,8 +206,6 @@ async function seed() {
 
     const members = [
       [ID.admin, 'ADM-0001', 'Admin User', 'admin123', 'Users', 'male', '+8801700000000'],
-      [ID.memberRahim, 'MEM-0001', 'Jony', 'member123', 'General', 'male', '+8801712345678'],
-      [ID.memberKarim, 'MEM-0002', 'Job', 'member123', 'General', 'male', '+8801798765432']
     ];
 
     for (const [index, [id, memberNo, name, password, group, gender, phone]] of members.entries()) {
@@ -235,216 +232,216 @@ async function seed() {
     }
 
     
-    const parties = [
-      [ID.partyRahim, ID.branchMain, ID.savingsPayable, 'Member Accounts', 'Abdur Rahim'],
-      [ID.partyKarim, ID.branchCity, ID.savingsPayable, 'Member Accounts', 'Karim Uddin'],
-      [ID.partyRahimFdr, ID.branchMain, ID.fdrPayable, 'Member Accounts', 'Abdur Rahim'],
-      [ID.partyRahimLoan, ID.branchMain, ID.loanReceivable, 'Member Accounts', 'Abdur Rahim'],
-      [ID.partySupplies, ID.branchMain, ID.stationeryExpense, 'Expenses', 'Stationery Vendor'],
-      [ID.partySalary, ID.branchMain, ID.salaryExpense, 'Expenses', 'Office Staff'],
-    ];
+    // const parties = [
+    //   [ID.partyRahim, ID.branchMain, ID.savingsPayable, 'Member Accounts', 'Abdur Rahim'],
+    //   [ID.partyKarim, ID.branchCity, ID.savingsPayable, 'Member Accounts', 'Karim Uddin'],
+    //   [ID.partyRahimFdr, ID.branchMain, ID.fdrPayable, 'Member Accounts', 'Abdur Rahim'],
+    //   [ID.partyRahimLoan, ID.branchMain, ID.loanReceivable, 'Member Accounts', 'Abdur Rahim'],
+    //   [ID.partySupplies, ID.branchMain, ID.stationeryExpense, 'Expenses', 'Stationery Vendor'],
+    //   [ID.partySalary, ID.branchMain, ID.salaryExpense, 'Expenses', 'Office Staff'],
+    // ];
 
-    for (const [id, branchId, accountId, sourceType, partyName] of parties) {
-      await insert(client, 'b_parties', {
-        id,
-        society_id: ID.society,
-        branch_id: branchId,
-        account_id: accountId,
-        source_type: sourceType,
-        party_name: partyName,
-        party_date: '2026-11-01',
-        party_address: 'Dhaka',
-        status: 'Active',
-        created_by: USER,
-        updated_by: USER,
-      });
-    }
-
-
-    for (const [id, memberId, branchId, subLedgerId, accountNo, deposit] of [
-      [ID.savingsRahim, ID.memberRahim, ID.branchMain, ID.partyRahim, 'SAV-0001', 5000],
-      [ID.savingsKarim, ID.memberKarim, ID.branchCity, ID.partyKarim, 'SAV-0002', 2500],
-    ]) {
-      await insert(client, 'c_savings_accounts', {
-        id,
-        society_id: ID.society,
-        branch_id: branchId,
-        member_id: memberId,
-        product_id: ID.productSavings,
-        sub_ledger_id: subLedgerId,
-        savings_account_no: accountNo,
-        opening_date: '2026-11-01',
-        minimum_balance: 500,
-        opening_deposit: deposit,
-        withdrawal_limit: 20000,
-        profit_rate: 4.5,
-        profit_calculation_method: 'Daily balance',
-        last_profit_calculation_date: '2026-11-30',
-        status: 'Active',
-        created_by: USER,
-        updated_by: USER,
-      });
-    }
-
-    await insert(client, 'c_dps_accounts', {
-      id: ID.dpsRahim,
-      society_id: ID.society,
-      branch_id: ID.branchMain,
-      member_id: ID.memberRahim,
-      product_id: ID.productDps,
-      sub_ledger_id: ID.partyRahim,
-      savings_id: ID.savingsRahim,
-      dps_account_no: 'DPS-0001',
-      installment_amount: 1000,
-      frequency: 'Monthly',
-      start_date: '2026-11-01',
-      maturity_date: '2027-10-01',
-      duration: 12,
-      duration_unit: 'Months',
-      total_installments: 12,
-      profit_rate: 7.5,
-      calculation_method: 'Monthly compounding',
-      expected_maturity_amount: 12450,
-      closing_maturity_amount: 12450,
-      status: 'Active',
-      created_by: USER,
-      updated_by: USER,
-    });
-
-    for (let installment = 1; installment <= 12; installment += 1) {
-      const paid = installment === 1;
-      await insert(client, 'c_dps_schedules', {
-        id: `dddddd${String(installment).padStart(2, '0')}-dddd-dddd-dddd-dddddddddd01`,
-        society_id: ID.society,
-        branch_id: ID.branchMain,
-        dps_account_id: ID.dpsRahim,
-        installment_no: installment,
-        due_date: addMonths('2026-11-01', installment - 1),
-        due_amount: 1000,
-        paid_amount: paid ? 1000 : 0,
-        paid_date: paid ? '2026-11-03' : null,
-        status: paid ? 'Paid' : 'Pending',
-        created_by: USER,
-        updated_by: USER,
-      });
-    }
+    // for (const [id, branchId, accountId, sourceType, partyName] of parties) {
+    //   await insert(client, 'b_parties', {
+    //     id,
+    //     society_id: ID.society,
+    //     branch_id: branchId,
+    //     account_id: accountId,
+    //     source_type: sourceType,
+    //     party_name: partyName,
+    //     party_date: '2026-11-01',
+    //     party_address: 'Dhaka',
+    //     status: 'Active',
+    //     created_by: USER,
+    //     updated_by: USER,
+    //   });
+    // }
 
 
-    for (const [id, code, name, accountId, partyId] of [
-      [ID.expenseSupplies, 'EXP-001', 'Stationery', ID.stationeryExpense, ID.partySupplies],
-      [ID.expenseSalary, 'EXP-002', 'Salary', ID.salaryExpense, ID.partySalary],
-    ]) {
-      await insert(client, 'b_expense_categories', {
-        id,
-        society_id: ID.society,
-        account_id: accountId,
-        party_id: partyId,
-        code,
-        name_en: name,
-        status: 'Active',
-        created_by: USER,
-        updated_by: USER,
-      });
-    }
+    // for (const [id, memberId, branchId, subLedgerId, accountNo, deposit] of [
+    //   [ID.savingsRahim, ID.memberRahim, ID.branchMain, ID.partyRahim, 'SAV-0001', 5000],
+    //   [ID.savingsKarim, ID.memberKarim, ID.branchCity, ID.partyKarim, 'SAV-0002', 2500],
+    // ]) {
+    //   await insert(client, 'c_savings_accounts', {
+    //     id,
+    //     society_id: ID.society,
+    //     branch_id: branchId,
+    //     member_id: memberId,
+    //     product_id: ID.productSavings,
+    //     sub_ledger_id: subLedgerId,
+    //     savings_account_no: accountNo,
+    //     opening_date: '2026-11-01',
+    //     minimum_balance: 500,
+    //     opening_deposit: deposit,
+    //     withdrawal_limit: 20000,
+    //     profit_rate: 4.5,
+    //     profit_calculation_method: 'Daily balance',
+    //     last_profit_calculation_date: '2026-11-30',
+    //     status: 'Active',
+    //     created_by: USER,
+    //     updated_by: USER,
+    //   });
+    // }
 
-    await insert(client, 'c_fdr_accounts', {
-      id: ID.fdrRahim,
-      society_id: ID.society,
-      branch_id: ID.branchMain,
-      member_id: ID.memberRahim,
-      product_id: ID.productFdr,
-      sub_ledger_id: ID.partyRahimFdr,
-      savings_id: ID.savingsRahim,
-      fdr_account_no: 'FDR-2026-0001',
-      principal_amount: 50000,
-      profit_rate: 8.5,
-      start_date: '2026-11-01',
-      maturity_date: '2027-11-01',
-      duration: 12,
-      duration_unit: 'Months',
-      profit_payment_frequency: 'On maturity',
-      expected_maturity_amount: 54250,
-      closing_maturity_amount: 54250,
-      status: 'Active',
-      created_by: USER,
-      updated_by: USER,
-    });
+    // await insert(client, 'c_dps_accounts', {
+    //   id: ID.dpsRahim,
+    //   society_id: ID.society,
+    //   branch_id: ID.branchMain,
+    //   member_id: ID.memberRahim,
+    //   product_id: ID.productDps,
+    //   sub_ledger_id: ID.partyRahim,
+    //   savings_id: ID.savingsRahim,
+    //   dps_account_no: 'DPS-0001',
+    //   installment_amount: 1000,
+    //   frequency: 'Monthly',
+    //   start_date: '2026-11-01',
+    //   maturity_date: '2027-10-01',
+    //   duration: 12,
+    //   duration_unit: 'Months',
+    //   total_installments: 12,
+    //   profit_rate: 7.5,
+    //   calculation_method: 'Monthly compounding',
+    //   expected_maturity_amount: 12450,
+    //   closing_maturity_amount: 12450,
+    //   status: 'Active',
+    //   created_by: USER,
+    //   updated_by: USER,
+    // });
 
-    await insert(client, 'c_loan_accounts', {
-      id: ID.loanRahim,
-      society_id: ID.society,
-      branch_id: ID.branchMain,
-      member_id: ID.memberRahim,
-      product_id: ID.productLoan,
-      sub_ledger_id: ID.partyRahimLoan,
-      savings_id: ID.savingsRahim,
-      loan_account_no: 'LN-2026-0001',
-      purpose: 'Small business working capital',
-      principal_amount: 100000,
-      profit_rate: 10,
-      calculation_method: 'Flat annual profit',
-      application_date: '2026-12-01',
-      duration: 12,
-      duration_unit: 'Months',
-      total_installments: 12,
-      outstanding_principal: 0,
-      status: 'Applied',
-      created_by: USER,
-      updated_by: USER,
-    });
+    // for (let installment = 1; installment <= 12; installment += 1) {
+    //   const paid = installment === 1;
+    //   await insert(client, 'c_dps_schedules', {
+    //     id: `dddddd${String(installment).padStart(2, '0')}-dddd-dddd-dddd-dddddddddd01`,
+    //     society_id: ID.society,
+    //     branch_id: ID.branchMain,
+    //     dps_account_id: ID.dpsRahim,
+    //     installment_no: installment,
+    //     due_date: addMonths('2026-11-01', installment - 1),
+    //     due_amount: 1000,
+    //     paid_amount: paid ? 1000 : 0,
+    //     paid_date: paid ? '2026-11-03' : null,
+    //     status: paid ? 'Paid' : 'Pending',
+    //     created_by: USER,
+    //     updated_by: USER,
+    //   });
+    // }
 
-    await insert(client, 'b_journal_entries', {
-      id: ID.journalOpening,
-      society_id: ID.society,
-      branch_id: ID.branchMain,
-      financial_year_id: ID.financialYear,
-      accounting_period_id: ID.periodNov,
-      journal_no: 'JV-2026-0001',
-      journal_date: '2026-11-03',
-      journal_type: 'Receipt',
-      source_type: 'Savings',
-      source_id: ID.savingsRahim,
-      narration: 'Opening deposit — Abdur Rahim savings account',
-      total_debit: 5000,
-      total_credit: 5000,
-      status: 'Active',
-      created_by: USER,
-      updated_by: USER,
-      approved_by: ID.admin,
-      approved_at: '2026-11-03T10:00:00Z',
-    });
 
-    await insert(client, 'b_journal_lines', {
-      id: 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeee01',
-      society_id: ID.society,
-      branch_id: ID.branchMain,
-      journal_entry_id: ID.journalOpening,
-      account_id: ID.cash,
-      party_id: ID.partyRahim,
-      description: 'Cash received as opening deposit',
-      debit: 5000,
-      credit: 0,
-      line_no: 1,
-      status: 'Active',
-      created_by: USER,
-      updated_by: USER,
-    });
+    // for (const [id, code, name, accountId, partyId] of [
+    //   [ID.expenseSupplies, 'EXP-001', 'Stationery', ID.stationeryExpense, ID.partySupplies],
+    //   [ID.expenseSalary, 'EXP-002', 'Salary', ID.salaryExpense, ID.partySalary],
+    // ]) {
+    //   await insert(client, 'b_expense_categories', {
+    //     id,
+    //     society_id: ID.society,
+    //     account_id: accountId,
+    //     party_id: partyId,
+    //     code,
+    //     name_en: name,
+    //     status: 'Active',
+    //     created_by: USER,
+    //     updated_by: USER,
+    //   });
+    // }
 
-    await insert(client, 'b_journal_lines', {
-      id: 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeee02',
-      society_id: ID.society,
-      branch_id: ID.branchMain,
-      journal_entry_id: ID.journalOpening,
-      account_id: ID.savingsPayable,
-      party_id: ID.partyRahim,
-      description: 'Savings liability to Abdur Rahim',
-      debit: 0,
-      credit: 5000,
-      line_no: 2,
-      status: 'Active',
-      created_by: USER,
-      updated_by: USER,
-    });
+    // await insert(client, 'c_fdr_accounts', {
+    //   id: ID.fdrRahim,
+    //   society_id: ID.society,
+    //   branch_id: ID.branchMain,
+    //   member_id: ID.memberRahim,
+    //   product_id: ID.productFdr,
+    //   sub_ledger_id: ID.partyRahimFdr,
+    //   savings_id: ID.savingsRahim,
+    //   fdr_account_no: 'FDR-2026-0001',
+    //   principal_amount: 50000,
+    //   profit_rate: 8.5,
+    //   start_date: '2026-11-01',
+    //   maturity_date: '2027-11-01',
+    //   duration: 12,
+    //   duration_unit: 'Months',
+    //   profit_payment_frequency: 'On maturity',
+    //   expected_maturity_amount: 54250,
+    //   closing_maturity_amount: 54250,
+    //   status: 'Active',
+    //   created_by: USER,
+    //   updated_by: USER,
+    // });
+
+    // await insert(client, 'c_loan_accounts', {
+    //   id: ID.loanRahim,
+    //   society_id: ID.society,
+    //   branch_id: ID.branchMain,
+    //   member_id: ID.memberRahim,
+    //   product_id: ID.productLoan,
+    //   sub_ledger_id: ID.partyRahimLoan,
+    //   savings_id: ID.savingsRahim,
+    //   loan_account_no: 'LN-2026-0001',
+    //   purpose: 'Small business working capital',
+    //   principal_amount: 100000,
+    //   profit_rate: 10,
+    //   calculation_method: 'Flat annual profit',
+    //   application_date: '2026-12-01',
+    //   duration: 12,
+    //   duration_unit: 'Months',
+    //   total_installments: 12,
+    //   outstanding_principal: 0,
+    //   status: 'Applied',
+    //   created_by: USER,
+    //   updated_by: USER,
+    // });
+
+    // await insert(client, 'b_journal_entries', {
+    //   id: ID.journalOpening,
+    //   society_id: ID.society,
+    //   branch_id: ID.branchMain,
+    //   financial_year_id: ID.financialYear,
+    //   accounting_period_id: ID.periodNov,
+    //   journal_no: 'JV-2026-0001',
+    //   journal_date: '2026-11-03',
+    //   journal_type: 'Receipt',
+    //   source_type: 'Savings',
+    //   source_id: ID.savingsRahim,
+    //   narration: 'Opening deposit — Abdur Rahim savings account',
+    //   total_debit: 5000,
+    //   total_credit: 5000,
+    //   status: 'Active',
+    //   created_by: USER,
+    //   updated_by: USER,
+    //   approved_by: ID.admin,
+    //   approved_at: '2026-11-03T10:00:00Z',
+    // });
+
+    // await insert(client, 'b_journal_lines', {
+    //   id: 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeee01',
+    //   society_id: ID.society,
+    //   branch_id: ID.branchMain,
+    //   journal_entry_id: ID.journalOpening,
+    //   account_id: ID.cash,
+    //   party_id: ID.partyRahim,
+    //   description: 'Cash received as opening deposit',
+    //   debit: 5000,
+    //   credit: 0,
+    //   line_no: 1,
+    //   status: 'Active',
+    //   created_by: USER,
+    //   updated_by: USER,
+    // });
+
+    // await insert(client, 'b_journal_lines', {
+    //   id: 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeee02',
+    //   society_id: ID.society,
+    //   branch_id: ID.branchMain,
+    //   journal_entry_id: ID.journalOpening,
+    //   account_id: ID.savingsPayable,
+    //   party_id: ID.partyRahim,
+    //   description: 'Savings liability to Abdur Rahim',
+    //   debit: 0,
+    //   credit: 5000,
+    //   line_no: 2,
+    //   status: 'Active',
+    //   created_by: USER,
+    //   updated_by: USER,
+    // });
 
     // Sample audit entries: member updated, member added, member removed.
     const auditExamples = [

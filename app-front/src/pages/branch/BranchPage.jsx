@@ -66,7 +66,7 @@ export default function BranchPage() {
           right={
             <>
               <Button variant="secondary" onClick={handleClose}>
-                Cancel
+                Close
               </Button>
               <Button
                 icon={<IconCheck />}

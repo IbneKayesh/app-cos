@@ -28,7 +28,8 @@
   "party_date": {
     "type": "date",
     "label": "Party Date",
-    "required": true
+    "required": false,
+    "default": "today"
   },
   "party_address": {
     "type": "string",
@@ -38,21 +39,25 @@
   "current_balance": {
     "type": "string",
     "label": "Current Balance",
-    "required": false
+    "required": false,
+    "default": 0
   },
   "minimum_balance": {
     "type": "string",
     "label": "Minimum Balance",
-    "required": false
+    "required": false,
+    "default": 0
   },
   "maximum_balance": {
     "type": "string",
     "label": "Maximum Balance",
-    "required": false
+    "required": false,
+    "default": 0
   },
   "status": {
     "type": "string",
     "label": "Status",
-    "required": true
+    "required": true,
+    "default": "Active"
   }
 }

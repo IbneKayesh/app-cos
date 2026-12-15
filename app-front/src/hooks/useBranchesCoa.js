@@ -33,6 +33,7 @@ export function useBranchesCoa() {
   const getAll = useCallback(async () => {
     setIsBusy(true);
     setError("");
+    setListData([]);
     try {
       const payload = await api.post(`/branch-ledgers/get-all`);
       setListData(payload.data);

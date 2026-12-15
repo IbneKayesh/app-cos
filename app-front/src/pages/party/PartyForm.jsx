@@ -6,7 +6,7 @@ import { STATUS_OPTIONS } from "@/lib/utils.js";
 
 const PARTY_SOURCE_OPTIONS = [
   { value: "Employees", label: "Employees" },
-  { value: "Cashbook", label: "Cashbook" },
+  { value: "Cash", label: "Cash" },
   { value: "Bank", label: "Bank" },
 ];
 

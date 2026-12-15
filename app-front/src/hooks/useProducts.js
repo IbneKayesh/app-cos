@@ -32,6 +32,7 @@ export function useProducts() {
   const getAll = useCallback(async () => {
     setIsBusy(true);
     setError("");
+    setListData([]);
     try {
       const payload = await api.post(`/products/get-all`);
       setListData(payload.data);

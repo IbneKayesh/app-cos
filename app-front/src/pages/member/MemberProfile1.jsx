@@ -55,9 +55,9 @@ const JOURNAL_COLUMNS = [
   { key: 'status', label: 'Status', badge: true },
 ];
 
-export default function MemberProfile() {
+export default function MemberProfile1() {
   const { id } = useParams();
-  const { listData, error, isBusy } = useMemberProfile(id);
+  const { listData, error, isBusy } = useMemberProfile('8cba5dc2-5b5e-43d4-bd85-a975e9a5e269');
 
   if (isBusy) return <div className="card empty-state">Loading member...</div>;
   if (error) return null;

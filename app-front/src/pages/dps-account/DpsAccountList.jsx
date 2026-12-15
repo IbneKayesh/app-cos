@@ -13,23 +13,23 @@ export default function DpsAccountList({
   onSchedules,
 }) {
   const tbColumns = [
-    { "key": "dps_account_no", "label": "Account No" },
-    { "key": "member_name", "label": "Member" },
-    { "key": "installment_amount", "label": "Installment", "type": "money" },
-    { "key": "frequency", "label": "Frequency" },
-    { "key": "maturity_date", "label": "Maturity", "type": "date" },
+    { key: "dps_account_no", label: "Account No" },
+    { key: "member_name", label: "Member" },
+    { key: "installment_amount", label: "Installment", type: "money" },
+    { key: "frequency", label: "Frequency" },
+    { key: "maturity_date", label: "Maturity", type: "date" },
     {
-      "key": "expected_maturity_amount",
-      "label": "Expected Maturity",
-      "type": "money"
+      key: "expected_maturity_amount",
+      label: "Expected Maturity",
+      type: "money",
     },
-    { "key": "status", "label": "Status", "badge": true },
+    { key: "status", label: "Status", badge: true },
     {
-      "key": "#",
-      "label": "Action",
-      "className": "actions-col",
-      "sortable": false,
-      "body": (row) => (
+      key: "#",
+      label: "Action",
+      className: "actions-col",
+      sortable: false,
+      body: (row) => (
         <>
           <Button
             variant="link"
@@ -57,8 +57,8 @@ export default function DpsAccountList({
             Delete
           </Button>
         </>
-      )
-    }
+      ),
+    },
   ];
 
   return (

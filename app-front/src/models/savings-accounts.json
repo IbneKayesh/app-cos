@@ -22,26 +22,30 @@
   "opening_date": {
     "type": "date",
     "label": "Opeing Date",
-    "required": true
+    "required": true,
+    "default": "today"
   },
   "opening_deposit": {
     "type": "number",
     "label": "Opening Deposit",
     "required": true,
-    "min": 0
+    "min": 0,
+    "default": 0
   },
   "minimum_balance": {
     "type": "number",
     "label": "Minimum Balance",
     "required": true,
-    "min": 0
+    "min": 0,
+    "default": 0
   },
   "profit_rate": {
     "type": "number",
     "label": "Profit Rate (%)",
     "required": true,
     "min": 0,
-    "max": 100
+    "max": 100,
+    "default": 0
   },
   "profit_calculation_method": {
     "type": "string",
@@ -52,16 +56,19 @@
     "type": "number",
     "label": "Withdrawal Limit",
     "required": true,
-    "min": 0
+    "min": 0,
+    "default": 0
   },
   "last_profit_calculation_date": {
     "type": "date",
     "label": "Last Profit Calculation",
-    "required": true
+    "required": true,
+    "default": "today"
   },
   "status": {
     "type": "string",
     "label": "Status",
-    "required": true
+    "required": true,
+    "default": "Active"
   }
 }

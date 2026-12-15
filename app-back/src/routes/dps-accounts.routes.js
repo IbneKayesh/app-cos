@@ -37,6 +37,20 @@ function validateBody(body) {
   if (missing.length) return missing.join(", ");
 }
 
+function validateDates(body) {
+  if (
+    body.start_date &&
+    body.maturity_date &&
+    body.maturity_date < body.start_date
+  ) {
+    throw new ApiError(400, "maturity_date must be on or after start_date");
+  }
+}
+
+function validateExtra(body) {
+  validateDates(body);
+}
+
 // const getAllHandler = asyncHandler(async (req, res) => {
 //   const reqBody = req.body ?? {};
 
@@ -117,11 +131,14 @@ dpsAccountsRoutes.post(
     const { society_id, branch_id } = reqBody;
     const params = [society_id, branch_id];
 
-    const sql = `SELECT t.*, b.name_en AS branch_name, m.name_en AS member_name, c.name_en AS chart_of_accounts_name
+    const sql = `SELECT t.*, b.name_en AS branch_name, m.name_en AS member_name, c.name_en AS chart_of_accounts_name,
+    p.name_en AS product_name, s.savings_account_no
       FROM c_dps_accounts t
       LEFT JOIN a_branches b ON b.id = t.branch_id
       LEFT JOIN c_members m ON m.id = t.member_id
       LEFT JOIN b_chart_of_accounts c ON c.id = t.chart_of_accounts_id
+      LEFT JOIN a_products p ON p.id = t.product_id
+      LEFT JOIN c_savings_accounts s ON t.savings_id = s.id
      WHERE t.society_id = $1
      AND t.branch_id = $2
     ORDER BY t.dps_account_no ASC`;
@@ -153,6 +170,8 @@ dpsAccountsRoutes.post(
         },
       });
     }
+
+    validateExtra(reqBody);
 
     const {
       society_id,
@@ -414,7 +433,7 @@ dpsAccountsRoutes.post(
 );
 
 dpsAccountsRoutes.post(
-  "/delete",
+  "/delete-test",
   asyncHandler(async (req, res) => {
     const { id } = req.body ?? {};
     if (!id) throw new ApiError(400, "id is required");
@@ -663,8 +682,8 @@ dpsAccountsRoutes.post(
         schedule.dps_account_id,
         schedule.sl_id_a,
         "DPS Installment Receipt",
-        schedule.due_amount,
         0,
+        schedule.due_amount,
         1,
         "Active",
         user_id,
@@ -683,8 +702,8 @@ dpsAccountsRoutes.post(
         schedule.member_id,
         schedule.sl_id_b,
         "DPS Installment Payment",
-        0,
         schedule.due_amount,
+        0,
         2,
         "Active",
         user_id,

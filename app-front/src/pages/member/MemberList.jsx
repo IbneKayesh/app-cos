@@ -1,10 +1,16 @@
 import { useState } from "react";
 import Button from "@/components/Button.jsx";
-import { IconEdit, IconTrash } from "@/icons/index.jsx";
+import { IconEdit, IconTrash, IconUser } from "@/icons/index.jsx";
 import DataTable from "@/components/DataTable.jsx";
 
 /** Table view of the member list; data and actions come from MemberPage. */
-export default function MemberList({ rows, loading, onEdit, onDelete }) {
+export default function MemberList({
+  rows,
+  loading,
+  onEdit,
+  onDelete,
+  onProfile,
+}) {
   const tbColumns = [
     {
       key: "member_no",
@@ -26,6 +32,14 @@ export default function MemberList({ rows, loading, onEdit, onDelete }) {
       sortable: false,
       body: (row) => (
         <>
+          <Button
+            variant="link"
+            size="sm"
+            icon={<IconUser />}
+            onClick={() => onProfile(row)}
+          >
+            Profile
+          </Button>
           <Button
             variant="link"
             size="sm"

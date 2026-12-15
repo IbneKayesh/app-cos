@@ -1,27 +1,29 @@
-import Button from '@/components/Button.jsx';
-import { IconCheck, IconArrowLeft, IconPlus } from '@/icons/index.jsx';
+import Button from "@/components/Button.jsx";
+import { IconCheck, IconArrowLeft, IconPlus } from "@/icons/index.jsx";
 import PageCard, {
   PageCardBody,
   PageCardFooter,
   PageCardHeader,
-} from '@/components/PageCard.jsx';
-import { useFdrAccount } from '@/hooks/useFdrAccount.js';
-import config from '@/models/fdr-accounts.json';
-import FdrAccountForm from './FdrAccountForm.jsx';
-import FdrAccountList from './FdrAccountList.jsx';
+} from "@/components/PageCard.jsx";
+import { useFdrAccount } from "@/hooks/useFdrAccount.js";
+import config from "@/models/fdr-accounts.json";
+import FdrAccountForm from "./FdrAccountForm.jsx";
+import FdrAccountList from "./FdrAccountList.jsx";
 
 export default function FdrAccountPage() {
   const {
-    listData,
+    pgView,
+    pgName,
     isBusy,
-    branchOptions,
-    memberAccountOptions,
-    partyOptions,
-    ledgerOptions,
+    error,
+    listData,
     formData,
+    memberOptions,
+    productOptions,
+    savingOptions,
+    handleClose,
     handleCreate,
     handleEdit,
-    handleClose,
     handleChange,
     handleSubmit,
     handleDelete,
@@ -30,10 +32,10 @@ export default function FdrAccountPage() {
   return (
     <PageCard>
       <PageCardHeader
-        title={formData ? (formData.id ? 'Edit FDR Account' : 'New FDR Account') : config.title}
-        subtitle={formData ? 'Update the fixed deposit receipt' : config.subtitle}
+        title={pgName.title}
+        subtitle={pgName.subtitle}
         actions={
-          formData ? (
+          pgView === "form" ? (
             <Button
               variant="secondary"
               size="sm"
@@ -44,21 +46,20 @@ export default function FdrAccountPage() {
             </Button>
           ) : (
             <Button size="sm" icon={<IconPlus />} onClick={handleCreate}>
-              New FDR
+              Add new
             </Button>
           )
         }
       />
 
       <PageCardBody>
-        {formData ? (
+        {pgView === "form" ? (
           <FdrAccountForm
             values={formData}
             onChange={handleChange}
-            branches={branchOptions}
-            memberAccounts={memberAccountOptions}
-            parties={partyOptions}
-            ledgers={ledgerOptions}
+            members={memberOptions}
+            products={productOptions}
+            savings={savingOptions}
           />
         ) : (
           <FdrAccountList
@@ -70,15 +71,19 @@ export default function FdrAccountPage() {
         )}
       </PageCardBody>
 
-      {formData && (
+      {pgView === "form" && (
         <PageCardFooter
           right={
             <>
               <Button variant="secondary" onClick={handleClose}>
-                Cancel
+                Close
               </Button>
-              <Button icon={<IconCheck />} onClick={handleSubmit} disabled={isBusy}>
-                {isBusy ? 'Saving...' : formData.id ? 'Save changes' : 'Create'}
+              <Button
+                icon={<IconCheck />}
+                onClick={handleSubmit}
+                disabled={isBusy}
+              >
+                {isBusy ? "Saving..." : formData.id ? "Save changes" : "Create"}
               </Button>
             </>
           }

@@ -93,9 +93,11 @@ export default function TransactionView({ values, lines }) {
           columns={tbColumns}
           rows={lines}
           loading={false}
+          searchable={false}
           emptyText={`No transactions yet`}
           searchPlaceholder="Search journal no or narration..."
           exportFileName={`transactions`}
+          exportable={false}
         />
       </FormColumn>
     </FormGrid>

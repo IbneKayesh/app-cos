@@ -59,7 +59,7 @@ savingsTransactionsRoutes.post(
   "/create",
   asyncHandler(async (req, res) => {
     const reqBody = req.body ?? {};
-   // console.log("reqBody", reqBody);
+    // console.log("reqBody", reqBody);
 
     //const isValid = validateBody(reqBody);
 
@@ -151,8 +151,8 @@ savingsTransactionsRoutes.post(
         account_id_a,
         party_id_a,
         transaction_type === "Collection" ? "Collection" : "Withdrawal",
-        transaction_type === "Collection" ? trn_amount : 0,
         transaction_type === "Collection" ? 0 : trn_amount,
+        transaction_type === "Collection" ? trn_amount : 0,
         1,
         "Active",
         user_id,
@@ -171,8 +171,8 @@ savingsTransactionsRoutes.post(
         account_id_b,
         party_id_b,
         transaction_type === "Collection" ? "Collection" : "Withdrawal",
-        transaction_type === "Collection" ? 0 : trn_amount,
         transaction_type === "Collection" ? trn_amount : 0,
+        transaction_type === "Collection" ? 0 : trn_amount,
         2,
         "Active",
         user_id,

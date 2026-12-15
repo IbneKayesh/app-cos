@@ -1,25 +1,25 @@
-import { Router } from 'express';
-import { query } from '../config/db.js';
-import { env } from '../config/env.js';
-import { ApiError, asyncHandler } from '../utils/http.js';
-import { nextNumber } from '../utils/numbers.js';
+import { Router } from "express";
+import { query } from "../config/db.js";
+import { env } from "../config/env.js";
+import { ApiError, asyncHandler } from "../utils/http.js";
+import { nextNumber } from "../utils/numbers.js";
 
 export const fdrAccountsRoutes = Router();
 
 const REQUIRED = [
-  'member_account_id',
-  'party_id',
-  'ledger_account_id',
-  'fdr_no',
-  'principal_amount',
-  'profit_rate',
-  'start_date',
-  'maturity_date',
-  'duration',
-  'duration_unit',
-  'profit_payment_frequency',
-  'expected_maturity_amount',
-  'status',
+  "member_account_id",
+  "party_id",
+  "ledger_account_id",
+  "fdr_no",
+  "principal_amount",
+  "profit_rate",
+  "start_date",
+  "maturity_date",
+  "duration",
+  "duration_unit",
+  "profit_payment_frequency",
+  "expected_maturity_amount",
+  "status",
 ];
 
 function validateBody(body) {
@@ -27,16 +27,19 @@ function validateBody(body) {
     (column) =>
       body[column] === undefined ||
       body[column] === null ||
-      body[column] === '',
+      body[column] === "",
   );
-  if (missing.length) return missing.join(', ');
+  if (missing.length) return missing.join(", ");
 }
 
 function validateDates(body) {
-  if (body.start_date && body.maturity_date && body.maturity_date < body.start_date) {
-    throw new ApiError(400, 'maturity_date must be on or after start_date');
+  if (
+    body.start_date &&
+    body.maturity_date &&
+    body.maturity_date < body.start_date
+  ) {
+    throw new ApiError(400, "maturity_date must be on or after start_date");
   }
-
 }
 
 function validateExtra(body) {
@@ -44,33 +47,45 @@ function validateExtra(body) {
 }
 
 const getAllHandler = asyncHandler(async (req, res) => {
-    const reqBody = req.body ?? {};
+  const reqBody = req.body ?? {};
 
-    const page = Math.max(1, Number(reqBody.page) || 1);
-    const limit = Math.min(200, Math.max(1, Number(reqBody.limit) || 20));
-    const values = [];
-    const conditions = [];
+  const page = Math.max(1, Number(reqBody.page) || 1);
+  const limit = Math.min(200, Math.max(1, Number(reqBody.limit) || 20));
+  const values = [];
+  const conditions = [];
 
-    if (reqBody.q) {
-      values.push(`%${reqBody.q}%`);
-      conditions.push(`t.fdr_no ILIKE $${values.length}`);
-    }
-    if (reqBody.society_id !== undefined && reqBody.society_id !== null && reqBody.society_id !== '') {
-      values.push(reqBody.society_id);
-      conditions.push(`t.society_id = $${values.length}`);
-    }
-    if (reqBody.branch_id !== undefined && reqBody.branch_id !== null && reqBody.branch_id !== '') {
-      values.push(reqBody.branch_id);
-      conditions.push(`t.branch_id = $${values.length}`);
-    }
-    if (reqBody.status !== undefined && reqBody.status !== null && reqBody.status !== '') {
-      values.push(reqBody.status);
-      conditions.push(`t.status = $${values.length}`);
-    }
+  if (reqBody.q) {
+    values.push(`%${reqBody.q}%`);
+    conditions.push(`t.fdr_no ILIKE $${values.length}`);
+  }
+  if (
+    reqBody.society_id !== undefined &&
+    reqBody.society_id !== null &&
+    reqBody.society_id !== ""
+  ) {
+    values.push(reqBody.society_id);
+    conditions.push(`t.society_id = $${values.length}`);
+  }
+  if (
+    reqBody.branch_id !== undefined &&
+    reqBody.branch_id !== null &&
+    reqBody.branch_id !== ""
+  ) {
+    values.push(reqBody.branch_id);
+    conditions.push(`t.branch_id = $${values.length}`);
+  }
+  if (
+    reqBody.status !== undefined &&
+    reqBody.status !== null &&
+    reqBody.status !== ""
+  ) {
+    values.push(reqBody.status);
+    conditions.push(`t.status = $${values.length}`);
+  }
 
-    const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
-    const result = await query(
-      `SELECT t.*, ma.account_no, m.name_en AS member_name,
+  const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
+  const result = await query(
+    `SELECT t.*, ma.account_no, m.name_en AS member_name,
                 b.name_en AS branch_name, p.party_name, count(*) OVER() AS __total
          FROM c_fdr_accounts t
               LEFT JOIN c_member_accounts ma ON ma.id = t.member_account_id
@@ -79,54 +94,57 @@ const getAllHandler = asyncHandler(async (req, res) => {
               LEFT JOIN b_parties p ON p.id = t.party_id ${where}
         ORDER BY t.maturity_date DESC
         LIMIT $${values.length + 1} OFFSET $${values.length + 2}`,
-      [...values, limit, (page - 1) * limit],
-    );
-    const total = Number(result.rows[0]?.__total ?? 0);
-    const rows = result.rows.map((row) => {
-      const clean = { ...row };
-      delete clean.__total;
-      return clean;
-    });
+    [...values, limit, (page - 1) * limit],
+  );
+  const total = Number(result.rows[0]?.__total ?? 0);
+  const rows = result.rows.map((row) => {
+    const clean = { ...row };
+    delete clean.__total;
+    return clean;
+  });
 
-    res.json({
-      data: rows,
-      meta: {
-        success: true,
-        message: 'Data retrieved successfully',
-        rows: rows.length,
-        page,
-        limit,
-        total,
-        pages: Math.ceil(total / limit) || 1,
-      },
-    });
+  res.json({
+    data: rows,
+    meta: {
+      success: true,
+      message: "Data retrieved successfully",
+      rows: rows.length,
+      page,
+      limit,
+      total,
+      pages: Math.ceil(total / limit) || 1,
+    },
+  });
 });
 
-fdrAccountsRoutes.post('/get-all', getAllHandler);
+fdrAccountsRoutes.post("/get-all", getAllHandler);
 // Alias kept so existing frontend calls to /list keep working.
-fdrAccountsRoutes.post('/list', getAllHandler);
+fdrAccountsRoutes.post("/list", getAllHandler);
 
 fdrAccountsRoutes.post(
-  '/get',
+  "/get",
   asyncHandler(async (req, res) => {
     const { id } = req.body ?? {};
-    if (!id) throw new ApiError(400, 'id is required');
-    const result = await query(`SELECT t.*, ma.account_no, m.name_en AS member_name,
+    if (!id) throw new ApiError(400, "id is required");
+    const result = await query(
+      `SELECT t.*, ma.account_no, m.name_en AS member_name,
                 b.name_en AS branch_name, p.party_name FROM c_fdr_accounts t
               LEFT JOIN c_member_accounts ma ON ma.id = t.member_account_id
               LEFT JOIN c_members m ON m.id = ma.member_id
               LEFT JOIN a_branches b ON b.id = t.branch_id
-              LEFT JOIN b_parties p ON p.id = t.party_id WHERE t.id = $1`, [id]);
-    if (!result.rows[0]) throw new ApiError(404, 'Record not found');
+              LEFT JOIN b_parties p ON p.id = t.party_id WHERE t.id = $1`,
+      [id],
+    );
+    if (!result.rows[0]) throw new ApiError(404, "Record not found");
     res.json({
       data: result.rows[0],
-      meta: { success: true, message: 'Data retrieved successfully', rows: 1 },
+      meta: { success: true, message: "Data retrieved successfully", rows: 1 },
     });
   }),
 );
 
 fdrAccountsRoutes.post(
-  '/create',
+  "/create",
   asyncHandler(async (req, res) => {
     const reqBody = req.body ?? {};
     let {
@@ -150,8 +168,8 @@ fdrAccountsRoutes.post(
     if (!fdr_no) {
       const year = String(start_date || new Date().toISOString()).slice(0, 4);
       fdr_no = await nextNumber(query, {
-        table: 'c_fdr_accounts',
-        column: 'fdr_no',
+        table: "c_fdr_accounts",
+        column: "fdr_no",
         prefix: `FDR-${year}`,
         pad: 4,
         societyId: society_id,
@@ -161,7 +179,7 @@ fdrAccountsRoutes.post(
     reqBody.fdr_no = fdr_no;
     const missing = validateBody(reqBody);
     if (missing !== undefined) {
-      throw new ApiError(400, missing + ' is missing');
+      throw new ApiError(400, missing + " is missing");
     }
     validateExtra(reqBody);
 
@@ -191,27 +209,28 @@ fdrAccountsRoutes.post(
         createdBy,
       ],
     );
-    const result = await query(`SELECT t.*, ma.account_no, m.name_en AS member_name,
+    const result = await query(
+      `SELECT t.*, ma.account_no, m.name_en AS member_name,
                 b.name_en AS branch_name, p.party_name FROM c_fdr_accounts t
               LEFT JOIN c_member_accounts ma ON ma.id = t.member_account_id
               LEFT JOIN c_members m ON m.id = ma.member_id
               LEFT JOIN a_branches b ON b.id = t.branch_id
-              LEFT JOIN b_parties p ON p.id = t.party_id WHERE t.id = $1`, [
-      inserted.rows[0].id,
-    ]);
+              LEFT JOIN b_parties p ON p.id = t.party_id WHERE t.id = $1`,
+      [inserted.rows[0].id],
+    );
     res.status(201).json({
       data: result.rows[0],
-      meta: { success: true, message: 'Data inserted successfully', rows: 1 },
+      meta: { success: true, message: "Data inserted successfully", rows: 1 },
     });
   }),
 );
 
 fdrAccountsRoutes.post(
-  '/update',
+  "/update",
   asyncHandler(async (req, res) => {
     const reqBody = req.body ?? {};
     const { id } = reqBody;
-    if (!id) throw new ApiError(400, 'id is required');
+    if (!id) throw new ApiError(400, "id is required");
 
     const {
       society_id,
@@ -231,17 +250,33 @@ fdrAccountsRoutes.post(
       status,
     } = reqBody;
 
-    const provided = ['society_id', 'branch_id', 'member_account_id', 'party_id', 'ledger_account_id', 'fdr_no', 'principal_amount', 'profit_rate', 'start_date', 'maturity_date', 'duration', 'duration_unit', 'profit_payment_frequency', 'expected_maturity_amount', 'status'].filter(
-      (column) => reqBody[column] !== undefined,
-    );
-    if (!provided.length) throw new ApiError(400, 'No updatable fields provided');
+    const provided = [
+      "society_id",
+      "branch_id",
+      "member_account_id",
+      "party_id",
+      "ledger_account_id",
+      "fdr_no",
+      "principal_amount",
+      "profit_rate",
+      "start_date",
+      "maturity_date",
+      "duration",
+      "duration_unit",
+      "profit_payment_frequency",
+      "expected_maturity_amount",
+      "status",
+    ].filter((column) => reqBody[column] !== undefined);
+    if (!provided.length)
+      throw new ApiError(400, "No updatable fields provided");
 
     const emptyProvided = REQUIRED.filter(
       (column) =>
-        reqBody[column] !== undefined && (reqBody[column] === null || reqBody[column] === ''),
+        reqBody[column] !== undefined &&
+        (reqBody[column] === null || reqBody[column] === ""),
     );
     if (emptyProvided.length) {
-      throw new ApiError(400, emptyProvided.join(', ') + ' is missing');
+      throw new ApiError(400, emptyProvided.join(", ") + " is missing");
     }
     validateExtra(reqBody);
 
@@ -286,31 +321,40 @@ fdrAccountsRoutes.post(
         id ?? null,
       ],
     );
-    if (!result.rows[0]) throw new ApiError(404, 'Record not found');
+    if (!result.rows[0]) throw new ApiError(404, "Record not found");
 
-    const updated = await query(`SELECT t.*, ma.account_no, m.name_en AS member_name,
+    const updated = await query(
+      `SELECT t.*, ma.account_no, m.name_en AS member_name,
                 b.name_en AS branch_name, p.party_name FROM c_fdr_accounts t
               LEFT JOIN c_member_accounts ma ON ma.id = t.member_account_id
               LEFT JOIN c_members m ON m.id = ma.member_id
               LEFT JOIN a_branches b ON b.id = t.branch_id
-              LEFT JOIN b_parties p ON p.id = t.party_id WHERE t.id = $1`, [id]);
+              LEFT JOIN b_parties p ON p.id = t.party_id WHERE t.id = $1`,
+      [id],
+    );
     res.json({
       data: updated.rows[0],
-      meta: { success: true, message: 'Data updated successfully', rows: 1 },
+      meta: { success: true, message: "Data updated successfully", rows: 1 },
     });
   }),
 );
 
 fdrAccountsRoutes.post(
-  '/delete',
+  "/delete",
   asyncHandler(async (req, res) => {
     const { id } = req.body ?? {};
-    if (!id) throw new ApiError(400, 'id is required');
-    const result = await query(`DELETE FROM c_fdr_accounts WHERE id = $1`, [id]);
-    if (!result.rowCount) throw new ApiError(404, 'Record not found');
+    if (!id) throw new ApiError(400, "id is required");
+    const result = await query(`DELETE FROM c_fdr_accounts WHERE id = $1`, [
+      id,
+    ]);
+    if (!result.rowCount) throw new ApiError(404, "Record not found");
     res.json({
       data: { id },
-      meta: { success: true, message: 'Data deleted successfully', rows: result.rowCount },
+      meta: {
+        success: true,
+        message: "Data deleted successfully",
+        rows: result.rowCount,
+      },
     });
   }),
 );

@@ -86,7 +86,7 @@ export default function SavingsAccountPage() {
           right={
             <>
               <Button variant="secondary" onClick={handleClose}>
-                Cancel
+                Close
               </Button>
               <Button
                 icon={<IconCheck />}

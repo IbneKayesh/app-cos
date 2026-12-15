@@ -27,39 +27,25 @@ export function useJLReports() {
     else alert.hide();
   }, [error, alert]);
 
-  // const getAll = useCallback(async () => {
-  //   setIsBusy(true);
-  //   setError("");
-  //   try {
-  //     const payload = await api.post(`/branches/get-all`);
-  //     setListData(payload.data);
-  //   } catch (loadError) {
-  //     setError(loadError.message);
-  //   } finally {
-  //     setIsBusy(false);
-  //   }
-  // }, []);
-
-  // useEffect(() => {
-  //   getAll();
-  // }, [getAll]);
-
-  
-  const handleSLBalance = async () => {    
+  const handleSLBalance = async () => {
     setPgView("sl-balance");
     setIsBusy(true);
     setError("");
+    setListData([]);
     try {
       const payload = await api.post(`/reports/get-sub-ledger-balance`);
-      setListData(payload.data);
+
+      const payload_filter = Array.isArray(payload.data)
+        ? payload.data.filter((item) => Number(item.balance_amt) !== 0)
+        : [];
+
+      setListData(payload_filter);
     } catch (loadError) {
       setError(loadError.message);
     } finally {
       setIsBusy(false);
     }
   };
-
-
 
   const handleCreate = () => {
     setError("");
@@ -163,6 +149,6 @@ export function useJLReports() {
     handleChange,
     handleSubmit,
     handleDelete,
-    handleSLBalance
+    handleSLBalance,
   };
 }
