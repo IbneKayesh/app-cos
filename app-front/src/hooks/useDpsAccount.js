@@ -25,6 +25,26 @@ export function useDpsAccount() {
   const [memberOptions, setMemberOptions] = useState([]);
   const [productOptions, setProductOptions] = useState([]);
   const [savingOptions, setSavingOptions] = useState([]);
+  const [cashAccounts, setCashAccounts] = useState([]);
+  const [closeTarget, setCloseTarget] = useState(null);
+  const [closeValues, setCloseValues] = useState({});
+  const [closeSaving, setCloseSaving] = useState(false);
+
+  useEffect(() => {
+    api
+      .post("/chart-of-accounts/get-all", { limit: 200 })
+      .then((payload) =>
+        setCashAccounts(
+          payload.data
+            .filter((row) => row.account_type === "ASSET" && row.status === "Active")
+            .map((row) => ({
+              value: row.id,
+              label: `${row.account_code} — ${row.name_en ?? ""}`,
+            })),
+        ),
+      )
+      .catch(() => {});
+  }, []);
 
   //schedules
 
@@ -171,7 +191,7 @@ export function useDpsAccount() {
         toast.success("DPS account updated");
       } else {
         await api.post(`/dps-accounts/create`, payload);
-        toast.success("DPS account created");
+        toast.success("DPS account submitted for approval");
       }
       handleClose();
       await getAll();
@@ -244,6 +264,54 @@ export function useDpsAccount() {
     }
   };
 
+  const openClose = (row) => {
+    const today = new Date().toISOString().slice(0, 10);
+    setCloseTarget(row);
+    setCloseValues({
+      closing_date: today,
+      closure_type: row.maturity_date && today >= row.maturity_date ? "Mature" : "Premature",
+      cash_account_id: "",
+      narration: "",
+    });
+    setError("");
+  };
+
+  const closeClose = () => {
+    setCloseTarget(null);
+    setCloseValues({});
+    setCloseSaving(false);
+  };
+
+  const changeClose = (name, value) =>
+    setCloseValues((current) => ({ ...current, [name]: value }));
+
+  const submitClose = async (event) => {
+    event?.preventDefault();
+    if (!closeTarget) return;
+    if (!closeValues.closing_date) return setError("Select the closing date");
+    if (!closeValues.closure_type) return setError("Select mature or pre-mature closing");
+    if (!closeValues.cash_account_id) return setError("Select the cash/bank ledger");
+
+    setCloseSaving(true);
+    setError("");
+    try {
+      await api.post("/dps-accounts/close", {
+        id: closeTarget.id,
+        closing_date: closeValues.closing_date,
+        closure_type: closeValues.closure_type,
+        cash_account_id: closeValues.cash_account_id,
+        narration: closeValues.narration || undefined,
+      });
+      toast.success("DPS closing submitted for approval");
+      closeClose();
+      await getAll();
+    } catch (closeError) {
+      setError(closeError.message);
+      toast.error(closeError.message);
+      setCloseSaving(false);
+    }
+  };
+
   return {
     pgView,
     pgName,
@@ -254,6 +322,10 @@ export function useDpsAccount() {
     memberOptions,
     productOptions,
     savingOptions,
+    cashAccounts,
+    closeTarget,
+    closeValues,
+    closeSaving,
     handleClose,
     handleCreate,
     handleEdit,
@@ -264,5 +336,9 @@ export function useDpsAccount() {
     schedules,
     handleSchedules,
     handleCollection,
+    openClose,
+    closeClose,
+    changeClose,
+    submitClose,
   };
 }

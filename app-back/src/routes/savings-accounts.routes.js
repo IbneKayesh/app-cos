@@ -1,8 +1,12 @@
 import { Router } from "express";
-import { query } from "../config/db.js";
+import { query, withTransaction } from "../config/db.js";
 import { env } from "../config/env.js";
 import { ApiError, asyncHandler } from "../utils/http.js";
 import { nextNumber } from "../utils/numbers.js";
+import { assertValidDate, validateDateRange } from "../utils/dates.js";
+import { insertJournal, roundMoney } from "../utils/journal.js";
+import { ledgerParty, loadCashAccount } from "../utils/closing.js";
+import { createApprovalRequest } from "../utils/approvals.js";
 
 export const savingsAccountsRoutes = Router();
 
@@ -38,11 +42,17 @@ savingsAccountsRoutes.post(
     const { society_id, branch_id } = reqBody;
     const params = [society_id, branch_id];
 
-    const sql = `SELECT t.*, b.name_en AS branch_name, m.name_en AS member_name, c.name_en AS chart_of_accounts_name
+    const sql = `SELECT t.*, b.name_en AS branch_name, m.name_en AS member_name, c.name_en AS chart_of_accounts_name,
+      COALESCE(t.opening_deposit, 0) + COALESCE((
+        SELECT sum(l.credit - l.debit)
+          FROM b_journal_lines l
+         WHERE l.account_id = t.chart_of_accounts_id
+           AND l.party_id = t.sub_ledger_id
+      ), 0) AS balance
       FROM c_savings_accounts t
       LEFT JOIN a_branches b ON b.id = t.branch_id
       LEFT JOIN c_members m ON m.id = t.member_id
-      LEFT JOIN b_chart_of_accounts c ON c.id = t.chart_of_accounts_id
+      LEFT JOIN a_chart_of_accounts c ON c.id = t.chart_of_accounts_id
      WHERE t.society_id = $1
      AND t.branch_id = $2
     ORDER BY t.savings_account_no ASC`;
@@ -121,6 +131,11 @@ savingsAccountsRoutes.post(
       user_id,
     } = reqBody;
 
+    validateDateRange(opening_date, closing_date, {
+      startLabel: "opening_date",
+      endLabel: "closing_date",
+    });
+
     const numbers = [
       "minimum_balance",
       "opening_deposit",
@@ -153,6 +168,8 @@ savingsAccountsRoutes.post(
       });
     }
 
+    const finalCode = savings_account_no || new_code;
+    const pendingStatus = "Pending";
     const result = await query(
       `INSERT INTO c_savings_accounts (society_id, branch_id, member_id, product_id, chart_of_accounts_id, sub_ledger_id,
             savings_account_no, opening_date, closing_date, minimum_balance, opening_deposit, withdrawal_limit,
@@ -168,7 +185,7 @@ savingsAccountsRoutes.post(
         product_id,
         chart_of_accounts_id,
         sub_ledger_id,
-        savings_account_no || new_code,
+        finalCode,
         opening_date,
         closing_date,
         minimum_balance,
@@ -177,7 +194,7 @@ savingsAccountsRoutes.post(
         profit_rate,
         profit_calculation_method,
         last_profit_calculation_date,
-        status,
+        pendingStatus,
         user_id,
         user_id,
       ],
@@ -195,15 +212,15 @@ savingsAccountsRoutes.post(
         chart_of_accounts_id,
         result.rows[0].id,
         "Savings Account",
-        new_code,
-        new_code + " - " + "Savings Account",
-        "Active",
+        finalCode,
+        finalCode + " - " + "Savings Account",
+        pendingStatus,
         user_id,
         user_id,
       ],
     );
 
-    const accountResult = await query(
+    await query(
       `UPDATE c_savings_accounts
           SET sub_ledger_id = $1,
               updated_by = $2,
@@ -213,12 +230,28 @@ savingsAccountsRoutes.post(
       [result_party.rows[0].id, user_id, result.rows[0].id],
     );
 
+    const approval = await createApprovalRequest({ query }, {
+      societyId: society_id,
+      branchId: branch_id,
+      entityType: "Savings Account",
+      action: "Create",
+      entityId: result.rows[0].id,
+      title: `New savings account: ${finalCode}`,
+      payload: { account_id: result.rows[0].id, savings_account_no: finalCode, member_id },
+      userId: user_id,
+    });
+
     res.json({
-      data: { id: result.rows[0].id },
+      data: {
+        id: result.rows[0].id,
+        approval_id: approval.id,
+        request_no: approval.request_no,
+        status: pendingStatus,
+      },
       meta: {
         success: true,
-        message: "Data insert successfully",
-        rows: result.rows.length,
+        message: "Submitted for approval",
+        rows: 1,
       },
     });
   }),
@@ -261,6 +294,11 @@ savingsAccountsRoutes.post(
       status,
       user_id,
     } = reqBody;
+
+    validateDateRange(opening_date, closing_date, {
+      startLabel: "opening_date",
+      endLabel: "closing_date",
+    });
 
     const numbers = [
       "minimum_balance",
@@ -309,6 +347,48 @@ savingsAccountsRoutes.post(
         message: "Data updated successfully",
         rows: result.rows.length,
       },
+    });
+  }),
+);
+
+savingsAccountsRoutes.post(
+  "/close",
+  asyncHandler(async (req, res) => {
+    const body = req.body ?? {};
+    const { id } = body;
+    if (!id) throw new ApiError(400, "id is required");
+    const closingDate = assertValidDate(
+      body.closing_date || new Date().toISOString().slice(0, 10),
+      "closing_date",
+    );
+    const found = await query(`SELECT * FROM c_savings_accounts WHERE id = $1`, [id]);
+    const account = found.rows[0];
+    if (!account) throw new ApiError(404, "Savings account not found");
+    if (!["Active", "Inactive"].includes(account.status)) {
+      throw new ApiError(400, `A ${String(account.status).toLowerCase()} savings account cannot be closed`);
+    }
+
+    const approval = await withTransaction((client) =>
+      createApprovalRequest(client, {
+        societyId: account.society_id,
+        branchId: account.branch_id,
+        entityType: "Savings Account",
+        action: "Close",
+        entityId: id,
+        title: `Close savings account: ${account.savings_account_no}`,
+        payload: { ...body, id, closing_date: closingDate },
+        userId: body.user_id,
+      }),
+    );
+
+    res.json({
+      data: {
+        id,
+        status: "Pending Approval",
+        approval_id: approval.id,
+        request_no: approval.request_no,
+      },
+      meta: { success: true, message: "Closing request submitted for approval", rows: 1 },
     });
   }),
 );

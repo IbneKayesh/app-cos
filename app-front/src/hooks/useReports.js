@@ -99,6 +99,7 @@ export function useReports() {
 
     setIsBusy(true);
     setError('');
+    setListData(null);
     try {
       const payload = await api.post(endpoint, body);
       setListData(payload.data);

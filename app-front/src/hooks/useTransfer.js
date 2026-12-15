@@ -13,7 +13,8 @@ export const TRANSFER_TYPES = [
 ];
 
 function accountLabel(row) {
-  return `${row.account_no || row.loan_no || row.fdr_no} — ${row.member_name ?? ''}`;
+  const no = row.savings_account_no || row.dps_account_no || row.fdr_account_no || row.loan_account_no || row.account_no || row.loan_no || row.fdr_no || '';
+  return `${no} — ${row.member_name ?? ''}`;
 }
 
 /** State and actions for the inter-product transfer page. */
@@ -36,8 +37,11 @@ export function useTransfer() {
     setIsBusy(true);
     setError('');
     try {
-      const payload = await api.post('/journals/get-all', { limit: 200 });
-      setListData(payload.data.filter((entry) => entry.source_type === 'Transfer'));
+      const payload = await api.post('/journals/get-all', {
+        source_type: 'Transfer',
+        limit: 200,
+      });
+      setListData(payload.data);
     } catch (loadError) {
       setError(loadError.message);
     } finally {

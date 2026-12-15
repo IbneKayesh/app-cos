@@ -6,13 +6,6 @@ import { useAlert } from "@/context/AlertContext.jsx";
 import { toFormValues, validateFields, toPayload } from "@/models/validate.js";
 import fdrAccounts from "@/models/fdr-accounts.json";
 
-function toOptions(rows, label) {
-  return rows.map((row) => ({
-    value: row.id,
-    label: typeof label === "function" ? label(row) : (row[label] ?? row.id),
-  }));
-}
-
 /** State and actions for the FDR Accounts page. */
 export function useFdrAccount() {
   const toast = useToast();
@@ -32,6 +25,26 @@ export function useFdrAccount() {
   const [memberOptions, setMemberOptions] = useState([]);
   const [productOptions, setProductOptions] = useState([]);
   const [savingOptions, setSavingOptions] = useState([]);
+  const [cashAccounts, setCashAccounts] = useState([]);
+  const [closeTarget, setCloseTarget] = useState(null);
+  const [closeValues, setCloseValues] = useState({});
+  const [closeSaving, setCloseSaving] = useState(false);
+
+  useEffect(() => {
+    api
+      .post("/chart-of-accounts/get-all", { limit: 200 })
+      .then((payload) =>
+        setCashAccounts(
+          payload.data
+            .filter((row) => row.account_type === "ASSET" && row.status === "Active")
+            .map((row) => ({
+              value: row.id,
+              label: `${row.account_code} — ${row.name_en ?? ""}`,
+            })),
+        ),
+      )
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (error) alert.danger(error);
@@ -41,9 +54,8 @@ export function useFdrAccount() {
   const getAll = useCallback(async () => {
     setIsBusy(true);
     setError("");
-    setListData([]);
     try {
-      const payload = await api.post(`/fdr-accounts/get-all`);
+      const payload = await api.post(`/fdr-accounts/get-all`, { limit: 200 });
       setListData(payload.data);
     } catch (loadError) {
       setError(loadError.message);
@@ -56,6 +68,39 @@ export function useFdrAccount() {
     getAll();
   }, [getAll]);
 
+  const handleGetMembers = async () => {
+    try {
+      const payload = await api.post(`/members/get-all-member-members`);
+      setMemberOptions(payload.data);
+    } catch (loadError) {
+      setError(loadError.message);
+    }
+  };
+
+  const handleGetProducts = async () => {
+    try {
+      const payload = await api.post(`/products/get-all-products-fdr`);
+      setProductOptions(payload.data);
+    } catch (loadError) {
+      setError(loadError.message);
+    }
+  };
+
+  const handleGetSavingsAccount = async (memberId) => {
+    if (!memberId) {
+      setSavingOptions([]);
+      return;
+    }
+    try {
+      const payload = await api.post(`/savings-accounts/get-savings-account`, {
+        member_id: memberId,
+      });
+      setSavingOptions(payload.data);
+    } catch (loadError) {
+      setError(loadError.message);
+    }
+  };
+
   const handleCreate = async () => {
     setError("");
     setFormData(toFormValues({}, fdrAccounts));
@@ -64,12 +109,12 @@ export function useFdrAccount() {
       title: "New FD Account",
       subtitle: "Create new FD account profile",
     });
+    setSavingOptions([]);
     await handleGetMembers();
     await handleGetProducts();
-    setSchedules([]);
   };
 
-  const handleEdit = (row) => {
+  const handleEdit = async (row) => {
     setError("");
     setFormData(row);
     setPgView("form");
@@ -77,7 +122,9 @@ export function useFdrAccount() {
       title: "Edit FD Account",
       subtitle: "Update the FD account and settings",
     });
-    setSchedules([]);
+    await handleGetMembers();
+    await handleGetProducts();
+    await handleGetSavingsAccount(row.member_id);
   };
 
   const handleClose = () => {
@@ -89,25 +136,29 @@ export function useFdrAccount() {
       title: "FD Account List",
       subtitle: "Registered FD accounts",
     });
-    setSchedules([]);
   };
 
   const handleChange = async (name, value) => {
     setFormData((current) => ({ ...current, [name]: value }));
+
     if (name === "member_id") {
+      setFormData((current) => ({ ...current, member_id: value, savings_id: "" }));
       await handleGetSavingsAccount(value);
     }
 
     if (name === "product_id") {
-      const current_row = productOptions.find((f) => f.id === value);
-      console.log("current_row", current_row);
-      setFormData((current) => ({
-        ...current,
-        chart_of_accounts_id: current_row.chart_of_accounts_id,
-        chart_of_accounts_name: current_row.chart_of_accounts_name,
-      }));
+      const currentRow = productOptions.find((item) => item.id === value);
+      if (currentRow) {
+        setFormData((current) => ({
+          ...current,
+          product_id: value,
+          chart_of_accounts_id: currentRow.chart_of_accounts_id,
+          chart_of_accounts_name: currentRow.chart_of_accounts_name,
+        }));
+      }
     }
   };
+
   const handleSubmit = async (event) => {
     event?.preventDefault();
     setError("");
@@ -128,7 +179,7 @@ export function useFdrAccount() {
         toast.success("FDR account updated");
       } else {
         await api.post(`/fdr-accounts/create`, payload);
-        toast.success("FDR account created");
+        toast.success("FDR account submitted for approval");
       }
       handleClose();
       await getAll();
@@ -142,7 +193,7 @@ export function useFdrAccount() {
   const handleDelete = async (row) => {
     const confirmed = await confirm({
       title: "Delete FDR account",
-      message: `Delete "${row.fdr_no || "this FDR account"}"? This cannot be undone.`,
+      message: `Delete "${row.fdr_account_no || "this FDR account"}"? This cannot be undone.`,
       confirmLabel: "Delete",
     });
     if (!confirmed) return;
@@ -157,6 +208,54 @@ export function useFdrAccount() {
     }
   };
 
+  const openClose = (row) => {
+    const today = new Date().toISOString().slice(0, 10);
+    setCloseTarget(row);
+    setCloseValues({
+      closing_date: today,
+      closure_type: row.maturity_date && today >= row.maturity_date ? "Mature" : "Premature",
+      cash_account_id: "",
+      narration: "",
+    });
+    setError("");
+  };
+
+  const closeClose = () => {
+    setCloseTarget(null);
+    setCloseValues({});
+    setCloseSaving(false);
+  };
+
+  const changeClose = (name, value) =>
+    setCloseValues((current) => ({ ...current, [name]: value }));
+
+  const submitClose = async (event) => {
+    event?.preventDefault();
+    if (!closeTarget) return;
+    if (!closeValues.closing_date) return setError("Select the closing date");
+    if (!closeValues.closure_type) return setError("Select mature or pre-mature closing");
+    if (!closeValues.cash_account_id) return setError("Select the cash/bank ledger");
+
+    setCloseSaving(true);
+    setError("");
+    try {
+      await api.post("/fdr-accounts/close", {
+        id: closeTarget.id,
+        closing_date: closeValues.closing_date,
+        closure_type: closeValues.closure_type,
+        cash_account_id: closeValues.cash_account_id,
+        narration: closeValues.narration || undefined,
+      });
+      toast.success("FDR closing submitted for approval");
+      closeClose();
+      await getAll();
+    } catch (closeError) {
+      setError(closeError.message);
+      toast.error(closeError.message);
+      setCloseSaving(false);
+    }
+  };
+
   return {
     pgView,
     pgName,
@@ -167,11 +266,19 @@ export function useFdrAccount() {
     memberOptions,
     productOptions,
     savingOptions,
+    cashAccounts,
+    closeTarget,
+    closeValues,
+    closeSaving,
     handleClose,
     handleCreate,
     handleEdit,
     handleChange,
     handleSubmit,
     handleDelete,
+    openClose,
+    closeClose,
+    changeClose,
+    submitClose,
   };
 }

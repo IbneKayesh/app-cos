@@ -39,7 +39,7 @@ partiesRoutes.post(
     const sql = `SELECT t.*, c.name_en AS chart_of_accounts_name,
     b.name_en AS branch_name
       FROM b_parties t
-      LEFT JOIN b_chart_of_accounts c ON c.id = t.chart_of_accounts_id
+      LEFT JOIN a_chart_of_accounts c ON c.id = t.chart_of_accounts_id
       LEFT JOIN a_branches b ON b.id = t.branch_id
       WHERE t.society_id = $1
       AND t.branch_id = $2
@@ -236,7 +236,7 @@ partiesRoutes.post(
     c.name_en AS chart_of_accounts_name
     FROM b_parties t
     LEFT JOIN c_members m on t.account_id = m.id
-    LEFT JOIN b_chart_of_accounts c on t.chart_of_accounts_id = c.id
+    LEFT JOIN a_chart_of_accounts c on t.chart_of_accounts_id = c.id
     WHERE t.society_id = $1
     AND t.branch_id = $2
     AND t.source_type IN ('Bank','Cash')
@@ -272,7 +272,7 @@ partiesRoutes.post(
     c.name_en AS chart_of_accounts_name
     FROM b_parties t
     LEFT JOIN c_members m on t.account_id = m.id
-    LEFT JOIN b_chart_of_accounts c on t.chart_of_accounts_id = c.id
+    LEFT JOIN a_chart_of_accounts c on t.chart_of_accounts_id = c.id
     WHERE t.society_id = $1
     AND t.branch_id = $2
     AND t.source_type IN ('Employees')
@@ -309,7 +309,7 @@ partiesRoutes.post(
     FROM b_parties t
     LEFT JOIN c_savings_accounts s on t.account_id = s.id
     LEFT JOIN c_members m on s.member_id = m.id
-    LEFT JOIN b_chart_of_accounts c on t.chart_of_accounts_id = c.id
+    LEFT JOIN a_chart_of_accounts c on t.chart_of_accounts_id = c.id
     WHERE t.society_id = $1
     AND t.branch_id = $2
     AND t.source_type IN ('Savings Account')

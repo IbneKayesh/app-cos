@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import Button from "@/components/Button.jsx";
 import { IconCheck, IconArrowLeft, IconPlus } from "@/icons/index.jsx";
 import PageCard, {
@@ -37,14 +38,24 @@ export default function MemberPage() {
         subtitle={pgName.subtitle}
         actions={
           pgView === "form" || pgView === "profile" ? (
-            <Button
-              variant="secondary"
-              size="sm"
-              icon={<IconArrowLeft />}
-              onClick={handleClose}
-            >
-              Back to list
-            </Button>
+            <>
+              {pgView === "profile" && formData?.id && (
+                <Link
+                  className="btn btn-secondary btn-sm"
+                  to={`/members/${formData.id}/statement`}
+                >
+                  Statement
+                </Link>
+              )}
+              <Button
+                variant="secondary"
+                size="sm"
+                icon={<IconArrowLeft />}
+                onClick={handleClose}
+              >
+                Back to list
+              </Button>
+            </>
           ) : (
             <Button size="sm" icon={<IconPlus />} onClick={handleCreate}>
               Add new

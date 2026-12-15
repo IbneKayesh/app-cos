@@ -29,7 +29,7 @@ const getAllHandler = asyncHandler(async (req, res) => {
   const reqBody = req.body ?? {};
 
   const result = await query(
-    `SELECT t.*, p.name_en AS parent_name FROM b_chart_of_accounts t LEFT JOIN b_chart_of_accounts p ON p.id = t.parent_id
+    `SELECT t.*, p.name_en AS parent_name FROM a_chart_of_accounts t LEFT JOIN a_chart_of_accounts p ON p.id = t.parent_id
         ORDER BY t.account_code ASC`,
   );
 
@@ -53,7 +53,7 @@ chartOfAccountsRoutes.post(
     const { id } = req.body ?? {};
     if (!id) throw new ApiError(400, "id is required");
     const result = await query(
-      `SELECT t.*, p.name_en AS parent_name FROM b_chart_of_accounts t LEFT JOIN b_chart_of_accounts p ON p.id = t.parent_id WHERE t.id = $1`,
+      `SELECT t.*, p.name_en AS parent_name FROM a_chart_of_accounts t LEFT JOIN a_chart_of_accounts p ON p.id = t.parent_id WHERE t.id = $1`,
       [id],
     );
     if (!result.rows[0]) throw new ApiError(404, "Record not found");
@@ -70,8 +70,8 @@ chartOfAccountsRoutes.post(
     const { id } = req.body ?? {};    
     const params = [];
     const sql = `SELECT t.*, p.name_en AS parent_name 
-      FROM b_chart_of_accounts t
-      LEFT JOIN b_chart_of_accounts p ON p.id = t.parent_id
+      FROM a_chart_of_accounts t
+      LEFT JOIN a_chart_of_accounts p ON p.id = t.parent_id
       `;
     const result = await query(sql, params);
     res.json({
@@ -111,7 +111,7 @@ chartOfAccountsRoutes.post(
     const createdBy = reqBody.created_by || env.systemUserId;
 
     const inserted = await query(
-      `INSERT INTO b_chart_of_accounts (society_id, parent_id, account_code, name_en, name_bn, account_type, normal_balance, is_group, is_system_account, status, created_by, updated_by)
+      `INSERT INTO a_chart_of_accounts (society_id, parent_id, account_code, name_en, name_bn, account_type, normal_balance, is_group, is_system_account, status, created_by, updated_by)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
        RETURNING id`,
       [
@@ -130,7 +130,7 @@ chartOfAccountsRoutes.post(
       ],
     );
     const result = await query(
-      `SELECT t.*, p.name_en AS parent_name FROM b_chart_of_accounts t LEFT JOIN b_chart_of_accounts p ON p.id = t.parent_id WHERE t.id = $1`,
+      `SELECT t.*, p.name_en AS parent_name FROM a_chart_of_accounts t LEFT JOIN a_chart_of_accounts p ON p.id = t.parent_id WHERE t.id = $1`,
       [inserted.rows[0].id],
     );
     res.status(201).json({
@@ -185,7 +185,7 @@ chartOfAccountsRoutes.post(
     }
 
     const result = await query(
-      `UPDATE b_chart_of_accounts
+      `UPDATE a_chart_of_accounts
           SET society_id = COALESCE($1, society_id),
               parent_id = COALESCE($2, parent_id),
               account_code = COALESCE($3, account_code),
@@ -218,7 +218,7 @@ chartOfAccountsRoutes.post(
     if (!result.rows[0]) throw new ApiError(404, "Record not found");
 
     const updated = await query(
-      `SELECT t.*, p.name_en AS parent_name FROM b_chart_of_accounts t LEFT JOIN b_chart_of_accounts p ON p.id = t.parent_id WHERE t.id = $1`,
+      `SELECT t.*, p.name_en AS parent_name FROM a_chart_of_accounts t LEFT JOIN a_chart_of_accounts p ON p.id = t.parent_id WHERE t.id = $1`,
       [id],
     );
     res.json({
@@ -234,7 +234,7 @@ chartOfAccountsRoutes.post(
     const { id } = req.body ?? {};
     if (!id) throw new ApiError(400, "id is required");
     const result = await query(
-      `DELETE FROM b_chart_of_accounts WHERE id = $1`,
+      `DELETE FROM a_chart_of_accounts WHERE id = $1`,
       [id],
     );
     if (!result.rowCount) throw new ApiError(404, "Record not found");

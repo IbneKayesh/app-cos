@@ -11,13 +11,9 @@ const DURATION_UNIT_OPTIONS = [
   { value: 'Years', label: 'Years' },
 ];
 
-const STATUS_OPTIONS = [
-  { value: 'Applied', label: 'Applied' },
-  { value: 'Approved', label: 'Approved' },
-  { value: 'Active', label: 'Active' },
-  { value: 'Closed', label: 'Closed' },
-  { value: 'Rejected', label: 'Rejected' },
-  { value: 'Defaulted', label: 'Defaulted' },
+const CALCULATION_METHOD_OPTIONS = [
+  { value: 'Reducing Balance', label: 'Reducing Balance' },
+  { value: 'Flat', label: 'Flat' },
 ];
 
 /** Loan application form on the shared 12-column form grid. */
@@ -25,10 +21,17 @@ export default function LoanForm({
   values,
   onChange,
   branches,
-  memberAccounts,
-  parties,
-  ledgers,
+  members,
+  products,
+  savingsAccounts,
 }) {
+  const savingsOptions = (savingsAccounts ?? [])
+    .filter((row) => !values.member_id || row.member_id === values.member_id)
+    .map((row) => ({
+      value: row.id,
+      label: `${row.savings_account_no}${row.member_name ? ` — ${row.member_name}` : ''}`,
+    }));
+
   return (
     <FormGrid>
       <FormColumn span={4}>
@@ -43,21 +46,21 @@ export default function LoanForm({
 
       <FormColumn span={4}>
         <Dropdown
-          label="Member Account"
+          label="Member"
           required
-          options={memberAccounts}
-          value={values.member_account_id ?? ''}
-          onChange={(event) => onChange('member_account_id', event.target.value)}
+          options={members}
+          value={values.member_id ?? ''}
+          onChange={(event) => onChange('member_id', event.target.value)}
         />
       </FormColumn>
 
       <FormColumn span={4}>
         <Dropdown
-          label="Sub-ledger Party"
+          label="Loan Product"
           required
-          options={parties}
-          value={values.party_id ?? ''}
-          onChange={(event) => onChange('party_id', event.target.value)}
+          options={products}
+          value={values.product_id ?? ''}
+          onChange={(event) => onChange('product_id', event.target.value)}
         />
       </FormColumn>
 
@@ -66,14 +69,24 @@ export default function LoanForm({
           label="Loan No (auto)"
           disabled
           placeholder="Auto-generated"
-          value={values.loan_no ?? ''}
+          value={values.loan_account_no ?? ''}
+        />
+      </FormColumn>
+
+      <FormColumn span={4}>
+        <Dropdown
+          label="Linked Savings Account"
+          options={savingsOptions}
+          value={values.savings_id ?? ''}
+          placeholder="Optional"
+          onChange={(event) => onChange('savings_id', event.target.value)}
         />
       </FormColumn>
 
       <FormColumn span={4}>
         <InputNumber
           label="Principal Amount"
-          min="0"
+          min="0.01"
           step="any"
           required
           value={values.principal_amount ?? ''}
@@ -94,9 +107,10 @@ export default function LoanForm({
       </FormColumn>
 
       <FormColumn span={4}>
-        <InputText
+        <Dropdown
           label="Calculation Method"
           required
+          options={CALCULATION_METHOD_OPTIONS}
           value={values.calculation_method ?? ''}
           onChange={(event) => onChange('calculation_method', event.target.value)}
         />
@@ -138,46 +152,6 @@ export default function LoanForm({
           required
           value={values.total_installments ?? ''}
           onChange={(event) => onChange('total_installments', event.target.value)}
-        />
-      </FormColumn>
-
-      <FormColumn span={4}>
-        <Dropdown
-          label="Status"
-          required
-          options={STATUS_OPTIONS}
-          value={values.status ?? ''}
-          onChange={(event) => onChange('status', event.target.value)}
-        />
-      </FormColumn>
-
-      <FormColumn span={4}>
-        <Dropdown
-          label="Loan Receivable Ledger"
-          required
-          options={ledgers}
-          value={values.ledger_account_id ?? ''}
-          onChange={(event) => onChange('ledger_account_id', event.target.value)}
-        />
-      </FormColumn>
-
-      <FormColumn span={4}>
-        <Dropdown
-          label="Profit Income Ledger"
-          required
-          options={ledgers}
-          value={values.income_account_id ?? ''}
-          onChange={(event) => onChange('income_account_id', event.target.value)}
-        />
-      </FormColumn>
-
-      <FormColumn span={4}>
-        <Dropdown
-          label="Penalty Income Ledger"
-          required
-          options={ledgers}
-          value={values.penalty_account_id ?? ''}
-          onChange={(event) => onChange('penalty_account_id', event.target.value)}
         />
       </FormColumn>
 

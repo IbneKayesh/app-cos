@@ -4,11 +4,6 @@
     "label": "Expense Ledger",
     "required": true
   },
-  "party_id": {
-    "type": "string",
-    "label": "Sub-ledger Party",
-    "required": true
-  },
   "code": {
     "type": "string",
     "label": "Category Code (auto)",

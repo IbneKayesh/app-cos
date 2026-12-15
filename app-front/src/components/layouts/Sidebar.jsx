@@ -17,6 +17,8 @@ export const NAV_GROUPS = [
     label: "Overview",
     items: [
       { to: "/", label: "Dashboard", end: true },
+      { to: "/approvals", label: "Approvals" },
+      { to: "/notifications", label: "Notifications" },
       { to: "/examples", label: "Examples", dev: true },
     ],
   },
@@ -38,7 +40,9 @@ export const NAV_GROUPS = [
     label: "Accounting",
     items: [
       { to: "/journals", label: "Journals" },
-      { to: "/reports", label: "Reports" },
+      { to: "/reports", label: "Reports", end: true },
+      { to: "/reports/sub-ledger", label: "Sub-Ledger Balance" },
+      { to: "/reports/party-subledger", label: "Party Sub-Ledger" },
       { to: "/parties", label: "Parties" },
       { to: "/financial-years", label: "Financial Years" },
       { to: "/accounting-periods", label: "Accounting Periods" },
@@ -55,6 +59,7 @@ export const NAV_GROUPS = [
       { to: "/society", label: "Society" },
       { to: "/branches", label: "Branches" },
       { to: "/products", label: "Products" },
+      { to: "/login-sessions", label: "Login Sessions" },
     ],
   },
 ];

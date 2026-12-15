@@ -1,82 +1,27 @@
-import Button from "@/components/Button.jsx";
-import { IconCheck, IconArrowLeft, IconEye } from "@/icons/index.jsx";
-import PageCard, {
-  PageCardBody,
-  PageCardFooter,
-  PageCardHeader,
-} from "@/components/PageCard.jsx";
-import { useJLReports } from "@/hooks/useJLReports.js";
-import SglBalanceList from "./SglBalanceList.jsx";
+import Button from '@/components/Button.jsx';
+import { IconSearch } from '@/icons/index.jsx';
+import PageCard, { PageCardBody, PageCardHeader } from '@/components/PageCard.jsx';
+import { useJLReports } from '@/hooks/useJLReports.js';
+import SglBalanceList from './SglBalanceList.jsx';
 
+/** Sub-ledger balance report: each party with debit, credit and balance. */
 export default function JLReportsPage() {
-  const {
-    pgView,
-    pgName,
-    isBusy,
-    error,
-    listData,
-    formData,
-    handleClose,
-    handleCreate,
-    handleEdit,
-    handleChange,
-    handleSubmit,
-    handleDelete,
-    handleSLBalance
-  } = useJLReports();
+  const { listData, isBusy, reload } = useJLReports();
 
   return (
     <PageCard>
       <PageCardHeader
-        title={pgName.title}
-        subtitle={pgName.subtitle}
+        title="Sub-Ledger Balance"
+        subtitle="Party balances from posted journal entries"
         actions={
-          pgView === "form" ? (
-            <Button
-              variant="secondary"
-              size="sm"
-              icon={<IconArrowLeft />}
-              onClick={handleClose}
-            >
-              Back to list
-            </Button>
-          ) : (
-            <Button size="sm" icon={<IconEye />} onClick={handleSLBalance}>
-              Sub-Ledger Balance
-            </Button>
-          )
+          <Button size="sm" icon={<IconSearch />} onClick={reload} disabled={isBusy}>
+            {isBusy ? 'Loading...' : 'Refresh'}
+          </Button>
         }
       />
-
       <PageCardBody>
-        {pgView === "form" ? (
-          <PartyForm values={formData} onChange={handleChange} />
-        ) : (
-          <SglBalanceList
-            rows={listData}
-            loading={isBusy}
-          />
-        )}
+        <SglBalanceList rows={listData} loading={isBusy} />
       </PageCardBody>
-
-      {pgView === "form" && (
-        <PageCardFooter
-          right={
-            <>
-              <Button variant="secondary" onClick={handleClose}>
-                Cancel
-              </Button>
-              <Button
-                icon={<IconCheck />}
-                onClick={handleSubmit}
-                disabled={isBusy}
-              >
-                {isBusy ? "Saving..." : formData.id ? "Save changes" : "Create"}
-              </Button>
-            </>
-          }
-        />
-      )}
     </PageCard>
   );
 }

@@ -1,8 +1,9 @@
 import { Router } from "express";
-import { query } from "../config/db.js";
+import { query, withTransaction } from "../config/db.js";
 import { env } from "../config/env.js";
 import { ApiError, asyncHandler } from "../utils/http.js";
 import { nextNumber } from "../utils/numbers.js";
+import { createApprovalRequest } from "../utils/approvals.js";
 
 export const membersRoutes = Router();
 
@@ -45,6 +46,31 @@ function validateBodyUpdate(body) {
       body[column] === "",
   );
   if (missing.length) return missing.join(", ");
+}
+
+function memberPartySourceType(memberGroup) {
+  return memberGroup === "Employees" ? "Employees" : "Member Accounts";
+}
+
+async function insertMemberParty(client, member, userId) {
+  const address = String(member.present_address || member.member_no || "").slice(0, 30);
+  await client.query(
+    `INSERT INTO b_parties
+       (society_id, branch_id, chart_of_accounts_id, account_id, source_type,
+        party_name, party_date, party_address, status, created_by, updated_by)
+     VALUES ($1,$2,NULL,$3,$4,$5,$6,$7,$8,$9,$9)`,
+    [
+      member.society_id,
+      member.branch_id,
+      member.id,
+      memberPartySourceType(member.member_group),
+      String(member.name_en).slice(0, 50),
+      member.joining_date,
+      address || null,
+      member.status,
+      userId,
+    ],
+  );
 }
 
 membersRoutes.post(
@@ -222,6 +248,8 @@ membersRoutes.post(
       status,
       user_id,
     } = reqBody;
+    const pendingStatus = "Pending";
+    const employee = member_group === "Employees";
 
     let new_code;
     if (!member_no) {
@@ -234,55 +262,93 @@ membersRoutes.post(
       });
     }
 
-    //console.log("Result",new_code);
+    const finalMemberNo = member_no || new_code;
 
-    const result = await query(
-      `INSERT INTO c_members (society_id, branch_id, member_no, member_group, member_role, login_password,
-          name_en, name_bn, father_name, mother_name, spouse_name, gender,
-          date_of_birth, nid_number, birth_certificate_no, phone, email, occupation,
-          present_address, permanent_address, photo_path, joining_date, share_count, status,
-          created_by, updated_by)
-       VALUES ($1, $2, $3, $4, $5, $6,
-        $7, $8, $9, $10, $11, $12,
-        $13, $14, $15, $16, $17, $18,
-        $19, $20, $21, $22, $23, $24,
-        $25, $26)
-       RETURNING id`,
-      [
-        society_id,
-        branch_id,
-        member_no || new_code,
-        member_group,
-        member_role,
-        login_password,
-        name_en,
-        name_bn,
-        father_name,
-        mother_name,
-        spouse_name,
-        gender,
-        date_of_birth,
-        nid_number,
-        birth_certificate_no,
-        phone,
-        email,
-        occupation,
-        present_address,
-        permanent_address,
-        photo_path,
-        joining_date,
-        share_count || 0,
-        status,
+    const newData = await withTransaction(async (client) => {
+      const inserted = await client.query(
+        `INSERT INTO c_members (society_id, branch_id, member_no, member_group, member_role, login_password,
+            name_en, name_bn, father_name, mother_name, spouse_name, gender,
+            date_of_birth, nid_number, birth_certificate_no, phone, email, occupation,
+            present_address, permanent_address, photo_path, joining_date, share_count, status,
+            created_by, updated_by)
+         VALUES ($1, $2, $3, $4, $5, $6,
+          $7, $8, $9, $10, $11, $12,
+          $13, $14, $15, $16, $17, $18,
+          $19, $20, $21, $22, $23, $24,
+          $25, $26)
+         RETURNING id`,
+        [
+          society_id,
+          branch_id,
+          finalMemberNo,
+          member_group,
+          member_role,
+          login_password,
+          name_en,
+          name_bn,
+          father_name,
+          mother_name,
+          spouse_name,
+          gender,
+          date_of_birth,
+          nid_number,
+          birth_certificate_no,
+          phone,
+          email,
+          occupation,
+          present_address,
+          permanent_address,
+          photo_path,
+          joining_date,
+          share_count || 0,
+          pendingStatus,
+          user_id,
+          user_id,
+        ],
+      );
+      const memberId = inserted.rows[0].id;
+
+      await insertMemberParty(
+        client,
+        {
+          id: memberId,
+          society_id,
+          branch_id,
+          member_group,
+          member_no: finalMemberNo,
+          name_en,
+          present_address,
+          joining_date,
+          status: pendingStatus,
+        },
         user_id,
-        user_id,
-      ],
-    );
+      );
+
+      const approval = await createApprovalRequest(client, {
+        societyId: society_id,
+        branchId: branch_id,
+        entityType: employee ? "Employee" : "Member",
+        action: "Create",
+        entityId: memberId,
+        title: `${employee ? "New employee" : "New member"}: ${name_en}`,
+        payload: { member_id: memberId, member_no: finalMemberNo, name_en, member_group },
+        userId: user_id,
+      });
+
+      return { memberId, approval };
+    });
+
     res.json({
-      data: { id: result.rows[0].id },
+      data: {
+        id: newData.memberId,
+        approval_id: newData.approval.id,
+        request_no: newData.approval.request_no,
+        status: "Pending",
+      },
       meta: {
         success: true,
-        message: "Data insert successfully",
-        rows: result.rows.length,
+        message: "Submitted for approval",
+        rows: 1,
       },
     });
   }),
@@ -384,6 +450,17 @@ membersRoutes.post(
       ],
     );
 
+    await query(
+      `UPDATE b_parties
+          SET party_name = $1,
+              status = $2,
+              updated_by = $3,
+              updated_at = now()
+        WHERE account_id = $4
+          AND source_type IN ('Member Accounts', 'Employees')`,
+      [String(name_en).slice(0, 50), status, user_id, id],
+    );
+
     res.json({
       data: { id: result.rows[0].id },
       meta: {
@@ -434,7 +511,7 @@ membersRoutes.post(
     const member = memberResult.rows[0];
     if (!member) throw new ApiError(404, "Member not found");
 
-    const [savings, dps, fdr, accounts, groups] = await Promise.all([
+    const [savings, dps, fdr, loans, accounts, groups] = await Promise.all([
       query(
         `SELECT s.*, p.name_en AS product_name
     FROM c_savings_accounts s
@@ -459,6 +536,14 @@ membersRoutes.post(
  LEFT JOIN a_products p ON p.id = f.product_id
    WHERE f.member_id = $1
    ORDER BY f.fdr_account_no`,
+        [id],
+      ),
+      query(
+        `SELECT l.*, l.loan_account_no, p.name_en AS product_name
+    FROM c_loan_accounts l
+ LEFT JOIN a_products p ON p.id = l.product_id
+   WHERE l.member_id = $1
+   ORDER BY l.loan_account_no`,
         [id],
       ),
       query(`SELECT id FROM c_members WHERE id = $1`, [id]),
@@ -491,6 +576,7 @@ membersRoutes.post(
       ...savings.rows.map((row) => row.id),
       ...dps.rows.map((row) => row.id),
       ...fdr.rows.map((row) => row.id),
+      ...loans.rows.map((row) => row.id),
     ];
 
     // Journals are linked to a member either through the source record
@@ -521,6 +607,7 @@ membersRoutes.post(
         savings: savings.rows,
         dps: dps.rows,
         fdr: fdr.rows,
+        loans: loans.rows,
         groups: groups.rows,
         //journals: [],
         journals: journals.rows,

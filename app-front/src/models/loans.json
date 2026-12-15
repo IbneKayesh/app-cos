@@ -4,17 +4,22 @@
     "label": "Branch",
     "required": true
   },
-  "member_account_id": {
+  "member_id": {
     "type": "string",
-    "label": "Member Account",
+    "label": "Member",
     "required": true
   },
-  "party_id": {
+  "product_id": {
     "type": "string",
-    "label": "Sub-ledger Party",
+    "label": "Loan Product",
     "required": true
   },
-  "loan_no": {
+  "savings_id": {
+    "type": "string",
+    "label": "Linked Savings Account",
+    "required": false
+  },
+  "loan_account_no": {
     "type": "string",
     "label": "Loan No (auto)",
     "required": false,
@@ -24,7 +29,7 @@
     "type": "number",
     "label": "Principal Amount",
     "required": true,
-    "min": 0
+    "min": 0.01
   },
   "profit_rate": {
     "type": "number",
@@ -41,7 +46,8 @@
   "application_date": {
     "type": "date",
     "label": "Application Date",
-    "required": true
+    "required": true,
+    "default": "today"
   },
   "duration": {
     "type": "number",
@@ -52,7 +58,8 @@
   "duration_unit": {
     "type": "string",
     "label": "Duration Unit",
-    "required": true
+    "required": true,
+    "default": "Months"
   },
   "total_installments": {
     "type": "number",
@@ -60,29 +67,9 @@
     "required": true,
     "min": 1
   },
-  "ledger_account_id": {
-    "type": "string",
-    "label": "Loan Receivable Ledger",
-    "required": true
-  },
-  "income_account_id": {
-    "type": "string",
-    "label": "Profit Income Ledger",
-    "required": true
-  },
-  "penalty_account_id": {
-    "type": "string",
-    "label": "Penalty Income Ledger",
-    "required": true
-  },
   "purpose": {
     "type": "string",
     "label": "Purpose",
     "required": false
-  },
-  "status": {
-    "type": "string",
-    "label": "Status",
-    "required": true
   }
 }

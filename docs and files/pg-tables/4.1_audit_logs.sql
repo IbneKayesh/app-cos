@@ -70,9 +70,9 @@ DECLARE
   target text;
   tables text[] := ARRAY[
     'a_societies', 'a_branches', 'a_products',
-    'b_chart_of_accounts', 'b_branches_coa', 'b_financial_years',
-    'b_accounting_periods', 'b_parties', 'b_journal_entries',
-    'b_journal_lines', 'b_expense_categories',
+    'a_chart_of_accounts', 'a_branches_coa', 'a_financial_years',
+    'a_accounting_periods', 'b_parties', 'b_journal_entries',
+    'b_journal_lines', 'a_expense_categories',
     'c_members', 'c_savings_accounts',
     'c_dps_accounts', 'c_dps_schedules', 'c_fdr_accounts',
     'c_loan_accounts', 'c_loan_schedules', 'c_loan_penalties'

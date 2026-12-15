@@ -43,7 +43,7 @@ export default function LoanActionDialog({
       }
     >
       <p className="muted">
-        {row.loan_no} — {row.member_name} · Principal {row.principal_amount} · Outstanding{' '}
+        {row.loan_account_no} — {row.member_name} · Principal {row.principal_amount} · Outstanding{' '}
         {row.outstanding_principal}
       </p>
 
@@ -70,15 +70,17 @@ export default function LoanActionDialog({
           </FormColumn>
         )}
 
-        <FormColumn span={6}>
-          <Dropdown
-            label="Cash / Bank Ledger"
-            required
-            options={cashAccounts}
-            value={values.cash_account_id ?? ''}
-            onChange={(event) => onChange('cash_account_id', event.target.value)}
-          />
-        </FormColumn>
+        {type !== 'penalty' && (
+          <FormColumn span={6}>
+            <Dropdown
+              label="Cash / Bank Ledger"
+              required
+              options={cashAccounts}
+              value={values.cash_account_id ?? ''}
+              onChange={(event) => onChange('cash_account_id', event.target.value)}
+            />
+          </FormColumn>
+        )}
 
         {type !== 'disburse' && (
           <FormColumn span={6}>
@@ -94,7 +96,7 @@ export default function LoanActionDialog({
         )}
 
         {type === 'disburse' && (
-          <FormColumn span={6}>
+          <FormColumn span={12}>
             <InputText
               label="Narration"
               value={values.narration ?? ''}
@@ -114,7 +116,7 @@ export default function LoanActionDialog({
         )}
 
         {type === 'penalty' && (
-          <FormColumn span={12}>
+          <FormColumn span={6}>
             <InputText
               label="Reason"
               value={values.reason ?? ''}

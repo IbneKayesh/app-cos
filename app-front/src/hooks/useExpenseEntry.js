@@ -17,6 +17,12 @@ export function useExpenseEntry() {
   const [branches, setBranches] = useState([]);
   const [cashAccounts, setCashAccounts] = useState([]);
   const [formData, setFormData] = useState(null);
+  const [formDataItems, setFormDataItems] = useState([]);
+  const [pgView, setPgView] = useState('list');
+  const [pgName, setPgName] = useState({
+    title: 'Expenses',
+    subtitle: 'Expense vouchers posted to the ledger',
+  });
 
   useEffect(() => {
     if (error) alert.danger(error);
@@ -27,8 +33,10 @@ export function useExpenseEntry() {
     setIsBusy(true);
     setError('');
     try {
-      const payload = await api.post('/journals/get-all', { limit: 200 });
-      setListData(payload.data.filter((entry) => entry.source_type === 'Expense'));
+      const payload = await api.post('/journals/get-all-source', {
+        source_type: 'Expense',
+      });
+      setListData(payload.data);
     } catch (loadError) {
       setError(loadError.message);
     } finally {
@@ -75,7 +83,20 @@ export function useExpenseEntry() {
       .catch(() => {});
   }, []);
 
+  const handleGetJournalLines = async (id) => {
+    setError('');
+    try {
+      const payload = await api.post('/journals/get-all-lines', {
+        journal_entry_id: id,
+      });
+      setFormDataItems(payload.data);
+    } catch (loadError) {
+      setError(loadError.message);
+    }
+  };
+
   const openEntry = () => {
+    setError('');
     setFormData({
       expense_category_id: '',
       branch_id: '',
@@ -84,12 +105,24 @@ export function useExpenseEntry() {
       date: today(),
       narration: '',
     });
+    setPgView('form');
+    setPgName({ title: 'New Expense Entry', subtitle: 'Post an expense to its ledger and sub-ledger party' });
+  };
+
+  const handleView = async (row) => {
     setError('');
+    setFormData(row);
+    setPgView('view');
+    setPgName({ title: 'View Expense Entry', subtitle: 'View the expense voucher' });
+    await handleGetJournalLines(row.id);
   };
 
   const closeEntry = () => {
     setIsBusy(false);
     setFormData(null);
+    setFormDataItems([]);
+    setPgView('list');
+    setPgName({ title: 'Expenses', subtitle: 'Expense vouchers posted to the ledger' });
   };
 
   const handleChange = (name, value) =>
@@ -128,13 +161,17 @@ export function useExpenseEntry() {
   };
 
   return {
+    pgView,
+    pgName,
     listData,
     isBusy,
     categories,
     branches,
     cashAccounts,
     formData,
+    formDataItems,
     openEntry,
+    handleView,
     closeEntry,
     handleChange,
     handleSubmit,

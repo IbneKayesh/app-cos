@@ -16,7 +16,6 @@ export function useExpenseCategory() {
   const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState('');
   const [ledgerOptions, setLedgerOptions] = useState([]);
-  const [partyOptions, setPartyOptions] = useState([]);
 
   const [formData, setFormData] = useState({});
 
@@ -50,18 +49,6 @@ export function useExpenseCategory() {
           payload.data.map((row) => ({
             value: row.id,
             label: `${row.account_code} — ${row.name_en ?? ''}`,
-          })),
-        ),
-      )
-      .catch(() => {});
-
-    api
-      .post('/parties/get-all', { limit: 200 })
-      .then((payload) =>
-        setPartyOptions(
-          payload.data.map((row) => ({
-            value: row.id,
-            label: `${row.party_name}${row.account_name ? ` (${row.account_name})` : ''}`,
           })),
         ),
       )
@@ -140,7 +127,6 @@ export function useExpenseCategory() {
     listData,
     isBusy,
     ledgerOptions,
-    partyOptions,
     formData,
     handleCreate,
     handleEdit,

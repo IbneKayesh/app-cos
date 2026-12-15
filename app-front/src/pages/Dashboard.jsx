@@ -71,6 +71,21 @@ export default function Dashboard() {
           tone="success"
           hint={`of ${formatMoney(summary.schedules.expected)} due`}
         />
+        <StatCard
+          label="FDR Accounts"
+          value={summary.fdr.total}
+          icon={<IconChart />}
+          tone="info"
+          hint={`${formatMoney(summary.fdr.principal)} principal`}
+          formatValue={formatNumber}
+        />
+        <StatCard
+          label="Expenses This Month"
+          value={formatMoney(summary.expenses.this_month_amount)}
+          icon={<IconMoney />}
+          tone="warning"
+          hint={`${summary.expenses.this_month} voucher(s) this month`}
+        />
       </div>
 
       <div className="split-grid">

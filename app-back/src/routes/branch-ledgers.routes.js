@@ -23,11 +23,10 @@ branchLedgersRoutes.post(
     const reqBody = req.body ?? {};
     const params = [];
     const sql = `SELECT t.*, a.name_en AS account_name, a.account_code, b.name_en AS branch_name
-              FROM b_branches_coa t
-              LEFT JOIN b_chart_of_accounts a ON a.id = t.chart_of_accounts_id
+              FROM a_branches_coa t
+              LEFT JOIN a_chart_of_accounts a ON a.id = t.chart_of_accounts_id
               LEFT JOIN a_branches b ON b.id = t.branch_id`;
     const result = await query(sql, params);
-    if (!result.rows[0]) throw new ApiError(404, "Record not found");
     res.json({
       data: result.rows,
       meta: {
@@ -58,7 +57,7 @@ branchLedgersRoutes.post(
     const { branch_id, chart_of_accounts_id, status, user_id } = reqBody;
 
     const result = await query(
-      `INSERT INTO b_branches_coa (branch_id, chart_of_accounts_id, status, created_by, updated_by)
+      `INSERT INTO a_branches_coa (branch_id, chart_of_accounts_id, status, created_by, updated_by)
        VALUES ($1, $2, $3, $4, $5)
        RETURNING id`,
       [branch_id, chart_of_accounts_id, status, user_id, user_id],
@@ -97,7 +96,7 @@ branchLedgersRoutes.post(
     const { branch_id, chart_of_accounts_id, status, user_id } = reqBody;
 
     const result = await query(
-      `UPDATE b_branches_coa
+      `UPDATE a_branches_coa
           SET branch_id = $1,
               chart_of_accounts_id = $2,
               status = $3,
@@ -125,7 +124,7 @@ branchLedgersRoutes.post(
   asyncHandler(async (req, res) => {
     const { id } = req.body ?? {};
     if (!id) throw new ApiError(400, "id is required");
-    const result = await query(`DELETE FROM b_branches_coa WHERE id = $1`, [
+    const result = await query(`DELETE FROM a_branches_coa WHERE id = $1`, [
       id,
     ]);
     if (!result.rowCount) throw new ApiError(404, "Record not found");

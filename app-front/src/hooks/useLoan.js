@@ -25,7 +25,6 @@ const ACTION_DEFAULTS = {
   }),
   penalty: () => ({
     penalty_date: today(),
-    cash_account_id: '',
     amount: '',
     reason: '',
   }),
@@ -42,12 +41,12 @@ export function useLoan() {
   const [error, setError] = useState('');
 
   const [branchOptions, setBranchOptions] = useState([]);
-  const [memberAccountOptions, setMemberAccountOptions] = useState([]);
-  const [partyOptions, setPartyOptions] = useState([]);
-  const [ledgerOptions, setLedgerOptions] = useState([]);
+  const [memberOptions, setMemberOptions] = useState([]);
+  const [productOptions, setProductOptions] = useState([]);
+  const [savingsAccounts, setSavingsAccounts] = useState([]);
   const [cashAccounts, setCashAccounts] = useState([]);
 
-  const [formData, setFormData] = useState({});
+  const [formData, setFormData] = useState(null);
 
   const [action, setAction] = useState(null);
   const [actionValues, setActionValues] = useState({});
@@ -66,7 +65,7 @@ export function useLoan() {
     setIsBusy(true);
     setError('');
     try {
-      const payload = await api.post(`/loans/get-all`, { limit: 200 });
+      const payload = await api.post('/loans/get-all', { limit: 200 });
       setListData(payload.data);
     } catch (loadError) {
       setError(loadError.message);
@@ -80,47 +79,30 @@ export function useLoan() {
   }, [getAll]);
 
   useEffect(() => {
-    api
-      .post('/branches/get-all', { limit: 200 })
-      .then((payload) => setBranchOptions(toOptions(payload.data, 'name_en')))
-      .catch(() => {});
-
-    api
-      .post('/member-accounts/get-all', { limit: 200 })
-      .then((payload) =>
-        setMemberAccountOptions(
-          toOptions(payload.data, (row) => `${row.account_no} — ${row.member_name ?? ''}`),
-        ),
-      )
-      .catch(() => {});
-
-    api
-      .post('/parties/get-all', { limit: 200 })
-      .then((payload) =>
-        setPartyOptions(
-          toOptions(
-            payload.data,
-            (row) =>
-              `${row.party_name}${row.account_name ? ` (${row.account_name})` : ''}`,
-          ),
-        ),
-      )
-      .catch(() => {});
-
-    api
-      .post('/chart-of-accounts/get-all', { limit: 200 })
-      .then((payload) => {
-        setLedgerOptions(
-          toOptions(payload.data, (row) => `${row.account_code} — ${row.name_en ?? ''}`),
+    Promise.all([
+      api.post('/branches/get-all', { limit: 200 }),
+      api.post('/members/get-all', { limit: 200 }),
+      api.post('/products/get-all-products-loan', { limit: 200 }),
+      api.post('/savings-accounts/get-all', { limit: 200 }),
+      api.post('/chart-of-accounts/get-all', { limit: 200 }),
+    ])
+      .then(([branches, members, products, savings, chart]) => {
+        setBranchOptions(toOptions(branches.data, 'name_en'));
+        setMemberOptions(
+          toOptions(members.data, (row) => `${row.member_no} — ${row.name_en ?? ''}`),
         );
+        setProductOptions(
+          toOptions(products.data, (row) => `${row.product_code} — ${row.name_en ?? ''}`),
+        );
+        setSavingsAccounts(savings.data);
         setCashAccounts(
           toOptions(
-            payload.data.filter((row) => row.account_type === 'ASSET'),
+            chart.data.filter((row) => row.account_type === 'ASSET' && row.status === 'Active'),
             (row) => `${row.account_code} — ${row.name_en ?? ''}`,
           ),
         );
       })
-      .catch(() => {});
+      .catch((loadError) => setError(loadError.message));
   }, []);
 
   const handleCreate = () => {
@@ -140,7 +122,11 @@ export function useLoan() {
   };
 
   const handleChange = (name, value) =>
-    setFormData((current) => ({ ...current, [name]: value }));
+    setFormData((current) => {
+      const next = { ...current, [name]: value };
+      if (name === 'member_id') next.savings_id = '';
+      return next;
+    });
 
   const handleSubmit = async (event) => {
     event?.preventDefault();
@@ -162,7 +148,7 @@ export function useLoan() {
         toast.success('Loan updated');
       } else {
         await api.post(`/loans/create`, payload);
-        toast.success('Loan application created');
+        toast.success('Loan application submitted for approval');
       }
       handleClose();
       await getAll();
@@ -176,7 +162,7 @@ export function useLoan() {
   const handleDelete = async (row) => {
     const confirmed = await confirm({
       title: 'Delete loan',
-      message: `Delete "${row.loan_no || 'this loan'}"? This cannot be undone.`,
+      message: `Delete "${row.loan_account_no || 'this loan'}"? This cannot be undone.`,
       confirmLabel: 'Delete',
     });
     if (!confirmed) return;
@@ -194,7 +180,7 @@ export function useLoan() {
   const approve = async (row) => {
     const confirmed = await confirm({
       title: 'Approve loan',
-      message: `Approve "${row.loan_no}" for ${row.member_name}?`,
+      message: `Approve "${row.loan_account_no}" for ${row.member_name}?`,
       confirmLabel: 'Approve',
     });
     if (!confirmed) return;
@@ -202,6 +188,24 @@ export function useLoan() {
     try {
       await api.post('/loans/approve', { id: row.id, approval_date: today() });
       toast.success('Loan approved');
+      await getAll();
+    } catch (actionError) {
+      setError(actionError.message);
+      toast.error(actionError.message);
+    }
+  };
+
+  const reject = async (row) => {
+    const confirmed = await confirm({
+      title: 'Reject loan',
+      message: `Reject "${row.loan_account_no}" for ${row.member_name}?`,
+      confirmLabel: 'Reject',
+    });
+    if (!confirmed) return;
+
+    try {
+      await api.post('/loans/reject', { id: row.id });
+      toast.success('Loan rejected');
       await getAll();
     } catch (actionError) {
       setError(actionError.message);
@@ -227,7 +231,7 @@ export function useLoan() {
   const submitAction = async (event) => {
     event?.preventDefault();
     if (!action) return;
-    if (!actionValues.cash_account_id) {
+    if (action.type !== 'penalty' && !actionValues.cash_account_id) {
       return setError('Select the cash/bank ledger');
     }
     if (action.type !== 'disburse' && (!actionValues.amount || Number(actionValues.amount) <= 0)) {
@@ -257,7 +261,6 @@ export function useLoan() {
       } else {
         await api.post('/loans/penalty', {
           id: action.row.id,
-          cash_account_id: actionValues.cash_account_id,
           amount: Number(actionValues.amount),
           penalty_date: actionValues.penalty_date,
           reason: actionValues.reason || undefined,
@@ -278,10 +281,7 @@ export function useLoan() {
     setSchedules([]);
     setScheduleLoading(true);
     try {
-      const payload = await api.post('/loan-schedules/get-all', {
-        loan_id: row.id,
-        limit: 200,
-      });
+      const payload = await api.post('/loans/schedules', { loan_account_id: row.id });
       setSchedules(payload.data);
     } catch (loadError) {
       setError(loadError.message);
@@ -301,9 +301,9 @@ export function useLoan() {
     isBusy,
     error,
     branchOptions,
-    memberAccountOptions,
-    partyOptions,
-    ledgerOptions,
+    memberOptions,
+    productOptions,
+    savingsAccounts,
     cashAccounts,
     formData,
     action,
@@ -319,6 +319,7 @@ export function useLoan() {
     handleSubmit,
     handleDelete,
     approve,
+    reject,
     openAction,
     closeAction,
     changeAction,

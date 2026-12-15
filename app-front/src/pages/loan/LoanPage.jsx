@@ -6,7 +6,6 @@ import PageCard, {
   PageCardHeader,
 } from '@/components/PageCard.jsx';
 import { useLoan } from '@/hooks/useLoan.js';
-import config from '@/models/loans.json';
 import LoanForm from './LoanForm.jsx';
 import LoanList from './LoanList.jsx';
 import LoanActionDialog from './LoanActionDialog.jsx';
@@ -23,9 +22,13 @@ export default function LoanPage() {
             ? loan.formData.id
               ? 'Edit Loan'
               : 'New Loan Application'
-            : config.title
+            : 'Loans'
         }
-        subtitle={loan.formData ? 'Update the loan application' : config.subtitle}
+        subtitle={
+          loan.formData
+            ? 'Update the loan application'
+            : 'Loan applications, disbursement and collections'
+        }
         actions={
           loan.formData ? (
             <Button
@@ -50,9 +53,9 @@ export default function LoanPage() {
             values={loan.formData}
             onChange={loan.handleChange}
             branches={loan.branchOptions}
-            memberAccounts={loan.memberAccountOptions}
-            parties={loan.partyOptions}
-            ledgers={loan.ledgerOptions}
+            members={loan.memberOptions}
+            products={loan.productOptions}
+            savingsAccounts={loan.savingsAccounts}
           />
         ) : (
           <LoanList
@@ -61,6 +64,7 @@ export default function LoanPage() {
             onEdit={loan.handleEdit}
             onDelete={loan.handleDelete}
             onApprove={loan.approve}
+            onReject={loan.reject}
             onAction={loan.openAction}
             onSchedule={loan.openSchedule}
           />

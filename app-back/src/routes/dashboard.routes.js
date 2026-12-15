@@ -7,7 +7,7 @@ export const dashboardRoutes = Router();
 dashboardRoutes.post(
   '/summary',
   asyncHandler(async (req, res) => {
-    const [members, branches, products, savings, dps, schedules, journals, recentMembers, recentJournals] =
+    const [members, branches, products, savings, dps, schedules, fdr, expenses, journals, recentMembers, recentJournals] =
       await Promise.all([
         query(`
           SELECT count(*)::int AS total,
@@ -16,7 +16,7 @@ dashboardRoutes.post(
         query(`SELECT count(*)::int AS total FROM a_branches`),
         query(`
           SELECT coalesce(product_category, 'OTHER') AS category, count(*)::int AS total
-            FROM c_products
+            FROM a_products
            GROUP BY 1
            ORDER BY 1`),
         query(`
@@ -36,6 +36,22 @@ dashboardRoutes.post(
                    WHERE due_date < CURRENT_DATE AND status IN ('Pending', 'Partial')
                  )::int AS overdue
             FROM c_dps_schedules`),
+        query(`
+          SELECT count(*)::int AS total,
+                 count(*) FILTER (WHERE status = 'Active')::int AS active,
+                 coalesce(sum(principal_amount), 0) AS principal
+            FROM c_fdr_accounts`),
+        query(`
+          SELECT count(*)::int AS total,
+                 count(*) FILTER (
+                   WHERE date_trunc('month', journal_date) = date_trunc('month', CURRENT_DATE)
+                 )::int AS this_month,
+                 coalesce(sum(total_debit), 0) AS total_amount,
+                 coalesce(sum(total_debit) FILTER (
+                   WHERE date_trunc('month', journal_date) = date_trunc('month', CURRENT_DATE)
+                 ), 0) AS this_month_amount
+            FROM b_journal_entries
+           WHERE source_type = 'Expense'`),
         query(`
           SELECT count(*)::int AS total,
                  count(*) FILTER (
@@ -66,6 +82,8 @@ dashboardRoutes.post(
         savings: savings.rows[0],
         dps: dps.rows[0],
         schedules: schedules.rows[0],
+        fdr: fdr.rows[0],
+        expenses: expenses.rows[0],
         journals: journals.rows[0],
         recentMembers: recentMembers.rows,
         recentJournals: recentJournals.rows,

@@ -2,17 +2,9 @@ import { Router } from "express";
 import { query, withTransaction } from "../config/db.js";
 import { env } from "../config/env.js";
 import { ApiError, asyncHandler } from "../utils/http.js";
-import { nextNumber } from "../utils/numbers.js";
+import { insertJournal } from "../utils/journal.js";
 
 export const journalsRoutes = Router();
-
-function toAmount(value, label) {
-  const amount = Number(value ?? 0);
-  if (!Number.isFinite(amount) || amount < 0) {
-    throw new ApiError(400, `${label} must be a positive number`);
-  }
-  return Math.round(amount * 10000) / 10000;
-}
 
 async function loadEntry(client, id) {
   const entry = await client.query(
@@ -20,8 +12,8 @@ async function loadEntry(client, id) {
             (SELECT count(*) FROM b_journal_lines l WHERE l.journal_entry_id = j.id)::int AS line_count
        FROM b_journal_entries j
        LEFT JOIN a_branches b ON b.id = j.branch_id
-       LEFT JOIN b_accounting_periods p ON p.id = j.accounting_period_id
-       LEFT JOIN b_financial_years f ON f.id = j.financial_year_id
+       LEFT JOIN a_accounting_periods p ON p.id = j.accounting_period_id
+       LEFT JOIN a_financial_years f ON f.id = j.financial_year_id
       WHERE j.id = $1`,
     [id],
   );
@@ -30,7 +22,7 @@ async function loadEntry(client, id) {
   const lines = await client.query(
     `SELECT l.*, a.account_code, a.name_en AS account_name, pt.party_name
        FROM b_journal_lines l
-       JOIN b_chart_of_accounts a ON a.id = l.account_id
+       JOIN a_chart_of_accounts a ON a.id = l.account_id
        JOIN b_parties pt ON pt.id = l.party_id
       WHERE l.journal_entry_id = $1
       ORDER BY l.line_no`,
@@ -67,6 +59,10 @@ const getAllHandler = asyncHandler(async (req, res) => {
     values.push(params.journal_type);
     conditions.push(`j.journal_type = $${values.length}`);
   }
+  if (params.source_type) {
+    values.push(params.source_type);
+    conditions.push(`j.source_type = $${values.length}`);
+  }
   if (params.status) {
     values.push(params.status);
     conditions.push(`j.status = $${values.length}`);
@@ -88,8 +84,8 @@ const getAllHandler = asyncHandler(async (req, res) => {
               count(*) OVER() AS __total
          FROM b_journal_entries j
          LEFT JOIN a_branches b ON b.id = j.branch_id
-         LEFT JOIN b_accounting_periods p ON p.id = j.accounting_period_id
-         LEFT JOIN b_financial_years f ON f.id = j.financial_year_id
+         LEFT JOIN a_accounting_periods p ON p.id = j.accounting_period_id
+         LEFT JOIN a_financial_years f ON f.id = j.financial_year_id
          ${where}
         ORDER BY j.journal_date DESC, j.journal_no DESC
         LIMIT $${values.length + 1} OFFSET $${values.length + 2}`,
@@ -117,6 +113,7 @@ const getAllHandler = asyncHandler(async (req, res) => {
   });
 });
 
+journalsRoutes.post("/get-all", getAllHandler);
 // Alias kept so existing frontend calls to /list keep working.
 journalsRoutes.post("/list", getAllHandler);
 
@@ -155,116 +152,31 @@ journalsRoutes.post(
       throw new ApiError(400, "A journal entry needs at least two lines");
     }
 
-    const preparedLines = lines.map((line, index) => {
-      if (!line.account_id || !line.party_id || !line.description) {
-        throw new ApiError(
-          400,
-          `Line ${index + 1} needs account_id, party_id and description`,
-        );
-      }
-
-      const debit = toAmount(line.debit, `Line ${index + 1} debit`);
-      const credit = toAmount(line.credit, `Line ${index + 1} credit`);
-
-      if ((debit > 0 && credit > 0) || (debit === 0 && credit === 0)) {
-        throw new ApiError(
-          400,
-          `Line ${index + 1} must have either a debit or a credit amount`,
-        );
-      }
-
-      return {
-        account_id: line.account_id,
-        party_id: line.party_id,
-        description: line.description,
-        debit,
-        credit,
-        line_no: line.line_no ?? index + 1,
-      };
-    });
-
-    const totalDebit = preparedLines.reduce((sum, line) => sum + line.debit, 0);
-    const totalCredit = preparedLines.reduce(
-      (sum, line) => sum + line.credit,
-      0,
-    );
-
-    if (Math.abs(totalDebit - totalCredit) > 0.0001) {
-      throw new ApiError(
-        400,
-        `Journal is not balanced: debit ${totalDebit} vs credit ${totalCredit}`,
-      );
-    }
-
     const societyId = body.society_id || env.defaultSocietyId;
     const userId = body.created_by || env.systemUserId;
-    const journalNo =
-      body.journal_no ||
-      (await nextNumber(query, {
-        table: "b_journal_entries",
-        column: "journal_no",
-        prefix: "JV",
-        pad: 4,
-        societyId,
-        date: body.journal_date,
-        filterColumn: "journal_date",
-        filterValue: body.journal_date,
-        includeDate: true,
-      }));
 
     const entryId = await withTransaction(async (client) => {
-      const entry = await client.query(
-        `INSERT INTO b_journal_entries
-           (society_id, branch_id, financial_year_id, accounting_period_id,
-            journal_no, journal_date, journal_type, source_type, source_id,
-            narration, total_debit, total_credit, status,
-            created_by, updated_by, approved_by)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$14,$15)
-         RETURNING id`,
-        [
-          societyId,
-          body.branch_id,
-          body.financial_year_id,
-          body.accounting_period_id,
-          journalNo,
-          body.journal_date,
-          body.journal_type,
-          body.source_type,
-          body.source_id ?? null,
-          body.narration,
-          totalDebit,
-          totalCredit,
-          body.status || "Active",
-          userId,
-          body.approved_by || userId,
-        ],
-      );
-
-      const id = entry.rows[0].id;
-
-      for (const line of preparedLines) {
-        await client.query(
-          `INSERT INTO b_journal_lines
-             (society_id, branch_id, journal_entry_id, account_id, party_id,
-              description, debit, credit, line_no, status, created_by, updated_by)
-           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$11)`,
-          [
-            societyId,
-            body.branch_id,
-            id,
-            line.account_id,
-            line.party_id,
-            line.description,
-            line.debit,
-            line.credit,
-            line.line_no,
-            body.status || "Active",
-            userId,
-          ],
-        );
-      }
-
-      return id;
+      const entry = await insertJournal(client, {
+        societyId,
+        branchId: body.branch_id,
+        date: body.journal_date,
+        journalType: body.journal_type,
+        sourceType: body.source_type,
+        sourceId: body.source_id ?? null,
+        narration: body.narration,
+        prefix: "JV",
+        lines: lines.map((line, index) => ({
+          ...line,
+          line_no: line.line_no ?? index + 1,
+        })),
+        userId,
+        status: body.status || "Active",
+        financialYearId: body.financial_year_id,
+        periodId: body.accounting_period_id,
+        journalNo: body.journal_no || null,
+        approvedBy: body.approved_by || userId,
+      });
+      return entry.id;
     });
 
     res.status(201).json({
@@ -315,7 +227,7 @@ journalsRoutes.post(
     LEFT JOIN a_societies s ON s.id = t.society_id
     LEFT JOIN a_branches b ON b.id = t.branch_id
     LEFT JOIN b_parties p on p.id = t.party_id
-    LEFT JOIN b_chart_of_accounts c on c.id = t.account_id
+    LEFT JOIN a_chart_of_accounts c on c.id = t.account_id
     WHERE s.id = $1
     AND b.id = $2
     AND t.journal_entry_id = $3

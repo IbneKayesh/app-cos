@@ -16,19 +16,17 @@ BEGIN;
 -- Group 1: login, societies, branches, products
 -- ---------------------------------------------------------------------------
 
-ALTER TABLE a_user_login
+ALTER TABLE c_member_login
   ADD CONSTRAINT fk_user_login_society
   FOREIGN KEY (society_id) REFERENCES a_societies (id) ON DELETE RESTRICT;
 
-ALTER TABLE a_user_login
+ALTER TABLE c_member_login
   ADD CONSTRAINT fk_user_login_branch
   FOREIGN KEY (branch_id) REFERENCES a_branches (id) ON DELETE RESTRICT;
 
-ALTER TABLE a_user_login
-  ADD CONSTRAINT uq_user_login_society_user UNIQUE (society_id, user_id);
-
-CREATE INDEX IF NOT EXISTS idx_user_login_branch ON a_user_login (branch_id);
-CREATE INDEX IF NOT EXISTS idx_user_login_user ON a_user_login (user_id);
+CREATE INDEX IF NOT EXISTS idx_member_login_society ON c_member_login (society_id);
+CREATE INDEX IF NOT EXISTS idx_member_login_branch ON c_member_login (branch_id);
+CREATE INDEX IF NOT EXISTS idx_member_login_user ON c_member_login (user_id);
 
 ALTER TABLE a_branches
   ADD CONSTRAINT fk_branches_society
@@ -47,63 +45,88 @@ ALTER TABLE a_products
 ALTER TABLE a_products
   ADD CONSTRAINT uq_products_code UNIQUE (society_id, product_code);
 
+ALTER TABLE a_products
+  ADD CONSTRAINT fk_products_coa
+  FOREIGN KEY (chart_of_accounts_id) REFERENCES a_chart_of_accounts (id) ON DELETE RESTRICT;
+
+CREATE INDEX IF NOT EXISTS idx_products_coa ON a_products (chart_of_accounts_id);
+
 CREATE INDEX IF NOT EXISTS idx_products_society ON a_products (society_id);
 CREATE INDEX IF NOT EXISTS idx_products_category ON a_products (society_id, product_category);
+
+ALTER TABLE a_accounting_periods
+  ADD CONSTRAINT fk_periods_society
+  FOREIGN KEY (society_id) REFERENCES a_societies (id) ON DELETE RESTRICT;
+
+ALTER TABLE a_accounting_periods
+  ADD CONSTRAINT fk_periods_financial_year
+  FOREIGN KEY (financial_year_id) REFERENCES a_financial_years (id) ON DELETE CASCADE;
+
+ALTER TABLE a_accounting_periods
+  ADD CONSTRAINT uq_periods_year_name UNIQUE (financial_year_id, period_name);
+
+CREATE INDEX IF NOT EXISTS idx_periods_society ON a_accounting_periods (society_id);
+CREATE INDEX IF NOT EXISTS idx_periods_dates ON a_accounting_periods (start_date, end_date);
+
+ALTER TABLE a_expense_categories
+  ADD CONSTRAINT fk_expense_categories_society
+  FOREIGN KEY (society_id) REFERENCES a_societies (id) ON DELETE RESTRICT;
+
+ALTER TABLE a_expense_categories
+  ADD CONSTRAINT fk_expense_categories_account
+  FOREIGN KEY (account_id) REFERENCES a_chart_of_accounts (id) ON DELETE RESTRICT;
+
+ALTER TABLE a_expense_categories
+  ADD CONSTRAINT fk_expense_categories_party
+  FOREIGN KEY (party_id) REFERENCES b_parties (id) ON DELETE RESTRICT;
+
+ALTER TABLE a_expense_categories
+  ADD CONSTRAINT uq_expense_categories_code UNIQUE (society_id, code);
+
+CREATE INDEX IF NOT EXISTS idx_expense_categories_society ON a_expense_categories (society_id);
+CREATE INDEX IF NOT EXISTS idx_expense_categories_account ON a_expense_categories (account_id);
+CREATE INDEX IF NOT EXISTS idx_expense_categories_party ON a_expense_categories (party_id);
 
 -- ---------------------------------------------------------------------------
 -- Group 2: accounting
 -- ---------------------------------------------------------------------------
 
-ALTER TABLE b_chart_of_accounts
+ALTER TABLE a_chart_of_accounts
   ADD CONSTRAINT fk_coa_society
   FOREIGN KEY (society_id) REFERENCES a_societies (id) ON DELETE RESTRICT;
 
-ALTER TABLE b_chart_of_accounts
+ALTER TABLE a_chart_of_accounts
   ADD CONSTRAINT fk_coa_parent
-  FOREIGN KEY (parent_id) REFERENCES b_chart_of_accounts (id) ON DELETE RESTRICT;
+  FOREIGN KEY (parent_id) REFERENCES a_chart_of_accounts (id) ON DELETE RESTRICT;
 
-ALTER TABLE b_chart_of_accounts
+ALTER TABLE a_chart_of_accounts
   ADD CONSTRAINT uq_coa_society_code UNIQUE (society_id, account_code);
 
-CREATE INDEX IF NOT EXISTS idx_coa_society ON b_chart_of_accounts (society_id);
-CREATE INDEX IF NOT EXISTS idx_coa_parent ON b_chart_of_accounts (parent_id);
-CREATE INDEX IF NOT EXISTS idx_coa_type ON b_chart_of_accounts (society_id, account_type);
+CREATE INDEX IF NOT EXISTS idx_coa_society ON a_chart_of_accounts (society_id);
+CREATE INDEX IF NOT EXISTS idx_coa_parent ON a_chart_of_accounts (parent_id);
+CREATE INDEX IF NOT EXISTS idx_coa_type ON a_chart_of_accounts (society_id, account_type);
 
-ALTER TABLE b_branches_coa
+ALTER TABLE a_branches_coa
   ADD CONSTRAINT fk_branches_coa_branch
   FOREIGN KEY (branch_id) REFERENCES a_branches (id) ON DELETE CASCADE;
 
-ALTER TABLE b_branches_coa
+ALTER TABLE a_branches_coa
   ADD CONSTRAINT fk_branches_coa_account
-  FOREIGN KEY (account_id) REFERENCES b_chart_of_accounts (id) ON DELETE CASCADE;
+  FOREIGN KEY (chart_of_accounts_id) REFERENCES a_chart_of_accounts (id) ON DELETE CASCADE;
 
-ALTER TABLE b_branches_coa
-  ADD CONSTRAINT uq_branches_coa UNIQUE (branch_id, account_id);
+ALTER TABLE a_branches_coa
+  ADD CONSTRAINT uq_branches_coa UNIQUE (branch_id, chart_of_accounts_id);
 
-CREATE INDEX IF NOT EXISTS idx_branches_coa_account ON b_branches_coa (account_id);
+CREATE INDEX IF NOT EXISTS idx_branches_coa_account ON a_branches_coa (chart_of_accounts_id);
 
-ALTER TABLE b_financial_years
+ALTER TABLE a_financial_years
   ADD CONSTRAINT fk_financial_years_society
   FOREIGN KEY (society_id) REFERENCES a_societies (id) ON DELETE RESTRICT;
 
-ALTER TABLE b_financial_years
+ALTER TABLE a_financial_years
   ADD CONSTRAINT uq_financial_years_name UNIQUE (society_id, year_name);
 
-CREATE INDEX IF NOT EXISTS idx_financial_years_society ON b_financial_years (society_id);
-
-ALTER TABLE b_accounting_periods
-  ADD CONSTRAINT fk_periods_society
-  FOREIGN KEY (society_id) REFERENCES a_societies (id) ON DELETE RESTRICT;
-
-ALTER TABLE b_accounting_periods
-  ADD CONSTRAINT fk_periods_financial_year
-  FOREIGN KEY (financial_year_id) REFERENCES b_financial_years (id) ON DELETE CASCADE;
-
-ALTER TABLE b_accounting_periods
-  ADD CONSTRAINT uq_periods_year_name UNIQUE (financial_year_id, period_name);
-
-CREATE INDEX IF NOT EXISTS idx_periods_society ON b_accounting_periods (society_id);
-CREATE INDEX IF NOT EXISTS idx_periods_dates ON b_accounting_periods (start_date, end_date);
+CREATE INDEX IF NOT EXISTS idx_financial_years_society ON a_financial_years (society_id);
 
 ALTER TABLE b_parties
   ADD CONSTRAINT fk_parties_society
@@ -113,9 +136,15 @@ ALTER TABLE b_parties
   ADD CONSTRAINT fk_parties_branch
   FOREIGN KEY (branch_id) REFERENCES a_branches (id) ON DELETE RESTRICT;
 
+ALTER TABLE b_parties
+  ADD CONSTRAINT fk_parties_coa
+  FOREIGN KEY (chart_of_accounts_id) REFERENCES a_chart_of_accounts (id) ON DELETE RESTRICT;
+
+CREATE INDEX IF NOT EXISTS idx_parties_coa ON b_parties (chart_of_accounts_id);
+
 -- ALTER TABLE b_parties
 --   ADD CONSTRAINT fk_parties_account
---   FOREIGN KEY (account_id) REFERENCES b_chart_of_accounts (id) ON DELETE RESTRICT;
+--   FOREIGN KEY (account_id) REFERENCES a_chart_of_accounts (id) ON DELETE RESTRICT;
 
 CREATE INDEX IF NOT EXISTS idx_parties_society ON b_parties (society_id);
 CREATE INDEX IF NOT EXISTS idx_parties_branch ON b_parties (branch_id);
@@ -132,11 +161,11 @@ ALTER TABLE b_journal_entries
 
 ALTER TABLE b_journal_entries
   ADD CONSTRAINT fk_journals_financial_year
-  FOREIGN KEY (financial_year_id) REFERENCES b_financial_years (id) ON DELETE RESTRICT;
+  FOREIGN KEY (financial_year_id) REFERENCES a_financial_years (id) ON DELETE RESTRICT;
 
 ALTER TABLE b_journal_entries
   ADD CONSTRAINT fk_journals_period
-  FOREIGN KEY (accounting_period_id) REFERENCES b_accounting_periods (id) ON DELETE RESTRICT;
+  FOREIGN KEY (accounting_period_id) REFERENCES a_accounting_periods (id) ON DELETE RESTRICT;
 
 ALTER TABLE b_journal_entries
   ADD CONSTRAINT uq_journals_no UNIQUE (society_id, branch_id, journal_no);
@@ -161,7 +190,7 @@ ALTER TABLE b_journal_lines
 
 ALTER TABLE b_journal_lines
   ADD CONSTRAINT fk_journal_lines_account
-  FOREIGN KEY (account_id) REFERENCES b_chart_of_accounts (id) ON DELETE RESTRICT;
+  FOREIGN KEY (account_id) REFERENCES a_chart_of_accounts (id) ON DELETE RESTRICT;
 
 ALTER TABLE b_journal_lines
   ADD CONSTRAINT fk_journal_lines_party
@@ -173,25 +202,6 @@ ALTER TABLE b_journal_lines
 CREATE INDEX IF NOT EXISTS idx_journal_lines_entry ON b_journal_lines (journal_entry_id);
 CREATE INDEX IF NOT EXISTS idx_journal_lines_account ON b_journal_lines (account_id);
 CREATE INDEX IF NOT EXISTS idx_journal_lines_party ON b_journal_lines (party_id);
-
-ALTER TABLE b_expense_categories
-  ADD CONSTRAINT fk_expense_categories_society
-  FOREIGN KEY (society_id) REFERENCES a_societies (id) ON DELETE RESTRICT;
-
-ALTER TABLE b_expense_categories
-  ADD CONSTRAINT fk_expense_categories_account
-  FOREIGN KEY (account_id) REFERENCES b_chart_of_accounts (id) ON DELETE RESTRICT;
-
-ALTER TABLE b_expense_categories
-  ADD CONSTRAINT fk_expense_categories_party
-  FOREIGN KEY (party_id) REFERENCES b_parties (id) ON DELETE RESTRICT;
-
-ALTER TABLE b_expense_categories
-  ADD CONSTRAINT uq_expense_categories_code UNIQUE (society_id, code);
-
-CREATE INDEX IF NOT EXISTS idx_expense_categories_society ON b_expense_categories (society_id);
-CREATE INDEX IF NOT EXISTS idx_expense_categories_account ON b_expense_categories (account_id);
-CREATE INDEX IF NOT EXISTS idx_expense_categories_party ON b_expense_categories (party_id);
 
 -- ---------------------------------------------------------------------------
 -- Group 3: members, products and accounts
@@ -234,6 +244,10 @@ ALTER TABLE c_savings_accounts
   FOREIGN KEY (sub_ledger_id) REFERENCES b_parties (id) ON DELETE RESTRICT;
 
 ALTER TABLE c_savings_accounts
+  ADD CONSTRAINT fk_savings_coa
+  FOREIGN KEY (chart_of_accounts_id) REFERENCES a_chart_of_accounts (id) ON DELETE RESTRICT;
+
+ALTER TABLE c_savings_accounts
   ADD CONSTRAINT uq_savings_account_no UNIQUE (society_id, savings_account_no);
 
 CREATE INDEX IF NOT EXISTS idx_savings_member ON c_savings_accounts (member_id);
@@ -260,6 +274,10 @@ ALTER TABLE c_dps_accounts
 ALTER TABLE c_dps_accounts
   ADD CONSTRAINT fk_dps_sub_ledger
   FOREIGN KEY (sub_ledger_id) REFERENCES b_parties (id) ON DELETE RESTRICT;
+
+ALTER TABLE c_dps_accounts
+  ADD CONSTRAINT fk_dps_coa
+  FOREIGN KEY (chart_of_accounts_id) REFERENCES a_chart_of_accounts (id) ON DELETE RESTRICT;
 
 ALTER TABLE c_dps_accounts
   ADD CONSTRAINT fk_dps_savings
@@ -311,6 +329,10 @@ ALTER TABLE c_fdr_accounts
 ALTER TABLE c_fdr_accounts
   ADD CONSTRAINT fk_fdr_sub_ledger
   FOREIGN KEY (sub_ledger_id) REFERENCES b_parties (id) ON DELETE RESTRICT;
+
+ALTER TABLE c_fdr_accounts
+  ADD CONSTRAINT fk_fdr_coa
+  FOREIGN KEY (chart_of_accounts_id) REFERENCES a_chart_of_accounts (id) ON DELETE RESTRICT;
 
 ALTER TABLE c_fdr_accounts
   ADD CONSTRAINT fk_fdr_savings

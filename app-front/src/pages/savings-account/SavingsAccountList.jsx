@@ -9,11 +9,16 @@ export default function SavingsAccountList({
   loading,
   onEdit,
   onDelete,
+  onClose,
 }) {
+  const closable = (row) =>
+    ["active", "inactive"].includes(String(row.status || "").toLowerCase());
+
   const tbColumns = [
     { key: "savings_account_no", label: "Account No" },
     { key: "member_name", label: "Member" },
     { key: "opening_deposit", label: "Opening Deposit", type: "money" },
+    { key: "balance", label: "Balance", type: "money" },
     { key: "minimum_balance", label: "Min. Balance", type: "money" },
     { key: "profit_rate", label: "Profit Rate %" },
     { key: "branch_name", label: "Branch" },
@@ -33,6 +38,11 @@ export default function SavingsAccountList({
           >
             Edit
           </Button>
+          {closable(row) && (
+            <Button variant="link" size="sm" onClick={() => onClose(row)}>
+              Close
+            </Button>
+          )}
           <Button
             variant="link"
             size="sm"

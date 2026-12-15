@@ -48,7 +48,7 @@ reportsRoutes.post(
               ${BALANCE_EXPR} AS balance
          FROM b_journal_lines l
          JOIN b_journal_entries j ON j.id = l.journal_entry_id
-         JOIN b_chart_of_accounts a ON a.id = l.account_id
+         JOIN a_chart_of_accounts a ON a.id = l.account_id
         WHERE ${where}
           AND a.account_type IN ('INCOME', 'EXPENSE')
         GROUP BY a.id, a.account_code, a.name_en, a.account_type, a.normal_balance
@@ -97,7 +97,7 @@ reportsRoutes.post(
               ${BALANCE_EXPR} AS balance
          FROM b_journal_lines l
          JOIN b_journal_entries j ON j.id = l.journal_entry_id
-         JOIN b_chart_of_accounts a ON a.id = l.account_id
+         JOIN a_chart_of_accounts a ON a.id = l.account_id
         WHERE ${where}
           AND a.account_type = $1
         GROUP BY a.id, a.account_code, a.name_en, a.normal_balance
@@ -127,7 +127,7 @@ reportsRoutes.post(
 
     const accountResult = await query(
       `SELECT id, account_code, name_en, normal_balance
-         FROM b_chart_of_accounts WHERE id = $1`,
+         FROM a_chart_of_accounts WHERE id = $1`,
       [params.account_id],
     );
     const account = accountResult.rows[0];
@@ -226,7 +226,7 @@ reportsRoutes.post(
               END AS balance
          FROM b_journal_lines l
          JOIN b_journal_entries j ON j.id = l.journal_entry_id
-         JOIN b_chart_of_accounts a ON a.id = l.account_id
+         JOIN a_chart_of_accounts a ON a.id = l.account_id
          JOIN b_parties pt ON pt.id = l.party_id
         WHERE ${where}${accountCondition}
         GROUP BY a.id, a.account_code, a.name_en, a.account_type,
@@ -334,7 +334,7 @@ reportsRoutes.post(
 
     const accountResult = await query(
       `SELECT id, account_code, name_en, normal_balance
-         FROM b_chart_of_accounts WHERE id = $1`,
+         FROM a_chart_of_accounts WHERE id = $1`,
       [params.account_id],
     );
     const account = accountResult.rows[0];
@@ -388,6 +388,112 @@ reportsRoutes.post(
 
 
 
+/** Party sub-ledger: one party's journal lines with opening and running balance. */
+reportsRoutes.post(
+  '/party-sub-ledger',
+  asyncHandler(async (req, res) => {
+    const params = req.body ?? {};
+    if (!params.party_id) throw new ApiError(400, 'party_id is required');
+
+    const partyResult = await query(
+      `SELECT p.id, p.party_name, p.source_type, p.party_date, p.status,
+              p.chart_of_accounts_id, a.account_code, a.name_en AS account_name,
+              a.account_type, a.normal_balance
+         FROM b_parties p
+         LEFT JOIN a_chart_of_accounts a ON a.id = p.chart_of_accounts_id
+        WHERE p.id = $1`,
+      [params.party_id],
+    );
+    const party = partyResult.rows[0];
+    if (!party) throw new ApiError(404, 'Party not found');
+
+    const openingValues = [params.party_id];
+    const openingConditions = [
+      `j.status = 'Active'`,
+      `l.status = 'Active'`,
+      `l.party_id = $1`,
+      `j.journal_date < $2`,
+    ];
+    if (params.from) {
+      openingValues.push(params.from);
+    } else {
+      // Without a start date there is no earlier movement.
+      openingConditions.push('false');
+      openingValues.push(null);
+    }
+    if (params.branch_id) {
+      openingValues.push(params.branch_id);
+      openingConditions.push(`j.branch_id = $${openingValues.length}`);
+    }
+
+    let opening = 0;
+    if (params.from) {
+      const openingResult = await query(
+        `SELECT coalesce(sum(l.debit - l.credit), 0) AS net
+           FROM b_journal_lines l
+           JOIN b_journal_entries j ON j.id = l.journal_entry_id
+          WHERE ${openingConditions.join(' AND ')}`,
+        openingValues,
+      );
+      opening = Number(openingResult.rows[0]?.net ?? 0);
+    }
+
+    const values = [params.party_id];
+    const conditions = [
+      `j.status = 'Active'`,
+      `l.status = 'Active'`,
+      `l.party_id = $1`,
+    ];
+    if (params.from) {
+      values.push(params.from);
+      conditions.push(`j.journal_date >= $${values.length}`);
+    }
+    if (params.to) {
+      values.push(params.to);
+      conditions.push(`j.journal_date <= $${values.length}`);
+    }
+    if (params.branch_id) {
+      values.push(params.branch_id);
+      conditions.push(`j.branch_id = $${values.length}`);
+    }
+
+    const result = await query(
+      `SELECT j.id AS journal_entry_id, j.journal_no, j.journal_date,
+              j.journal_type, l.line_no, l.description,
+              l.account_id, a.account_code, a.name_en AS account_name,
+              l.debit, l.credit
+         FROM b_journal_lines l
+         JOIN b_journal_entries j ON j.id = l.journal_entry_id
+         JOIN a_chart_of_accounts a ON a.id = l.account_id
+        WHERE ${conditions.join(' AND ')}
+        ORDER BY j.journal_date, j.journal_no, l.line_no`,
+      values,
+    );
+
+    let running = opening;
+    const rows = result.rows.map((row) => {
+      const debit = Number(row.debit);
+      const credit = Number(row.credit);
+      running += debit - credit;
+      return { ...row, debit, credit, balance: running };
+    });
+
+    res.json({
+      data: {
+        party,
+        openingBalance: opening,
+        closingBalance: running,
+        rows,
+        totals: {
+          debit: rows.reduce((sum, row) => sum + row.debit, 0),
+          credit: rows.reduce((sum, row) => sum + row.credit, 0),
+        },
+      },
+      meta: { success: true, message: 'Data retrieved successfully', rows: rows.length },
+    });
+  }),
+);
+
 reportsRoutes.post(
   "/get-sub-ledger-balance",
   asyncHandler(async (req, res) => {
@@ -399,7 +505,7 @@ reportsRoutes.post(
     SUM(jl.debit) - SUM(jl.credit) AS balance_amt
 FROM b_journal_lines jl
 JOIN b_parties p on jl.party_id = p.id
-JOIN b_chart_of_accounts c on p.chart_of_accounts_id = c.id
+JOIN a_chart_of_accounts c on p.chart_of_accounts_id = c.id
 WHERE jl.society_id = $1
     AND jl.branch_id = $2
 GROUP BY c.account_type, c.name_en, p.party_name

@@ -6,7 +6,7 @@ import InputCalendar from '@/components/InputCalendar.jsx';
 import { formatDate, formatMoney } from '@/lib/format.js';
 import { REPORT_TABS, useReports } from '@/hooks/useReports.js';
 
-function AccountTable({ rows, emptyText, total }) {
+function AccountTable({ rows = [], emptyText, total }) {
   return (
     <div className="table-scroll">
       <table className="table">

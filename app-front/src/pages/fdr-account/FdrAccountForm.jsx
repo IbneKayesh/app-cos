@@ -64,7 +64,6 @@ export default function FdrAccountForm({
       <FormColumn span={4}>
         <Dropdown
           label="Savings Account (Linked)"
-          required
           options={savings}
           value={values.savings_id ?? ""}
           onChange={(event) => onChange("savings_id", event.target.value)}

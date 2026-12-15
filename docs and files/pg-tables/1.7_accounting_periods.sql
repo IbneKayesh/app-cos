@@ -1,11 +1,11 @@
--- 2.4 accounting_periods
--- Group 2
+-- 1.7 accounting_periods
+-- Group 1
 -- Generated from pre-tables/ — table is created without foreign keys;
 -- all FKs, composite uniques and indexes live in 99_constraints.sql.
 
 BEGIN;
 
-CREATE TABLE IF NOT EXISTS b_accounting_periods (
+CREATE TABLE IF NOT EXISTS a_accounting_periods (
   id                 UUID PRIMARY KEY DEFAULT gen_random_uuid(),               -- Period ID
   society_id         UUID NOT NULL,                                            -- Society
   financial_year_id  UUID NOT NULL,                                            -- Financial year

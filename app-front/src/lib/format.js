@@ -39,7 +39,7 @@ export function statusClass(status) {
     return 'badge badge-success';
   }
   if (['pending', 'partial', 'draft', 'update'].includes(value)) return 'badge badge-warning';
-  if (['overdue', 'defaulted', 'blocked', 'stopped', 'inactive', 'delete'].includes(value)) {
+  if (['overdue', 'defaulted', 'blocked', 'stopped', 'inactive', 'delete', 'rejected'].includes(value)) {
     return 'badge badge-danger';
   }
   if (['closed', 'matured'].includes(value)) return 'badge badge-neutral';

@@ -15,7 +15,6 @@ export default function ExpenseCategoryPage() {
     listData,
     isBusy,
     ledgerOptions,
-    partyOptions,
     formData,
     handleCreate,
     handleEdit,
@@ -35,7 +34,7 @@ export default function ExpenseCategoryPage() {
               : 'New Expense Category'
             : config.title
         }
-        subtitle={formData ? 'Map the category to a ledger and sub-ledger' : config.subtitle}
+        subtitle={formData ? 'Map the category to an expense ledger' : config.subtitle}
         actions={
           formData ? (
             <Button
@@ -60,7 +59,6 @@ export default function ExpenseCategoryPage() {
             values={formData}
             onChange={handleChange}
             ledgers={ledgerOptions}
-            parties={partyOptions}
           />
         ) : (
           <ExpenseCategoryList

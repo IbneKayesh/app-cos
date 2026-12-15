@@ -55,7 +55,7 @@ export function useTransactions(kind) {
         setAccounts(
           payload.data.map((account) => ({
             value: account.id,
-            label: `${account.account_no ?? ''} — ${account.member_name ?? ''}`.trim(),
+            label: `${account.savings_account_no || account.dps_account_no || account.fdr_account_no || account.loan_account_no || account.account_no || ''} — ${account.member_name ?? ''}`.trim(),
           })),
         );
       })

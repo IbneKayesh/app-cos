@@ -105,7 +105,7 @@ export function useMember() {
         await api.post(`/members/create`, {
           ...payload,
         });
-        toast.success("Member created");
+        toast.success("Member submitted for approval");
       }
       handleClose();
       await getAll();
@@ -135,18 +135,17 @@ export function useMember() {
   };
 
   //member profile
-  const [listDataProfile, setListDataProfile] = useState([]);
+  const [listDataProfile, setListDataProfile] = useState(EMPTY_PROFILE);
   const savings = listDataProfile?.savings ?? [];
   const dps = listDataProfile?.dps ?? [];
   const fdr = listDataProfile?.fdr ?? [];
+  const loans = listDataProfile?.loans ?? [];
   const groups = listDataProfile?.groups ?? [];
   const journals = listDataProfile?.journals ?? [];
-  const sum = (rows, key) =>
-    rows.reduce((total, row) => total + Number(row[key] || 0), 0);
 
   const handleProfile = async (row) => {
-    //console.log("row", row);
     setError("");
+    setListDataProfile(EMPTY_PROFILE);
     setFormData(row);
     setPgView("profile");
     setPgName({
@@ -154,22 +153,15 @@ export function useMember() {
       subtitle: "View the member profile and settings",
     });
 
-    let cancelled = false;
-    api
-      .post("/members/profile", { id: row.id })
-      .then((payload) => {
-        if (!cancelled) setListDataProfile(payload.data);
-      })
-      .catch((loadError) => {
-        if (!cancelled) setError(loadError.message);
-      })
-      .finally(() => {
-        if (!cancelled) setIsBusy(false);
-      });
-
-    return () => {
-      cancelled = true;
-    };
+    setIsBusy(true);
+    try {
+      const payload = await api.post("/members/profile", { id: row.id });
+      setListDataProfile(payload.data);
+    } catch (loadError) {
+      setError(loadError.message);
+    } finally {
+      setIsBusy(false);
+    }
   };
 
   return {
@@ -188,12 +180,75 @@ export function useMember() {
     //profile
     listDataProfile,
     totals: {
-      openingDeposit: sum(savings, "opening_deposit"),
-      maturityAmount: sum(dps, "expected_maturity_amount"),
-      fdrPrincipal: sum(fdr, "principal_amount"),
-      groupDeposits: sum(groups, "total_deposited"),
-      journalDebit: sum(journals, "total_debit"),
+      openingDeposit: sumBy(savings, "opening_deposit"),
+      maturityAmount: sumBy(dps, "expected_maturity_amount"),
+      fdrPrincipal: sumBy(fdr, "principal_amount"),
+      loanOutstanding: sumBy(loans, "outstanding_principal"),
+      groupDeposits: sumBy(groups, "total_deposited"),
+      journalDebit: sumBy(journals, "total_debit"),
     },
     handleProfile,
+  };
+}
+
+const EMPTY_PROFILE = {
+  savings: [],
+  dps: [],
+  fdr: [],
+  loans: [],
+  groups: [],
+  journals: [],
+};
+
+function sumBy(rows, key) {
+  return rows.reduce((total, row) => total + Number(row[key] || 0), 0);
+}
+
+/** Loads one member profile for the printable statement page. */
+export function useMemberProfile(id) {
+  const [listData, setListData] = useState(null);
+  const [isBusy, setIsBusy] = useState(true);
+  const [error, setError] = useState("");
+
+  const getAll = useCallback(async () => {
+    if (!id) {
+      setIsBusy(false);
+      return;
+    }
+    setIsBusy(true);
+    setError("");
+    try {
+      const payload = await api.post("/members/profile", { id });
+      setListData(payload.data);
+    } catch (loadError) {
+      setError(loadError.message);
+    } finally {
+      setIsBusy(false);
+    }
+  }, [id]);
+
+  useEffect(() => {
+    getAll();
+  }, [getAll]);
+
+  const savings = listData?.savings ?? [];
+  const dps = listData?.dps ?? [];
+  const fdr = listData?.fdr ?? [];
+  const loans = listData?.loans ?? [];
+  const groups = listData?.groups ?? [];
+  const journals = listData?.journals ?? [];
+
+  return {
+    listData,
+    isBusy,
+    error,
+    totals: {
+      openingDeposit: sumBy(savings, "opening_deposit"),
+      maturityAmount: sumBy(dps, "expected_maturity_amount"),
+      fdrPrincipal: sumBy(fdr, "principal_amount"),
+      loanOutstanding: sumBy(loans, "outstanding_principal"),
+      groupDeposits: sumBy(groups, "total_deposited"),
+      journalDebit: sumBy(journals, "total_debit"),
+    },
   };
 }

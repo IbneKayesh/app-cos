@@ -5,6 +5,7 @@ import Login from '@/pages/Login.jsx';
 import Dashboard from '@/pages/Dashboard.jsx';
 
 import MemberPage from '@/pages/member/MemberPage.jsx';
+import MemberStatement from '@/pages/member/MemberStatement.jsx';
 import SavingsAccountPage from '@/pages/savings-account/SavingsAccountPage.jsx';
 import SavingsTransactionsPage from '@/pages/transactions/savings/SavingsTransactionsPage.jsx';
 import DpsAccountPage from '@/pages/dps-account/DpsAccountPage.jsx';
@@ -16,7 +17,7 @@ import JournalPage from '@/pages/journal/JournalPage.jsx';
 import ReportsPage from '@/pages/reports/ReportsPage.jsx';
 import FdrTransactionsPage from '@/pages/fdr-account/FdrTransactionsPage.jsx';
 import TransferPage from '@/pages/transactions/TransferPage.jsx';
-import MemberTransferPage from '@/pages/transactions/MemberTransferPage.jsx';
+import MemberTransferPage from '@/pages/transactions/members/MemberTransferPage.jsx';
 import BranchPage from '@/pages/branch/BranchPage.jsx';
 import SocietyPage from '@/pages/society/SocietyPage.jsx';
 import ProductPage from '@/pages/product/ProductPage.jsx';
@@ -30,11 +31,14 @@ import ExpenseEntryPage from '@/pages/expense/ExpenseEntryPage.jsx';
 import ExpenseCategoryPage from '@/pages/expense/ExpenseCategoryPage.jsx';
 import PartyPage from '@/pages/party/PartyPage.jsx';
 import AuditLogPage from '@/pages/audit/AuditLogPage.jsx';
+import LoginSessionPage from '@/pages/login-session/LoginSessionPage.jsx';
 import MemberGroupPage from '@/pages/member-group/MemberGroupPage.jsx';
 import MemberGroupDetailPage from '@/pages/member-group/MemberGroupDetailPage.jsx';
-import EmployeeAccountPage from '@/pages/employee-account/EmployeeAccountPage.jsx';
 import JLReportsPage from '@/pages/reports/JLReportsPage.jsx';
+import PartySubledgerPage from '@/pages/reports/PartySubledgerPage.jsx';
 import ExamplePage from '@/pages/ExamplePage.jsx';
+import ApprovalPage from '@/pages/approval/ApprovalPage.jsx';
+import NotificationsPage from '@/pages/notifications/NotificationsPage.jsx';
 import { useAuth } from '@/context/AuthContext.jsx';
 
 const APP_NAME = 'Samriddhi Co-operative Society';
@@ -52,9 +56,10 @@ const PAGE_TITLES = {
   '/transfers': 'Transfers',
   '/transfers/member': 'Member Transfers',
   '/groups': 'Member Groups',
-  '/employee-accounts': 'Employee Accounts',
   '/journals': 'Journals',
   '/reports': 'Reports',
+  '/reports/sub-ledger': 'Sub-Ledger Balance',
+  '/reports/party-subledger': 'Party Sub-Ledger',
   '/parties': 'Parties',
   '/financial-years': 'Financial Years',
   '/accounting-periods': 'Accounting Periods',
@@ -63,10 +68,13 @@ const PAGE_TITLES = {
   '/chart-of-accounts': 'Chart of Accounts',
   '/branches-coa': 'Branch COA',
   '/audit-logs': 'Audit Logs',
+  '/login-sessions': 'Login Sessions',
   '/society': 'Society',
   '/branches': 'Branches',
   '/products': 'Products',
   '/examples': 'Examples',
+  '/approvals': 'Approvals',
+  '/notifications': 'Notifications',
 };
 
 /** Longest known route that starts the current path, so detail pages get a name. */
@@ -93,13 +101,15 @@ export default function App() {
     <Layout>
       <Routes>
         <Route path="/" element={<Dashboard />} />
+        <Route path="/approvals" element={<ApprovalPage />} />
+        <Route path="/notifications" element={<NotificationsPage />} />
         <Route path="/members" element={<MemberPage />} />
         <Route path="/savings" element={<SavingsAccountPage />} />
         <Route path="/savings/transactions" element={<SavingsTransactionsPage />} />
         <Route path="/dps" element={<DpsAccountPage />} />
         <Route path="/employee/transactions" element={<EmployeeTransactionsPage />} />
 
-        {/* <Route path="/members/:id/statement" element={<MemberStatement />} /> */}
+        <Route path="/members/:id/statement" element={<MemberStatement />} />
         <Route path="/groups" element={<MemberGroupPage />} />
         <Route path="/groups/:id" element={<MemberGroupDetailPage />} />
         <Route path="/society" element={<SocietyPage />} />
@@ -118,9 +128,11 @@ export default function App() {
         <Route path="/expense-categories" element={<ExpenseCategoryPage />} />
         <Route path="/parties" element={<PartyPage />} />
         <Route path="/audit-logs" element={<AuditLogPage />} />
+        <Route path="/login-sessions" element={<LoginSessionPage />} />
         <Route path="/journals" element={<JournalPage />} />
-        <Route path="/reports" element={<JLReportsPage />} />
-        <Route path="/employee-accounts" element={<EmployeeAccountPage />} />
+        <Route path="/reports" element={<ReportsPage />} />
+        <Route path="/reports/sub-ledger" element={<JLReportsPage />} />
+        <Route path="/reports/party-subledger" element={<PartySubledgerPage />} />
         {import.meta.env.DEV && (
           <Route path="/examples" element={<ExamplePage />} />
         )}

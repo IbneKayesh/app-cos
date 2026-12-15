@@ -8,7 +8,6 @@ export const expenseCategoriesRoutes = Router();
 
 const REQUIRED = [
   'account_id',
-  'party_id',
   'code',
   'name_en',
   'status',
@@ -48,8 +47,8 @@ const getAllHandler = asyncHandler(async (req, res) => {
     const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
     const result = await query(
       `SELECT t.*, a.account_code, a.name_en AS account_name, p.party_name, count(*) OVER() AS __total
-         FROM b_expense_categories t
-              LEFT JOIN b_chart_of_accounts a ON a.id = t.account_id
+         FROM a_expense_categories t
+              LEFT JOIN a_chart_of_accounts a ON a.id = t.account_id
               LEFT JOIN b_parties p ON p.id = t.party_id ${where}
         ORDER BY t.code ASC
         LIMIT $${values.length + 1} OFFSET $${values.length + 2}`,
@@ -85,8 +84,8 @@ expenseCategoriesRoutes.post(
   asyncHandler(async (req, res) => {
     const { id } = req.body ?? {};
     if (!id) throw new ApiError(400, 'id is required');
-    const result = await query(`SELECT t.*, a.account_code, a.name_en AS account_name, p.party_name FROM b_expense_categories t
-              LEFT JOIN b_chart_of_accounts a ON a.id = t.account_id
+    const result = await query(`SELECT t.*, a.account_code, a.name_en AS account_name, p.party_name FROM a_expense_categories t
+              LEFT JOIN a_chart_of_accounts a ON a.id = t.account_id
               LEFT JOIN b_parties p ON p.id = t.party_id WHERE t.id = $1`, [id]);
     if (!result.rows[0]) throw new ApiError(404, 'Record not found');
     res.json({
@@ -112,7 +111,7 @@ expenseCategoriesRoutes.post(
     if (!society_id) society_id = env.defaultSocietyId;
     if (!code) {
       code = await nextNumber(query, {
-        table: 'b_expense_categories',
+        table: 'a_expense_categories',
         column: 'code',
         prefix: 'EXP',
         pad: 3,
@@ -126,16 +125,47 @@ expenseCategoriesRoutes.post(
       throw new ApiError(400, missing + ' is missing');
     }
 
-    const party = await query('SELECT account_id FROM b_parties WHERE id = $1', [party_id]);
-    if (!party.rows[0]) throw new ApiError(404, 'Sub-ledger party not found');
-    if (party.rows[0].account_id && party.rows[0].account_id !== account_id) {
-      throw new ApiError(400, 'The party belongs to a different ledger account');
-    }
-
     const createdBy = reqBody.created_by || env.systemUserId;
 
+    if (party_id) {
+      const party = await query('SELECT account_id FROM b_parties WHERE id = $1', [party_id]);
+      if (!party.rows[0]) throw new ApiError(404, 'Sub-ledger party not found');
+      if (party.rows[0].account_id && party.rows[0].account_id !== account_id) {
+        throw new ApiError(400, 'The party belongs to a different ledger account');
+      }
+    } else {
+      // Create the sub-ledger party for this expense category.
+      let branchId = reqBody.branch_id;
+      if (!branchId) {
+        const branch = await query(
+          'SELECT id FROM a_branches WHERE society_id = $1 ORDER BY branch_code LIMIT 1',
+          [society_id],
+        );
+        branchId = branch.rows[0]?.id;
+      }
+      if (!branchId) throw new ApiError(400, 'branch_id is required to create the expense party');
+
+      const party = await query(
+        `INSERT INTO b_parties
+           (society_id, branch_id, chart_of_accounts_id, account_id, source_type,
+            party_name, party_date, party_address, status, created_by, updated_by)
+         VALUES ($1,$2,$3,$4,'Expenses',$5,CURRENT_DATE,$6,'Active',$7,$7)
+         RETURNING id`,
+        [
+          society_id,
+          branchId,
+          account_id,
+          account_id,
+          String(name_en).slice(0, 50),
+          String(name_en).slice(0, 30),
+          createdBy,
+        ],
+      );
+      party_id = party.rows[0].id;
+    }
+
     const inserted = await query(
-      `INSERT INTO b_expense_categories (society_id, account_id, party_id, code, name_en, description, status, created_by, updated_by)
+      `INSERT INTO a_expense_categories (society_id, account_id, party_id, code, name_en, description, status, created_by, updated_by)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
        RETURNING id`,
       [
@@ -150,8 +180,8 @@ expenseCategoriesRoutes.post(
         createdBy,
       ],
     );
-    const result = await query(`SELECT t.*, a.account_code, a.name_en AS account_name, p.party_name FROM b_expense_categories t
-              LEFT JOIN b_chart_of_accounts a ON a.id = t.account_id
+    const result = await query(`SELECT t.*, a.account_code, a.name_en AS account_name, p.party_name FROM a_expense_categories t
+              LEFT JOIN a_chart_of_accounts a ON a.id = t.account_id
               LEFT JOIN b_parties p ON p.id = t.party_id WHERE t.id = $1`, [
       inserted.rows[0].id,
     ]);
@@ -194,7 +224,7 @@ expenseCategoriesRoutes.post(
 
     if (party_id || account_id) {
       const current = await query(
-        'SELECT account_id, party_id FROM b_expense_categories WHERE id = $1',
+        'SELECT account_id, party_id FROM a_expense_categories WHERE id = $1',
         [id],
       );
       if (!current.rows[0]) throw new ApiError(404, 'Record not found');
@@ -208,7 +238,7 @@ expenseCategoriesRoutes.post(
     }
 
     const result = await query(
-      `UPDATE b_expense_categories
+      `UPDATE a_expense_categories
           SET society_id = COALESCE($1, society_id),
               account_id = COALESCE($2, account_id),
               party_id = COALESCE($3, party_id),
@@ -234,8 +264,8 @@ expenseCategoriesRoutes.post(
     );
     if (!result.rows[0]) throw new ApiError(404, 'Record not found');
 
-    const updated = await query(`SELECT t.*, a.account_code, a.name_en AS account_name, p.party_name FROM b_expense_categories t
-              LEFT JOIN b_chart_of_accounts a ON a.id = t.account_id
+    const updated = await query(`SELECT t.*, a.account_code, a.name_en AS account_name, p.party_name FROM a_expense_categories t
+              LEFT JOIN a_chart_of_accounts a ON a.id = t.account_id
               LEFT JOIN b_parties p ON p.id = t.party_id WHERE t.id = $1`, [id]);
     res.json({
       data: updated.rows[0],
@@ -249,7 +279,7 @@ expenseCategoriesRoutes.post(
   asyncHandler(async (req, res) => {
     const { id } = req.body ?? {};
     if (!id) throw new ApiError(400, 'id is required');
-    const result = await query(`DELETE FROM b_expense_categories WHERE id = $1`, [id]);
+    const result = await query(`DELETE FROM a_expense_categories WHERE id = $1`, [id]);
     if (!result.rowCount) throw new ApiError(404, 'Record not found');
     res.json({
       data: { id },

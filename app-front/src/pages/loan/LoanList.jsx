@@ -3,9 +3,16 @@ import Button from '@/components/Button.jsx';
 import { IconEdit, IconTrash } from '@/icons/index.jsx';
 import DataTable from '@/components/DataTable.jsx';
 import Dropdown from '@/components/Dropdown.jsx';
-import config from '@/models/loans.json';
 
-const STATUS_FILTER = (config.filters || []).find((filter) => filter.name === 'status');
+const STATUS_OPTIONS = [
+  { value: '', label: 'Status: All' },
+  { value: 'Applied', label: 'Applied' },
+  { value: 'Approved', label: 'Approved' },
+  { value: 'Active', label: 'Active' },
+  { value: 'Closed', label: 'Closed' },
+  { value: 'Rejected', label: 'Rejected' },
+  { value: 'Defaulted', label: 'Defaulted' },
+];
 
 /** Table view of loans; data and actions come from the page. */
 export default function LoanList({
@@ -14,6 +21,7 @@ export default function LoanList({
   onEdit,
   onDelete,
   onApprove,
+  onReject,
   onAction,
   onSchedule,
 }) {
@@ -23,12 +31,13 @@ export default function LoanList({
   const pure = (row) => ['Applied', 'Approved'].includes(row.status);
 
   const tbColumns = [
-    { key: 'loan_no', label: 'Loan No' },
+    { key: 'loan_account_no', label: 'Loan No' },
     { key: 'member_name', label: 'Member' },
-    { key: 'principal_amount', label: 'Principal', type: 'money' },
+    { key: 'product_name', label: 'Product' },
+    { key: 'principal_amount', label: 'Principal', type: 'money', align: 'right' },
     { key: 'profit_rate', label: 'Profit Rate %' },
-    { key: 'total_installments', label: 'Installments' },
-    { key: 'outstanding_principal', label: 'Outstanding', type: 'money' },
+    { key: 'total_installments', label: 'Installments', align: 'right' },
+    { key: 'outstanding_principal', label: 'Outstanding', type: 'money', align: 'right' },
     { key: 'disbursement_date', label: 'Disbursed', type: 'date' },
     { key: 'status', label: 'Status', badge: true },
     {
@@ -43,6 +52,11 @@ export default function LoanList({
               Approve
             </Button>
           )}
+          {pure(row) && (
+            <Button variant="link" size="sm" onClick={() => onReject(row)}>
+              Reject
+            </Button>
+          )}
           {row.status === 'Approved' && (
             <Button variant="link" size="sm" onClick={() => onAction('disburse', row)}>
               Disburse
@@ -53,7 +67,7 @@ export default function LoanList({
               Collect
             </Button>
           )}
-          {['Active', 'Closed'].includes(row.status) && (
+          {['Active', 'Closed', 'Defaulted'].includes(row.status) && (
             <Button variant="link" size="sm" onClick={() => onAction('penalty', row)}>
               Penalty
             </Button>
@@ -63,9 +77,11 @@ export default function LoanList({
               Schedule
             </Button>
           )}
-          <Button variant="link" size="sm" icon={<IconEdit />} onClick={() => onEdit(row)}>
-            Edit
-          </Button>
+          {pure(row) && (
+            <Button variant="link" size="sm" icon={<IconEdit />} onClick={() => onEdit(row)}>
+              Edit
+            </Button>
+          )}
           {pure(row) && (
             <Button
               variant="link"
@@ -84,24 +100,21 @@ export default function LoanList({
 
   return (
     <>
-      {STATUS_FILTER && (
-        <div className="table-filters">
-          <Dropdown
-            className="input-auto"
-            value={status}
-            placeholder={`${STATUS_FILTER.label}: All`}
-            options={STATUS_FILTER.options}
-            onChange={(event) => setStatus(event.target.value)}
-          />
-        </div>
-      )}
+      <div className="table-filters">
+        <Dropdown
+          className="input-auto"
+          value={status}
+          options={STATUS_OPTIONS}
+          onChange={(event) => setStatus(event.target.value)}
+        />
+      </div>
 
       <DataTable
         columns={tbColumns}
         rows={visibleRows}
         loading={loading}
         emptyText="No loans found"
-        searchPlaceholder={"Search here..."}
+        searchPlaceholder="Search here..."
         exportFileName="loans"
       />
     </>

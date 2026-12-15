@@ -1,5 +1,6 @@
 import { env } from '../config/env.js';
 import { ApiError } from './http.js';
+import { findPeriodForDate } from './dates.js';
 import { nextNumber } from './numbers.js';
 
 /** Rounds a positive amount to 4 decimals, rejecting zero/negative input. */
@@ -19,29 +20,7 @@ export function today() {
   return new Date().toISOString().slice(0, 10);
 }
 
-/** Finds the financial year and accounting period that cover a date. */
-export async function findPeriodForDate(client, date) {
-  const year = await client.query(
-    `SELECT id FROM b_financial_years
-      WHERE $1 BETWEEN start_date AND end_date
-      ORDER BY start_date DESC LIMIT 1`,
-    [date],
-  );
-  const period = await client.query(
-    `SELECT id FROM b_accounting_periods
-      WHERE $1 BETWEEN start_date AND end_date
-      ORDER BY start_date DESC LIMIT 1`,
-    [date],
-  );
-
-  if (!year.rows[0] || !period.rows[0]) {
-    throw new ApiError(
-      400,
-      `No financial year and accounting period cover ${date}. Create them first.`,
-    );
-  }
-  return { financialYearId: year.rows[0].id, periodId: period.rows[0].id };
-}
+export { findPeriodForDate };
 
 /** Returns the party (sub-ledger) id for a name, creating it when missing. */
 export async function findOrCreateParty(
@@ -49,7 +28,7 @@ export async function findOrCreateParty(
   { name, branchId, societyId, date, sourceType = 'Member Accounts', accountId = null },
 ) {
   const existing = await client.query(
-    `SELECT id, account_id FROM b_parties
+    `SELECT id, account_id, chart_of_accounts_id FROM b_parties
       WHERE party_name = $1 AND branch_id = $2
       ORDER BY created_at LIMIT 1`,
     [name, branchId],
@@ -57,9 +36,13 @@ export async function findOrCreateParty(
 
   if (existing.rows[0]) {
     const party = existing.rows[0];
-    if (accountId && !party.account_id) {
+    if (accountId && (!party.account_id || !party.chart_of_accounts_id)) {
       await client.query(
-        `UPDATE b_parties SET account_id = $1, updated_at = now() WHERE id = $2`,
+        `UPDATE b_parties
+            SET account_id = COALESCE(account_id, $1),
+                chart_of_accounts_id = COALESCE(chart_of_accounts_id, $1),
+                updated_at = now()
+          WHERE id = $2`,
         [accountId, party.id],
       );
     }
@@ -68,9 +51,9 @@ export async function findOrCreateParty(
 
   const created = await client.query(
     `INSERT INTO b_parties
-       (society_id, branch_id, account_id, source_type, party_name, party_date,
-        party_address, status, created_by, updated_by)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,'Active',$8,$8)
+       (society_id, branch_id, chart_of_accounts_id, account_id, source_type,
+        party_name, party_date, party_address, status, created_by, updated_by)
+     VALUES ($1,$2,$3,$3,$4,$5,$6,$7,'Active',$8,$8)
      RETURNING id`,
     [
       societyId || env.defaultSocietyId,
@@ -104,9 +87,28 @@ export async function insertJournal(
     lines,
     userId,
     status = 'Active',
+    financialYearId = null,
+    periodId = null,
+    journalNo: providedJournalNo = null,
+    approvedBy = null,
   },
 ) {
-  const { financialYearId, periodId } = await findPeriodForDate(client, date);
+  const targetSocietyId = societyId || env.defaultSocietyId;
+  const period = await findPeriodForDate(client, date, {
+    societyId: targetSocietyId,
+  });
+  if (financialYearId && financialYearId !== period.financialYearId) {
+    throw new ApiError(
+      400,
+      `Journal date ${date} is not in the selected financial year`,
+    );
+  }
+  if (periodId && periodId !== period.periodId) {
+    throw new ApiError(
+      400,
+      `Journal date ${date} is not in the selected accounting period`,
+    );
+  }
   const actor = userId || env.systemUserId;
 
   const prepared = lines.map((line, index) => {
@@ -143,17 +145,19 @@ export async function insertJournal(
     );
   }
 
-  const journalNo = await nextNumber(client, {
-    table: 'b_journal_entries',
-    column: 'journal_no',
-    prefix,
-    pad: 4,
-    societyId,
-    date,
-    filterColumn: 'journal_date',
-    filterValue: date,
-    includeDate: true,
-  });
+  const journalNo =
+    providedJournalNo ||
+    (await nextNumber(client, {
+      table: 'b_journal_entries',
+      column: 'journal_no',
+      prefix,
+      pad: 4,
+      societyId,
+      date,
+      filterColumn: 'journal_date',
+      filterValue: date,
+      includeDate: true,
+    }));
 
   const entry = await client.query(
     `INSERT INTO b_journal_entries
@@ -161,13 +165,13 @@ export async function insertJournal(
         journal_no, journal_date, journal_type, source_type, source_id,
         narration, total_debit, total_credit, status,
         created_by, updated_by, approved_by)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$14,$14)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$14,$15)
      RETURNING id`,
     [
       societyId || env.defaultSocietyId,
       branchId,
-      financialYearId,
-      periodId,
+      period.financialYearId,
+      period.periodId,
       journalNo,
       date,
       journalType,
@@ -178,6 +182,7 @@ export async function insertJournal(
       totalCredit,
       status,
       actor,
+      approvedBy || actor,
     ],
   );
 

@@ -42,7 +42,7 @@ export default function TransferPage() {
               Back to list
             </Button>
           ) : (
-            <Button size="sm" icon={<IconPlus />} onClick={transfer.formDataTransfer}>
+            <Button size="sm" icon={<IconPlus />} onClick={transfer.openTransfer}>
               New transfer
             </Button>
           )

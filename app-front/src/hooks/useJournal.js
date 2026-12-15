@@ -222,7 +222,7 @@ export function useJournal() {
     setIsBusy(true);
     try {
       await api.post('/journals/create', {
-        ...form,
+        ...formData,
         lines: lines.map((line) => ({
           account_id: line.account_id,
           party_id: line.party_id,

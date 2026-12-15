@@ -11,7 +11,11 @@ export default function DpsAccountList({
   onEdit,
   onDelete,
   onSchedules,
+  onClose,
 }) {
+  const closable = (row) =>
+    ["active", "inactive"].includes(String(row.status || "").toLowerCase());
+
   const tbColumns = [
     { key: "dps_account_no", label: "Account No" },
     { key: "member_name", label: "Member" },
@@ -47,6 +51,11 @@ export default function DpsAccountList({
           >
             Edit
           </Button>
+          {closable(row) && (
+            <Button variant="link" size="sm" onClick={() => onClose(row)}>
+              Close
+            </Button>
+          )}
           <Button
             variant="link"
             size="sm"

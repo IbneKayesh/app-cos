@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '@/api/client.js';
+import { useConfirm } from '@/context/ConfirmDialog.jsx';
 import { useToast } from '@/context/Toast.jsx';
 import { useAlert } from '@/context/AlertContext.jsx';
 
@@ -9,12 +10,14 @@ const today = () => new Date().toISOString().slice(0, 10);
 export function useMemberTransfer() {
   const toast = useToast();
   const alert = useAlert();
+  const confirm = useConfirm();
 
   const [listData, setListData] = useState([]);
   const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState('');
   const [accounts, setAccounts] = useState([]);
   const [formData, setFormData] = useState(null);
+  const [selected, setSelected] = useState(null);
 
   useEffect(() => {
     if (error) alert.danger(error);
@@ -25,8 +28,11 @@ export function useMemberTransfer() {
     setIsBusy(true);
     setError('');
     try {
-      const payload = await api.post('/journals/get-all', { limit: 200 });
-      setListData(payload.data.filter((entry) => entry.source_type === 'Member Transfer'));
+      const payload = await api.post('/journals/get-all', {
+        source_type: 'Member Transfer',
+        limit: 200,
+      });
+      setListData(payload.data);
     } catch (loadError) {
       setError(loadError.message);
     } finally {
@@ -45,7 +51,7 @@ export function useMemberTransfer() {
         setAccounts(
           payload.data.map((row) => ({
             value: row.id,
-            label: `${row.account_no ?? ''} — ${row.member_name ?? ''}`.trim(),
+            label: `${row.savings_account_no || row.account_no || ''} — ${row.member_name ?? ''}`.trim(),
           })),
         ),
       )
@@ -71,6 +77,19 @@ export function useMemberTransfer() {
   const handleChange = (name, value) =>
     setFormData((current) => ({ ...current, [name]: value }));
 
+  const openEntry = async (id) => {
+    setIsBusy(true);
+    setError('');
+    try {
+      const payload = await api.post('/journals/get', { id });
+      setSelected(payload.data);
+    } catch (loadError) {
+      setError(loadError.message);
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
   const handleSubmit = async (event) => {
     event?.preventDefault();
     setError('');
@@ -84,6 +103,16 @@ export function useMemberTransfer() {
     if (!formData.amount || Number(formData.amount) <= 0) {
       return setError('Amount must be greater than zero');
     }
+    if (!formData.date) {
+      return setError('Select a date');
+    }
+
+    const confirmed = await confirm({
+      title: 'Post Member Transfer',
+      message: 'Post this savings transfer between the two members?',
+      confirmLabel: 'Post transfer',
+    });
+    if (!confirmed) return;
 
     setIsBusy(true);
     try {
@@ -110,6 +139,9 @@ export function useMemberTransfer() {
     isBusy,
     accounts,
     formData,
+    selected,
+    openEntry,
+    closeEntry: () => setSelected(null),
     openTransfer,
     closeTransfer,
     handleChange,

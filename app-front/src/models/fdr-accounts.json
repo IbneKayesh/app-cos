@@ -17,7 +17,7 @@
   "savings_id": {
     "type": "string",
     "label": "Savings Account (Linked)",
-    "required": true
+    "required": false
   },
   "principal_amount": {
     "type": "number",

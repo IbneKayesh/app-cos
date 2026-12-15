@@ -3,23 +3,30 @@ import Button from '@/components/Button.jsx';
 import { useMemberProfile } from '@/hooks/useMember.js';
 import { formatDate, formatMoney } from '@/lib/format.js';
 
+/** Printable member statement with accounts, groups, loans and journals. */
 export default function MemberStatement() {
   const { id } = useParams();
   const { listData, error, isBusy, totals } = useMemberProfile(id);
 
   if (isBusy) return <div className="card empty-state">Loading statement...</div>;
-  if (error) return null;
+  if (error) return <div className="card empty-state">{error}</div>;
   if (!listData) return null;
 
-  const { member, savings, dps, journals } = listData;
-  const { openingDeposit: openingTotal, maturityAmount: maturityTotal, journalDebit: journalTotal } =
-    totals;
+  const { member, savings, dps, fdr, groups, loans, journals } = listData;
+  const {
+    openingDeposit: openingTotal,
+    maturityAmount: maturityTotal,
+    fdrPrincipal: fdrTotal,
+    loanOutstanding: loanTotal,
+    groupDeposits: groupTotal,
+    journalDebit: journalTotal,
+  } = totals;
 
   return (
     <div className="statement-page">
       <div className="statement-actions no-print">
-        <Link className="btn btn-secondary btn-sm" to={`/members/${member.id}`}>
-          ← Back to profile
+        <Link className="btn btn-secondary btn-sm" to="/members">
+          ← Back to members
         </Link>
         <Button size="sm" onClick={() => window.print()}>
           Print statement
@@ -105,7 +112,7 @@ export default function MemberStatement() {
               )}
               {savings.map((account) => (
                 <tr key={account.id}>
-                  <td>{account.account_no}</td>
+                  <td>{account.savings_account_no}</td>
                   <td>{account.product_name || '—'}</td>
                   <td>{formatDate(account.opening_date)}</td>
                   <td className="align-right">{formatMoney(account.opening_deposit)}</td>
@@ -151,7 +158,7 @@ export default function MemberStatement() {
               )}
               {dps.map((account) => (
                 <tr key={account.id}>
-                  <td>{account.account_no}</td>
+                  <td>{account.dps_account_no}</td>
                   <td>{account.product_name || '—'}</td>
                   <td>{formatMoney(account.installment_amount)}</td>
                   <td>{account.frequency}</td>
@@ -168,6 +175,154 @@ export default function MemberStatement() {
                 <tr>
                   <td colSpan={5}>Total expected maturity</td>
                   <td className="align-right">{formatMoney(maturityTotal)}</td>
+                  <td />
+                </tr>
+              </tfoot>
+            )}
+          </table>
+        </section>
+
+        <section className="statement-section">
+          <h4>FDR accounts</h4>
+          <table className="table statement-table">
+            <thead>
+              <tr>
+                <th>FDR No</th>
+                <th>Product</th>
+                <th className="align-right">Principal</th>
+                <th className="align-right">Profit Rate %</th>
+                <th>Start</th>
+                <th>Maturity</th>
+                <th className="align-right">Maturity Value</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {fdr.length === 0 && (
+                <tr>
+                  <td colSpan={8} className="empty">
+                    No FDR accounts
+                  </td>
+                </tr>
+              )}
+              {fdr.map((account) => (
+                <tr key={account.id}>
+                  <td>{account.fdr_account_no}</td>
+                  <td>{account.product_name || '—'}</td>
+                  <td className="align-right">{formatMoney(account.principal_amount)}</td>
+                  <td className="align-right">{account.profit_rate}</td>
+                  <td>{formatDate(account.start_date)}</td>
+                  <td>{formatDate(account.maturity_date)}</td>
+                  <td className="align-right">
+                    {formatMoney(account.expected_maturity_amount)}
+                  </td>
+                  <td>{account.status}</td>
+                </tr>
+              ))}
+            </tbody>
+            {fdr.length > 0 && (
+              <tfoot>
+                <tr>
+                  <td colSpan={2}>Total principal</td>
+                  <td className="align-right">{formatMoney(fdrTotal)}</td>
+                  <td colSpan={5} />
+                </tr>
+              </tfoot>
+            )}
+          </table>
+        </section>
+
+        <section className="statement-section">
+          <h4>Member groups</h4>
+          <table className="table statement-table">
+            <thead>
+              <tr>
+                <th>Group No</th>
+                <th>Group</th>
+                <th className="align-right">Share</th>
+                <th className="align-right">Members</th>
+                <th className="align-right">Months Collected</th>
+                <th className="align-right">My Deposits</th>
+                <th>Won</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {groups.length === 0 && (
+                <tr>
+                  <td colSpan={8} className="empty">
+                    No member groups
+                  </td>
+                </tr>
+              )}
+              {groups.map((group) => (
+                <tr key={group.membership_id}>
+                  <td>{group.group_no}</td>
+                  <td>{group.group_name}</td>
+                  <td className="align-right">{formatMoney(group.share_value)}</td>
+                  <td className="align-right">{group.member_count}</td>
+                  <td className="align-right">{group.collected_months}</td>
+                  <td className="align-right">{formatMoney(group.total_deposited)}</td>
+                  <td>{group.won_month || '—'}</td>
+                  <td>{group.group_status}</td>
+                </tr>
+              ))}
+            </tbody>
+            {groups.length > 0 && (
+              <tfoot>
+                <tr>
+                  <td colSpan={5}>Total deposits</td>
+                  <td className="align-right">{formatMoney(groupTotal)}</td>
+                  <td colSpan={2} />
+                </tr>
+              </tfoot>
+            )}
+          </table>
+        </section>
+
+        <section className="statement-section">
+          <h4>Loans</h4>
+          <table className="table statement-table">
+            <thead>
+              <tr>
+                <th>Loan No</th>
+                <th>Product</th>
+                <th className="align-right">Principal</th>
+                <th className="align-right">Profit Rate %</th>
+                <th>Disbursed</th>
+                <th className="align-right">Installments</th>
+                <th className="align-right">Outstanding</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {loans.length === 0 && (
+                <tr>
+                  <td colSpan={8} className="empty">
+                    No loans
+                  </td>
+                </tr>
+              )}
+              {loans.map((loan) => (
+                <tr key={loan.id}>
+                  <td>{loan.loan_account_no}</td>
+                  <td>{loan.product_name || '—'}</td>
+                  <td className="align-right">{formatMoney(loan.principal_amount)}</td>
+                  <td className="align-right">{loan.profit_rate}</td>
+                  <td>{formatDate(loan.disbursement_date)}</td>
+                  <td className="align-right">{loan.total_installments}</td>
+                  <td className="align-right">
+                    {formatMoney(loan.outstanding_principal)}
+                  </td>
+                  <td>{loan.status}</td>
+                </tr>
+              ))}
+            </tbody>
+            {loans.length > 0 && (
+              <tfoot>
+                <tr>
+                  <td colSpan={6}>Total outstanding</td>
+                  <td className="align-right">{formatMoney(loanTotal)}</td>
                   <td />
                 </tr>
               </tfoot>

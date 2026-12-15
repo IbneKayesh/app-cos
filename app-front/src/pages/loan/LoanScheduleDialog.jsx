@@ -6,7 +6,7 @@ import { formatDate, formatMoney, statusClass } from '@/lib/format.js';
 export default function LoanScheduleDialog({ loan, schedules, loading, onClose }) {
   return (
     <Modal
-      title={`Installments — ${loan.loan_no}`}
+      title={`Installments — ${loan.loan_account_no}`}
       label="Loan installments"
       size="lg"
       onClose={onClose}

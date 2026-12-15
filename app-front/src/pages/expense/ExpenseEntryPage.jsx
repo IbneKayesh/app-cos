@@ -1,5 +1,5 @@
 import Button from '@/components/Button.jsx';
-import { IconArrowLeft, IconCheck, IconPlus } from '@/icons/index.jsx';
+import { IconArrowLeft, IconCheck, IconEye, IconPlus } from '@/icons/index.jsx';
 import PageCard, {
   PageCardBody,
   PageCardFooter,
@@ -7,32 +7,40 @@ import PageCard, {
 } from '@/components/PageCard.jsx';
 import DataTable from '@/components/DataTable.jsx';
 import { useExpenseEntry } from '@/hooks/useExpenseEntry.js';
+import TransactionView from '../transactions/savings/TransactionView.jsx';
 import ExpenseEntryForm from './ExpenseEntryForm.jsx';
-
-const COLUMNS = [
-  { key: 'journal_no', label: 'Voucher' },
-  { key: 'journal_date', label: 'Date', type: 'date' },
-  { key: 'narration', label: 'Expense' },
-  { key: 'total_debit', label: 'Amount', type: 'money', align: 'right' },
-  { key: 'branch_name', label: 'Branch' },
-  { key: 'status', label: 'Status', badge: true },
-];
 
 /** Records expenses against an expense category's ledger and sub-ledger. */
 export default function ExpenseEntryPage() {
   const expense = useExpenseEntry();
 
+  const columns = [
+    { key: 'journal_no', label: 'Voucher' },
+    { key: 'journal_date', label: 'Date', type: 'date' },
+    { key: 'narration', label: 'Expense' },
+    { key: 'total_debit', label: 'Amount', type: 'money', align: 'right' },
+    { key: 'branch_name', label: 'Branch' },
+    { key: 'status', label: 'Status', badge: true },
+    {
+      key: '#',
+      label: 'Action',
+      className: 'actions-col',
+      sortable: false,
+      body: (row) => (
+        <Button variant="link" size="sm" icon={<IconEye />} onClick={() => expense.handleView(row)}>
+          View
+        </Button>
+      ),
+    },
+  ];
+
   return (
     <PageCard>
       <PageCardHeader
-        title={expense.formData ? 'New Expense Entry' : 'Expenses'}
-        subtitle={
-          expense.formData
-            ? 'Post an expense to its ledger and sub-ledger party'
-            : 'Expense vouchers posted to the ledger'
-        }
+        title={expense.pgName.title}
+        subtitle={expense.pgName.subtitle}
         actions={
-          expense.formData ? (
+          expense.pgView === 'form' || expense.pgView === 'view' ? (
             <Button
               variant="secondary"
               size="sm"
@@ -42,7 +50,7 @@ export default function ExpenseEntryPage() {
               Back to list
             </Button>
           ) : (
-            <Button size="sm" icon={<IconPlus />} onClick={expense.formDataEntry}>
+            <Button size="sm" icon={<IconPlus />} onClick={expense.openEntry}>
               New expense
             </Button>
           )
@@ -50,7 +58,7 @@ export default function ExpenseEntryPage() {
       />
 
       <PageCardBody>
-        {expense.formData ? (
+        {expense.pgView === 'form' ? (
           <ExpenseEntryForm
             values={expense.formData}
             onChange={expense.handleChange}
@@ -58,9 +66,11 @@ export default function ExpenseEntryPage() {
             branches={expense.branches}
             cashAccounts={expense.cashAccounts}
           />
+        ) : expense.pgView === 'view' ? (
+          <TransactionView values={expense.formData} lines={expense.formDataItems} />
         ) : (
           <DataTable
-            columns={COLUMNS}
+            columns={columns}
             rows={expense.listData}
             loading={expense.isBusy}
             emptyText="No expenses found"
@@ -70,7 +80,7 @@ export default function ExpenseEntryPage() {
         )}
       </PageCardBody>
 
-      {expense.formData && (
+      {expense.pgView === 'form' && (
         <PageCardFooter
           right={
             <>

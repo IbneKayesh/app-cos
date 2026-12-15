@@ -1,4 +1,6 @@
 import Button from "@/components/Button.jsx";
+import CloseAccountDialog from "@/components/CloseAccountDialog.jsx";
+import { formatMoney } from "@/lib/format.js";
 import { IconCheck, IconArrowLeft, IconPlus } from "@/icons/index.jsx";
 import PageCard, {
   PageCardBody,
@@ -19,6 +21,10 @@ export default function SavingsAccountPage() {
     formData,
     memberOptions,
     productOptions,
+    cashAccounts,
+    closeTarget,
+    closeValues,
+    closeSaving,
     handleClose,
     handleCreate,
     handleEdit,
@@ -26,6 +32,10 @@ export default function SavingsAccountPage() {
     handleSubmit,
     handleDelete,
     handleCreateLedger,
+    openClose,
+    closeClose,
+    changeClose,
+    submitClose,
   } = useSavingsAccount();
 
   return (
@@ -77,6 +87,7 @@ export default function SavingsAccountPage() {
             loading={isBusy}
             onEdit={handleEdit}
             onDelete={handleDelete}
+            onClose={openClose}
           />
         )}
       </PageCardBody>
@@ -97,6 +108,23 @@ export default function SavingsAccountPage() {
               </Button>
             </>
           }
+        />
+      )}
+
+      {closeTarget && (
+        <CloseAccountDialog
+          title="Close savings account"
+          details={[
+            { label: "Account No", value: closeTarget.savings_account_no },
+            { label: "Member", value: closeTarget.member_name },
+            { label: "Current Balance", value: formatMoney(closeTarget.balance ?? 0) },
+          ]}
+          values={closeValues}
+          cashAccounts={cashAccounts}
+          saving={closeSaving}
+          onChange={changeClose}
+          onSubmit={submitClose}
+          onClose={closeClose}
         />
       )}
     </PageCard>

@@ -7,7 +7,7 @@ import {
   insertJournal,
   toAmount,
   today,
-} from '../utils/posting.js';
+} from '../utils/journal.js';
 
 export const transactionsRoutes = Router();
 
@@ -15,18 +15,24 @@ const ACCOUNT_SOURCES = {
   savings: {
     label: 'Savings',
     table: 'c_savings_accounts',
+    accountColumn: 'savings_account_no',
+    chartColumn: 't.chart_of_accounts_id',
     sourceType: 'Savings',
     prefix: 'SAV',
   },
   dps: {
     label: 'DPS',
     table: 'c_dps_accounts',
+    accountColumn: 'dps_account_no',
+    chartColumn: 't.chart_of_accounts_id',
     sourceType: 'DPS',
     prefix: 'DPS',
   },
   fdr: {
     label: 'FDR',
     table: 'c_fdr_accounts',
+    accountColumn: 'fdr_account_no',
+    chartColumn: 't.chart_of_accounts_id',
     sourceType: 'FDR',
     prefix: 'FDR',
   },
@@ -36,7 +42,9 @@ const TRANSFER_SOURCES = {
   ...ACCOUNT_SOURCES,
   loan: {
     label: 'Loan',
-    table: 'c_loans',
+    table: 'c_loan_accounts',
+    accountColumn: 'loan_account_no',
+    chartColumn: 'pr.chart_of_accounts_id',
     sourceType: 'Loan',
     prefix: 'LN',
   },
@@ -48,11 +56,14 @@ async function loadProductAccount(type, id) {
   if (!source) throw new ApiError(400, `Unknown account type: ${type}`);
 
   const result = await query(
-    `SELECT t.id, t.society_id, t.branch_id, t.ledger_account_id, t.party_id,
-            ma.account_no, m.name_en AS member_name
+    `SELECT t.id, t.society_id, t.branch_id, t.status AS account_status,
+            ${source.chartColumn} AS ledger_account_id,
+            t.sub_ledger_id AS party_id,
+            t.${source.accountColumn} AS account_no,
+            m.name_en AS member_name
        FROM ${source.table} t
-       JOIN c_member_accounts ma ON ma.id = t.member_account_id
-       JOIN c_members m ON m.id = ma.member_id
+       JOIN c_members m ON m.id = t.member_id
+       LEFT JOIN a_products pr ON pr.id = t.product_id
       WHERE t.id = $1`,
     [id],
   );
@@ -70,7 +81,7 @@ async function loadProductAccount(type, id) {
 
 async function loadCashAccount(id) {
   const result = await query(
-    `SELECT id, name_en, account_code FROM b_chart_of_accounts WHERE id = $1`,
+    `SELECT id, name_en, account_code FROM a_chart_of_accounts WHERE id = $1`,
     [id],
   );
   if (!result.rows[0]) throw new ApiError(404, 'Cash/bank ledger not found');
@@ -108,25 +119,38 @@ function transactionHandler(kind) {
           accountId: account.ledger_account_id,
         }));
 
-      const debitAccount = type === 'collection' ? cash.id : account.ledger_account_id;
-      const creditAccount = type === 'collection' ? account.ledger_account_id : cash.id;
+      // Cash/bank lines keep their own sub-ledger party so the member party
+      // shows only its own account movement.
+      const cashPartyId = await findOrCreateParty(client, {
+        name: cash.name_en,
+        branchId: account.branch_id,
+        societyId,
+        date,
+        sourceType: 'Cash',
+        accountId: cash.id,
+      });
+
       const narration =
         body.narration ||
         `${source.label} ${type} — ${account.member_name ?? 'member'}`;
+      const isCollection = type === 'collection';
+      const accountLine = isCollection
+        ? { account_id: account.ledger_account_id, party_id: partyId, description: narration, credit: amount }
+        : { account_id: account.ledger_account_id, party_id: partyId, description: narration, debit: amount };
+      const cashLine = isCollection
+        ? { account_id: cash.id, party_id: cashPartyId, description: narration, debit: amount }
+        : { account_id: cash.id, party_id: cashPartyId, description: narration, credit: amount };
 
       const entry = await insertJournal(client, {
         societyId,
         branchId: account.branch_id,
         date,
-        journalType: type === 'collection' ? 'Receipt' : 'Payment',
+        journalType: isCollection ? 'Receipt' : 'Payment',
         sourceType: source.sourceType,
         sourceId: account.id,
         narration,
         prefix: source.prefix,
-        lines: [
-          { account_id: debitAccount, party_id: partyId, description: narration, debit: amount },
-          { account_id: creditAccount, party_id: partyId, description: narration, credit: amount },
-        ],
+        lines: [accountLine, cashLine],
       });
       return entry.id;
     });
@@ -232,6 +256,15 @@ transactionsRoutes.post(
     const date = body.date || today();
     const from = await loadProductAccount('savings', body.from_savings_account_id);
     const to = await loadProductAccount('savings', body.to_savings_account_id);
+    if (from.society_id !== to.society_id) {
+      throw new ApiError(400, 'Both savings accounts must belong to the same society');
+    }
+    if (from.branch_id !== to.branch_id) {
+      throw new ApiError(400, 'Both savings accounts must belong to the same branch');
+    }
+    if (from.account_status !== 'Active' || to.account_status !== 'Active') {
+      throw new ApiError(400, 'Both savings accounts must be Active');
+    }
     const societyId = from.society_id || env.defaultSocietyId;
 
     const entryId = await withTransaction(async (client) => {
@@ -292,7 +325,7 @@ transactionsRoutes.post(
 
     const categoryResult = await query(
       `SELECT id, society_id, account_id, party_id, name_en
-         FROM b_expense_categories WHERE id = $1`,
+         FROM a_expense_categories WHERE id = $1`,
       [body.expense_category_id],
     );
     const category = categoryResult.rows[0];
@@ -311,6 +344,14 @@ transactionsRoutes.post(
 
     const entryId = await withTransaction(async (client) => {
       const narration = body.narration || `Expense — ${category.name_en}`;
+      const cashPartyId = await findOrCreateParty(client, {
+        name: cash.name_en,
+        branchId,
+        societyId,
+        date,
+        sourceType: 'Cash',
+        accountId: cash.id,
+      });
 
       const entry = await insertJournal(client, {
         societyId,
@@ -330,7 +371,7 @@ transactionsRoutes.post(
           },
           {
             account_id: cash.id,
-            party_id: category.party_id,
+            party_id: cashPartyId,
             description: `Paid from ${cash.name_en}`,
             credit: amount,
           },

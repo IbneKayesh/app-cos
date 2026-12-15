@@ -51,9 +51,9 @@ SELECT setval(
   'seq_expense_category_code',
   GREATEST(COALESCE((
     SELECT max((substring(code from '([0-9]+)$'))::bigint)
-    FROM b_expense_categories
+    FROM a_expense_categories
   ), 1), 1),
-  EXISTS (SELECT 1 FROM b_expense_categories)
+  EXISTS (SELECT 1 FROM a_expense_categories)
 );
 
 SELECT setval(

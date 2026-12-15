@@ -1,4 +1,6 @@
 import Button from "@/components/Button.jsx";
+import CloseAccountDialog from "@/components/CloseAccountDialog.jsx";
+import { formatDate, formatMoney } from "@/lib/format.js";
 import { IconCheck, IconArrowLeft, IconPlus } from "@/icons/index.jsx";
 import PageCard, {
   PageCardBody,
@@ -21,12 +23,20 @@ export default function FdrAccountPage() {
     memberOptions,
     productOptions,
     savingOptions,
+    cashAccounts,
+    closeTarget,
+    closeValues,
+    closeSaving,
     handleClose,
     handleCreate,
     handleEdit,
     handleChange,
     handleSubmit,
     handleDelete,
+    openClose,
+    closeClose,
+    changeClose,
+    submitClose,
   } = useFdrAccount();
 
   return (
@@ -67,6 +77,7 @@ export default function FdrAccountPage() {
             loading={isBusy}
             onEdit={handleEdit}
             onDelete={handleDelete}
+            onClose={openClose}
           />
         )}
       </PageCardBody>
@@ -87,6 +98,31 @@ export default function FdrAccountPage() {
               </Button>
             </>
           }
+        />
+      )}
+
+      {closeTarget && (
+        <CloseAccountDialog
+          title="Close FDR account"
+          showType
+          details={[
+            { label: "FDR No", value: closeTarget.fdr_account_no },
+            { label: "Member", value: closeTarget.member_name },
+            { label: "Principal", value: formatMoney(closeTarget.principal_amount ?? 0) },
+            { label: "Maturity Date", value: formatDate(closeTarget.maturity_date) },
+            {
+              label: "Maturity Value",
+              value: formatMoney(
+                closeTarget.closing_maturity_amount ?? closeTarget.expected_maturity_amount ?? 0,
+              ),
+            },
+          ]}
+          values={closeValues}
+          cashAccounts={cashAccounts}
+          saving={closeSaving}
+          onChange={changeClose}
+          onSubmit={submitClose}
+          onClose={closeClose}
         />
       )}
     </PageCard>

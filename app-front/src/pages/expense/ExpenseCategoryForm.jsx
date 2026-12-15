@@ -9,8 +9,8 @@ const STATUS_OPTIONS = [
   { value: 'Stopped', label: 'Stopped' },
 ];
 
-/** Expense category form with its expense ledger and sub-ledger party. */
-export default function ExpenseCategoryForm({ values, onChange, ledgers, parties }) {
+/** Expense category form. The sub-ledger party is created by the API. */
+export default function ExpenseCategoryForm({ values, onChange, ledgers }) {
   return (
     <FormGrid>
       <FormColumn span={6}>
@@ -24,12 +24,12 @@ export default function ExpenseCategoryForm({ values, onChange, ledgers, parties
       </FormColumn>
 
       <FormColumn span={6}>
-        <Dropdown
-          label="Sub-ledger Party"
+        <InputText
+          label="Category Name"
           required
-          options={parties}
-          value={values.party_id ?? ''}
-          onChange={(event) => onChange('party_id', event.target.value)}
+          maxLength={150}
+          value={values.name_en ?? ''}
+          onChange={(event) => onChange('name_en', event.target.value)}
         />
       </FormColumn>
 
@@ -43,22 +43,21 @@ export default function ExpenseCategoryForm({ values, onChange, ledgers, parties
       </FormColumn>
 
       <FormColumn span={4}>
-        <InputText
-          label="Category Name"
-          required
-          maxLength={150}
-          value={values.name_en ?? ''}
-          onChange={(event) => onChange('name_en', event.target.value)}
-        />
-      </FormColumn>
-
-      <FormColumn span={4}>
         <Dropdown
           label="Status"
           required
           options={STATUS_OPTIONS}
           value={values.status ?? ''}
           onChange={(event) => onChange('status', event.target.value)}
+        />
+      </FormColumn>
+
+      <FormColumn span={4}>
+        <InputText
+          label="Sub-ledger Party (auto)"
+          disabled
+          placeholder="Created with the category"
+          value={values.party_name ?? ''}
         />
       </FormColumn>
 

@@ -27,7 +27,7 @@ productsRoutes.post(
     const sql = `SELECT t.*, s.name_en AS society_name, c.name_en chart_of_accounts_name
     FROM a_products t
     LEFT JOIN a_societies s ON s.id = t.society_id
-    LEFT JOIN b_chart_of_accounts c on c.id = t.chart_of_accounts_id
+    LEFT JOIN a_chart_of_accounts c on c.id = t.chart_of_accounts_id
     WHERE t.society_id = $1
     ORDER BY t.product_code ASC`;
     const result = await query(sql, params);
@@ -51,7 +51,7 @@ productsRoutes.post(
 
     const sql = `SELECT t.*, c.name_en chart_of_accounts_name
     FROM a_products t
-    LEFT JOIN b_chart_of_accounts c on c.id = t.chart_of_accounts_id
+    LEFT JOIN a_chart_of_accounts c on c.id = t.chart_of_accounts_id
     WHERE t.society_id = $1
     AND t.product_category = 'SAVINGS'
     AND t.status = 'Active'
@@ -78,9 +78,63 @@ productsRoutes.post(
 
     const sql = `SELECT t.*, c.name_en chart_of_accounts_name
     FROM a_products t
-    LEFT JOIN b_chart_of_accounts c on c.id = t.chart_of_accounts_id
+    LEFT JOIN a_chart_of_accounts c on c.id = t.chart_of_accounts_id
     WHERE t.society_id = $1
     AND t.product_category = 'DPS'
+    AND t.status = 'Active'
+    ORDER BY t.product_code ASC`;
+    const result = await query(sql, params);
+
+    res.json({
+      data: result.rows,
+      meta: {
+        success: true,
+        message: "Data retrived successfully",
+        rows: result.rows.length,
+      },
+    });
+  }),
+);
+
+productsRoutes.post(
+  "/get-all-products-fdr",
+  asyncHandler(async (req, res) => {
+    const reqBody = req.body ?? {};
+    const { society_id } = reqBody;
+    const params = [society_id];
+
+    const sql = `SELECT t.*, c.name_en chart_of_accounts_name
+    FROM a_products t
+    LEFT JOIN a_chart_of_accounts c on c.id = t.chart_of_accounts_id
+    WHERE t.society_id = $1
+    AND t.product_category = 'FDR'
+    AND t.status = 'Active'
+    ORDER BY t.product_code ASC`;
+    const result = await query(sql, params);
+
+    res.json({
+      data: result.rows,
+      meta: {
+        success: true,
+        message: "Data retrived successfully",
+        rows: result.rows.length,
+      },
+    });
+  }),
+);
+
+productsRoutes.post(
+  "/get-all-products-loan",
+  asyncHandler(async (req, res) => {
+    const reqBody = req.body ?? {};
+    const { society_id } = reqBody;
+    const params = [society_id];
+
+    const sql = `SELECT t.*, c.name_en chart_of_accounts_name
+    FROM a_products t
+    LEFT JOIN a_chart_of_accounts c on c.id = t.chart_of_accounts_id
+    WHERE t.society_id = $1
+    AND t.product_category = 'LOAN'
     AND t.status = 'Active'
     ORDER BY t.product_code ASC`;
     const result = await query(sql, params);
