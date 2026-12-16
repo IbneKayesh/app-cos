@@ -32,8 +32,8 @@ export function useSociety() {
     setError("");
     setListData([]);
     try {
-      const payload = await api.post(`/societies/get-all`);
-      setListData(payload.data);
+      const resp = await api.post(`/societies/get-all`);
+      setListData(resp.data);
     } catch (loadError) {
       setError(loadError.message);
     } finally {
@@ -83,35 +83,27 @@ export function useSociety() {
   const handleSubmit = async (event) => {
     event?.preventDefault();
     setError("");
-
     const errors = validateFields(societies, formData);
-
     if (errors.length) {
       setError(errors[0]);
       return;
     }
-
-    const payload = toPayload(societies, formData);
-
     setIsBusy(true);
     try {
-      if (formData.id) {
-        await api.post(`/societies/update`, {
-          id: formData.id,
-          ...payload,
-        });
-        toast.success("Society updated");
-      } else {
-        await api.post(`/societies/create`, {
-          ...payload,
-        });
-        toast.success("Society created");
-      }
+      const isEdit = Boolean(formData.id);
+      const payload = {
+        ...(isEdit && { id: formData.id }),
+        ...toPayload(societies, formData),
+      };
+      const endpoint = isEdit ? "/societies/update" : "/societies/create";
+      const resp = await api.post(endpoint, payload);
+      toast.success(resp?.meta?.message || "Submitted successfully!");
       handleClose();
       await getAll();
     } catch (saveError) {
       setError(saveError.message);
       toast.error(saveError.message);
+    } finally {
       setIsBusy(false);
     }
   };
@@ -125,8 +117,8 @@ export function useSociety() {
     if (!confirmed) return;
 
     try {
-      await api.post(`/societies/delete`, { id: row.id });
-      toast.success("Society deleted");
+      const resp = await api.post(`/societies/delete`, { id: row.id });
+      toast.success(resp.meta.message);
       await getAll();
     } catch (deleteError) {
       setError(deleteError.message);

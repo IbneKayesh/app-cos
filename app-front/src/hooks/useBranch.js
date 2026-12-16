@@ -32,8 +32,8 @@ export function useBranch() {
     setError("");
     setListData([]);
     try {
-      const payload = await api.post(`/branches/get-all`);
-      setListData(payload.data);
+      const resp = await api.post(`/branches/get-all`);
+      setListData(resp.data);
     } catch (loadError) {
       setError(loadError.message);
     } finally {
@@ -83,35 +83,27 @@ export function useBranch() {
   const handleSubmit = async (event) => {
     event?.preventDefault();
     setError("");
-
     const errors = validateFields(branches, formData);
-
     if (errors.length) {
       setError(errors[0]);
       return;
     }
-
-    const payload = toPayload(branches, formData);
-
     setIsBusy(true);
     try {
-      if (formData.id) {
-        await api.post(`/branches/update`, {
-          id: formData.id,
-          ...payload,
-        });
-        toast.success("Branch updated");
-      } else {
-        await api.post(`/branches/create`, {
-          ...payload,
-        });
-        toast.success("Branch created");
-      }
+      const isEdit = Boolean(formData.id);
+      const payload = {
+        ...(isEdit && { id: formData.id }),
+        ...toPayload(branches, formData),
+      };
+      const endpoint = isEdit ? "/branches/update" : "/branches/create";
+      const resp = await api.post(endpoint, payload);
+      toast.success(resp?.meta?.message || "Submitted successfully!");
       handleClose();
       await getAll();
     } catch (saveError) {
       setError(saveError.message);
       toast.error(saveError.message);
+    } finally {
       setIsBusy(false);
     }
   };
@@ -125,8 +117,8 @@ export function useBranch() {
     if (!confirmed) return;
 
     try {
-      await api.post(`/branches/delete`, { id: row.id });
-      toast.success("Branch deleted");
+      const resp = await api.post(`/branches/delete`, { id: row.id });
+      toast.success(resp.meta.message);
       await getAll();
     } catch (deleteError) {
       setError(deleteError.message);

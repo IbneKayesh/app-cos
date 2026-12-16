@@ -30,7 +30,8 @@
   "status": {
     "type": "string",
     "label": "Status",
-    "required": true
+    "required": true,
+    "default": "Active"
   },
   "description": {
     "type": "string",

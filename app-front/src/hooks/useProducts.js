@@ -21,7 +21,7 @@ export function useProducts() {
     title: "Product List",
     subtitle: "Savings, DPS and deposit schemes",
   });
-  
+
   const [ledgerOptions, setLedgerOptions] = useState([]);
 
   useEffect(() => {
@@ -34,8 +34,8 @@ export function useProducts() {
     setError("");
     setListData([]);
     try {
-      const payload = await api.post(`/products/get-all`);
-      setListData(payload.data);
+      const resp = await api.post(`/products/get-all`);
+      setListData(resp.data);
     } catch (loadError) {
       setError(loadError.message);
     } finally {
@@ -47,15 +47,15 @@ export function useProducts() {
     getAll();
   }, [getAll]);
 
-  
   const handleGetCoa = async () => {
     setIsBusy(true);
     setError("");
+    setLedgerOptions([]);
     try {
-      const payload = await api.post(
+      const resp = await api.post(
         `/chart-of-accounts/get-all-chart-of-accounts`,
       );
-      setLedgerOptions(payload.data);
+      setLedgerOptions(resp.data);
     } catch (loadError) {
       setError(loadError.message);
     } finally {
@@ -102,33 +102,27 @@ export function useProducts() {
   const handleSubmit = async (event) => {
     event?.preventDefault();
     setError("");
-
     const errors = validateFields(products, formData);
-
     if (errors.length) {
       setError(errors[0]);
       return;
     }
-
-    const payload = toPayload(products, formData);
-
     setIsBusy(true);
     try {
-      if (formData.id) {
-        await api.post(`/products/update`, {
-          id: formData.id,
-          ...payload,
-        });
-        toast.success("Product updated");
-      } else {
-        await api.post(`/products/create`, payload);
-        toast.success("Product created");
-      }
+      const isEdit = Boolean(formData.id);
+      const payload = {
+        ...(isEdit && { id: formData.id }),
+        ...toPayload(societies, formData),
+      };
+      const endpoint = isEdit ? "/products/update" : "/products/create";
+      const resp = await api.post(endpoint, payload);
+      toast.success(resp?.meta?.message || "Submitted successfully!");
       handleClose();
       await getAll();
     } catch (saveError) {
       setError(saveError.message);
       toast.error(saveError.message);
+    } finally {
       setIsBusy(false);
     }
   };
@@ -143,7 +137,7 @@ export function useProducts() {
 
     try {
       await api.post(`/products/delete`, { id: row.id });
-      toast.success("Product deleted");
+      toast.success(resp.meta.message);
       await getAll();
     } catch (deleteError) {
       setError(deleteError.message);

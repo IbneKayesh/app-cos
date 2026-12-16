@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { query } from "../config/db.js";
-import { asyncHandler } from "../utils/http.js";
+import { ApiError, asyncHandler } from "../utils/http.js";
+import { validateBody } from "../utils/validateBody.js";
 
 export const societiesRoutes = Router();
 
@@ -18,22 +19,11 @@ const REQUIRED = [
   "user_id",
 ];
 
-function validateBody(body) {
-  const missing = REQUIRED.filter(
-    (column) =>
-      body[column] === undefined ||
-      body[column] === null ||
-      body[column] === "",
-  );
-  if (missing.length) return missing.join(", ");
-}
-
 societiesRoutes.post(
   "/get-all",
   asyncHandler(async (req, res) => {
     const reqBody = req.body ?? {};
     const params = [];
-
     const sql = `SELECT * FROM a_societies t
     ORDER BY t.name_en ASC`;
     const result = await query(sql, params);
@@ -52,18 +42,7 @@ societiesRoutes.post(
   "/create",
   asyncHandler(async (req, res) => {
     const reqBody = req.body ?? {};
-    const isValid = validateBody(reqBody);
-
-    if (isValid !== undefined) {
-      return res.json({
-        data: {},
-        meta: {
-          success: false,
-          message: isValid + " is missing",
-          rows: 0,
-        },
-      });
-    }
+    const isValid = validateBody(REQUIRED, reqBody);
 
     const {
       society_code,
@@ -114,10 +93,10 @@ societiesRoutes.post(
       ],
     );
     res.json({
-      data: { id: result.rows[0].id },
+      data: { id: result.rows[0].id, society_code: society_code },
       meta: {
         success: true,
-        message: "Data insert successfully",
+        message: `${society_code} created successfully`,
         rows: result.rows.length,
       },
     });
@@ -128,21 +107,10 @@ societiesRoutes.post(
   "/update",
   asyncHandler(async (req, res) => {
     const reqBody = req.body ?? {};
-    const isValid = validateBody(reqBody);
-
-    if (isValid !== undefined) {
-      return res.json({
-        data: {},
-        meta: {
-          success: false,
-          message: isValid + " is missing",
-          rows: 0,
-        },
-      });
-    }
-
+    const isValid = validateBody(REQUIRED, reqBody);
+    const { id } = reqBody;
+    if (!id) throw new ApiError(400, "id is required");
     const {
-      id,
       society_code,
       name_en,
       name_bn,
@@ -202,11 +170,12 @@ societiesRoutes.post(
         id,
       ],
     );
+    if (!result.rows[0]) throw new ApiError(404, "Record not found");
     res.json({
-      data: { id: result.rows[0].id },
+      data: { id: result.rows[0].id, society_code: society_code },
       meta: {
         success: true,
-        message: "Data updated successfully",
+        message: `${society_code} updated successfully`,
         rows: result.rows.length,
       },
     });
@@ -218,12 +187,13 @@ societiesRoutes.post(
   asyncHandler(async (req, res) => {
     const reqBody = req.body ?? {};
     const { id } = reqBody;
-
+    if (!id) throw new ApiError(400, "id is required");
     const result = await query(
       `DELETE FROM a_societies
       WHERE id = $1`,
       [id],
     );
+    if (!result.rowCount) throw new ApiError(404, "Record not found");
     res.json({
       data: { id: id },
       meta: {

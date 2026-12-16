@@ -2,10 +2,8 @@ import { Router } from "express";
 import { query } from "../config/db.js";
 import { env } from "../config/env.js";
 import { ApiError, asyncHandler } from "../utils/http.js";
-import {
-  assertDateWithinRange,
-  validateDateRange,
-} from "../utils/dates.js";
+import { assertDateWithinRange, validateDateRange } from "../utils/dates.js";
+import { validateBody } from "../utils/validateBody.js";
 
 export const accountingPeriodsRoutes = Router();
 
@@ -16,40 +14,6 @@ const REQUIRED = [
   "end_date",
   "status",
 ];
-
-function validateBody(body) {
-  const missing = REQUIRED.filter(
-    (column) =>
-      body[column] === undefined ||
-      body[column] === null ||
-      body[column] === "",
-  );
-  if (missing.length) return missing.join(", ");
-}
-
-async function validateExtra(body) {
-  validateDateRange(body.start_date, body.end_date, { optional: false });
-
-  const yearResult = await query(
-    `SELECT society_id, start_date, end_date
-       FROM a_financial_years
-      WHERE id = $1`,
-    [body.financial_year_id],
-  );
-  const year = yearResult.rows[0];
-  if (!year || (body.society_id && year.society_id !== body.society_id)) {
-    throw new ApiError(404, "Financial year not found");
-  }
-
-  assertDateWithinRange(body.start_date, year.start_date, year.end_date, {
-    dateLabel: "start_date",
-    rangeLabel: "financial year",
-  });
-  assertDateWithinRange(body.end_date, year.start_date, year.end_date, {
-    dateLabel: "end_date",
-    rangeLabel: "financial year",
-  });
-}
 
 accountingPeriodsRoutes.post(
   "/get-all",
@@ -79,19 +43,8 @@ accountingPeriodsRoutes.post(
   "/create",
   asyncHandler(async (req, res) => {
     const reqBody = req.body ?? {};
-    const isValid = validateBody(reqBody);
-
-    if (isValid !== undefined) {
-      return res.json({
-        data: {},
-        meta: {
-          success: false,
-          message: isValid + " is missing",
-          rows: 0,
-        },
-      });
-    }
-    await validateExtra(reqBody);
+    const isValid = validateBody(REQUIRED, reqBody);
+    await validateDateRange(reqBody.start_date, reqBody.end_date);
 
     const {
       society_id,
@@ -103,6 +56,7 @@ accountingPeriodsRoutes.post(
       user_id,
     } = reqBody;
 
+    //validate date range between a_financial_years.start_date and a_financial_years.end_date
     const result = await query(
       `INSERT INTO a_accounting_periods (society_id, financial_year_id, period_name, start_date, end_date, status, created_by, updated_by)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
@@ -119,10 +73,10 @@ accountingPeriodsRoutes.post(
       ],
     );
     res.json({
-      data: { id: result.rows[0].id },
+      data: { id: result.rows[0].id, period_name: period_name },
       meta: {
         success: true,
-        message: "Data insert successfully",
+        message: `${period_name} created successfully`,
         rows: result.rows.length,
       },
     });
@@ -133,22 +87,10 @@ accountingPeriodsRoutes.post(
   "/update",
   asyncHandler(async (req, res) => {
     const reqBody = req.body ?? {};
-    const isValid = validateBody(reqBody);
-
-    if (isValid !== undefined) {
-      return res.json({
-        data: {},
-        meta: {
-          success: false,
-          message: isValid + " is missing",
-          rows: 0,
-        },
-      });
-    }
+    const isValid = validateBody(REQUIRED, reqBody);
+    await validateDateRange(reqBody.start_date, reqBody.end_date);
     const { id } = reqBody;
     if (!id) throw new ApiError(400, "id is required");
-
-    await validateExtra(reqBody);
 
     const {
       society_id,
@@ -160,6 +102,7 @@ accountingPeriodsRoutes.post(
       user_id,
     } = reqBody;
 
+    //validate date range between a_financial_years.start_date and a_financial_years.end_date
     const result = await query(
       `UPDATE a_accounting_periods
           SET society_id = $1,
@@ -189,7 +132,7 @@ accountingPeriodsRoutes.post(
       data: { id: result.rows[0].id },
       meta: {
         success: true,
-        message: "Data updated successfully",
+        message: `${period_name} updated successfully`,
         rows: result.rows.length,
       },
     });

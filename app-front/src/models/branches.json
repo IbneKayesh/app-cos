@@ -33,12 +33,14 @@
   "opening_date": {
     "type": "date",
     "label": "Opening Date",
-    "required": true
+    "required": true,
+    "default": "today"
   },
   "status": {
     "type": "string",
     "label": "Status",
-    "required": true
+    "required": true,
+    "default": "Active"
   },
   "address_en": {
     "type": "string",

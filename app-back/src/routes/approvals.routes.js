@@ -107,7 +107,7 @@ async function applyApprovedRequest(client, request, reviewerId) {
   const action = request.action;
   const payload = { ...(request.payload || {}), user_id: reviewerId };
 
-  if (action === 'Create' && ['Member', 'Employee'].includes(type)) {
+  if (action === 'Create' && ['Member', 'Employee', 'Cash', 'Bank'].includes(type)) {
     const updated = await client.query(
       `UPDATE c_members
           SET status = 'Active', updated_by = $1, updated_at = now()
@@ -119,7 +119,7 @@ async function applyApprovedRequest(client, request, reviewerId) {
     await client.query(
       `UPDATE b_parties
           SET status = 'Active', updated_by = $1, updated_at = now()
-        WHERE account_id = $2 AND source_type IN ('Member Accounts', 'Employees')`,
+        WHERE account_id = $2 AND source_type IN ('Member', 'Employee')`,
       [reviewerId, entityId],
     );
     const row = updated.rows[0];
@@ -133,7 +133,7 @@ async function applyApprovedRequest(client, request, reviewerId) {
     };
   }
 
-  if (action === 'Create' && type === 'Savings Account') {
+  if (action === 'Create' && type === 'Savings') {
     const updated = await client.query(
       `UPDATE c_savings_accounts
           SET status = 'Active', updated_by = $1, updated_at = now()
@@ -145,7 +145,7 @@ async function applyApprovedRequest(client, request, reviewerId) {
     await client.query(
       `UPDATE b_parties
           SET status = 'Active', updated_by = $1, updated_at = now()
-        WHERE account_id = $2 AND source_type = 'Savings Account'`,
+        WHERE account_id = $2 AND source_type = 'Savings'`,
       [reviewerId, entityId],
     );
     const row = updated.rows[0];
@@ -294,7 +294,7 @@ async function rejectEntity(client, request, reviewerId) {
     if (row.rows[0]) {
       await client.query(
         `UPDATE b_parties SET status = 'Rejected', updated_by = $1, updated_at = now()
-          WHERE account_id = $2 AND source_type IN ('Member Accounts', 'Employees')`,
+          WHERE account_id = $2 AND source_type IN ('Member', 'Employee')`,
         [reviewerId, entityId],
       );
       return {

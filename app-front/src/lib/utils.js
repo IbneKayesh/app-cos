@@ -27,17 +27,17 @@ const PRODUCT_CATEGORY_OPTIONS = [
 ];
 
 const MEMBER_GROUP_OPTIONS = [
-  { value: "Members", label: "Members" },
-  { value: "Employees", label: "Employees" },
+  { value: "Member", label: "Member" },
+  { value: "Employee", label: "Employee" },
   { value: "Cash", label: "Cash" },
   { value: "Bank", label: "Bank" },
 ];
 
 const MEMBER_ROLE_OPTIONS = [
-  { value: "Member", label: "Member", group: "Members" },
-  { value: "Users", label: "Users", group: "Employees" },
-  { value: "Admin", label: "Admin", group: "Employees" },
-  { value: "Super Admin", label: "Super Admin", group: "Employees" },
+  { value: "Member", label: "Member", group: "Member" },
+  { value: "Users", label: "Users", group: "Employee" },
+  { value: "Admin", label: "Admin", group: "Employee" },
+  { value: "Super Admin", label: "Super Admin", group: "Employee" },
   { value: "Guest", label: "Guest", group: "Cash" },
   { value: "Guest", label: "Guest", group: "Bank" },
 ];

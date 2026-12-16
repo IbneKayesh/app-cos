@@ -2,6 +2,7 @@ import { Router } from "express";
 import { query, withTransaction } from "../config/db.js";
 import { env } from "../config/env.js";
 import { ApiError, asyncHandler } from "../utils/http.js";
+import { validateBody } from "../utils/validateBody.js";
 import { nextNumber } from "../utils/numbers.js";
 import { createApprovalRequest } from "../utils/approvals.js";
 
@@ -18,60 +19,6 @@ const REQUIRED = [
   "joining_date",
   "status",
 ];
-
-const REQUIRED_UPDATE = [
-  "member_group",
-  "member_role",
-  "name_en",
-  "gender",
-  "joining_date",
-  "status",
-];
-
-function validateBody(body) {
-  const missing = REQUIRED.filter(
-    (column) =>
-      body[column] === undefined ||
-      body[column] === null ||
-      body[column] === "",
-  );
-  if (missing.length) return missing.join(", ");
-}
-
-function validateBodyUpdate(body) {
-  const missing = REQUIRED_UPDATE.filter(
-    (column) =>
-      body[column] === undefined ||
-      body[column] === null ||
-      body[column] === "",
-  );
-  if (missing.length) return missing.join(", ");
-}
-
-function memberPartySourceType(memberGroup) {
-  return memberGroup === "Employees" ? "Employees" : "Member Accounts";
-}
-
-async function insertMemberParty(client, member, userId) {
-  const address = String(member.present_address || member.member_no || "").slice(0, 30);
-  await client.query(
-    `INSERT INTO b_parties
-       (society_id, branch_id, chart_of_accounts_id, account_id, source_type,
-        party_name, party_date, party_address, status, created_by, updated_by)
-     VALUES ($1,$2,NULL,$3,$4,$5,$6,$7,$8,$9,$9)`,
-    [
-      member.society_id,
-      member.branch_id,
-      member.id,
-      memberPartySourceType(member.member_group),
-      String(member.name_en).slice(0, 50),
-      member.joining_date,
-      address || null,
-      member.status,
-      userId,
-    ],
-  );
-}
 
 membersRoutes.post(
   "/get-all",
@@ -140,86 +87,10 @@ membersRoutes.post(
 );
 
 membersRoutes.post(
-  "/get-all-member-members",
-  asyncHandler(async (req, res) => {
-    const reqBody = req.body ?? {};
-    const { society_id, branch_id } = reqBody;
-    const params = [society_id, branch_id];
-
-    const sql = `SELECT t.*
-    FROM c_members t
-    WHERE t.society_id = $1
-    AND t.branch_id = $2
-    AND t.member_group = 'Members'
-    AND t.status = 'Active'
-    ORDER BY t.member_no ASC`;
-    const result = await query(sql, params);
-
-    const rows = result.rows.map((row) => {
-      const clean = { ...row };
-      delete clean.login_password;
-      return clean;
-    });
-
-    res.json({
-      data: rows,
-      meta: {
-        success: true,
-        message: "Data retrived successfully",
-        rows: result.rows.length,
-      },
-    });
-  }),
-);
-
-membersRoutes.post(
-  "/get-all-member-employee",
-  asyncHandler(async (req, res) => {
-    const reqBody = req.body ?? {};
-    const { society_id, branch_id } = reqBody;
-    const params = [society_id, branch_id];
-
-    const sql = `SELECT t.*
-    FROM c_members t
-    WHERE t.society_id = $1
-    AND t.branch_id = $2
-    AND t.member_group = 'Employees'
-    AND t.status = 'Active'
-    ORDER BY t.member_no ASC`;
-    const result = await query(sql, params);
-
-    const rows = result.rows.map((row) => {
-      const clean = { ...row };
-      delete clean.login_password;
-      return clean;
-    });
-
-    res.json({
-      data: rows,
-      meta: {
-        success: true,
-        message: "Data retrived successfully",
-        rows: result.rows.length,
-      },
-    });
-  }),
-);
-
-membersRoutes.post(
   "/create",
   asyncHandler(async (req, res) => {
     const reqBody = req.body ?? {};
-    const isValid = validateBody(reqBody);
-    if (isValid !== undefined) {
-      return res.json({
-        data: {},
-        meta: {
-          success: false,
-          message: isValid + " is missing",
-          rows: 0,
-        },
-      });
-    }
+    const isValid = validateBody(REQUIRED, reqBody);
 
     const {
       society_id,
@@ -248,8 +119,6 @@ membersRoutes.post(
       status,
       user_id,
     } = reqBody;
-    const pendingStatus = "Pending";
-    const employee = member_group === "Employees";
 
     let new_code;
     if (!member_no) {
@@ -262,6 +131,7 @@ membersRoutes.post(
       });
     }
 
+    const pendingStatus = "Pending";
     const finalMemberNo = member_no || new_code;
 
     const newData = await withTransaction(async (client) => {
@@ -307,31 +177,42 @@ membersRoutes.post(
         ],
       );
       const memberId = inserted.rows[0].id;
+      const address = String(present_address || finalMemberNo || "").slice(
+        0,
+        30,
+      );
 
-      await insertMemberParty(
-        client,
-        {
-          id: memberId,
+      await client.query(
+        `INSERT INTO b_parties
+       (society_id, branch_id, chart_of_accounts_id, account_id, source_type,
+        party_name, party_date, party_address, status, created_by, updated_by)
+     VALUES ($1,$2,NULL,$3,$4,$5,$6,$7,$8,$9,$9)`,
+        [
           society_id,
           branch_id,
+          memberId,
           member_group,
-          member_no: finalMemberNo,
-          name_en,
-          present_address,
+          String(name_en).slice(0, 50),
           joining_date,
-          status: pendingStatus,
-        },
-        user_id,
+          address || null,
+          pendingStatus,
+          user_id,
+        ],
       );
 
       const approval = await createApprovalRequest(client, {
         societyId: society_id,
         branchId: branch_id,
-        entityType: employee ? "Employee" : "Member",
+        entityType: member_group,
         action: "Create",
         entityId: memberId,
-        title: `${employee ? "New employee" : "New member"}: ${name_en}`,
-        payload: { member_id: memberId, member_no: finalMemberNo, name_en, member_group },
+        title: `New ${member_group}: ${name_en}`,
+        payload: {
+          member_id: memberId,
+          member_no: finalMemberNo,
+          name_en,
+          member_group,
+        },
         userId: user_id,
       });
 
@@ -347,7 +228,9 @@ membersRoutes.post(
       },
       meta: {
         success: true,
-        message: "Submitted for approval",
+        message: "",
+
+        message: `${finalMemberNo} Submitted for approval`,
         rows: 1,
       },
     });
@@ -358,21 +241,12 @@ membersRoutes.post(
   "/update",
   asyncHandler(async (req, res) => {
     const reqBody = req.body ?? {};
-    const isValid = validateBodyUpdate(reqBody);
+    const isValid = validateBody(REQUIRED, reqBody);
 
-    if (isValid !== undefined) {
-      return res.json({
-        data: {},
-        meta: {
-          success: false,
-          message: isValid + " is missing",
-          rows: 0,
-        },
-      });
-    }
+    const { id } = reqBody;
+    if (!id) throw new ApiError(400, "id is required");
 
     const {
-      id,
       society_id,
       branch_id,
       member_no,
@@ -457,15 +331,17 @@ membersRoutes.post(
               updated_by = $3,
               updated_at = now()
         WHERE account_id = $4
-          AND source_type IN ('Member Accounts', 'Employees')`,
+          AND source_type IN ('Member', 'Employees')`,
       [String(name_en).slice(0, 50), status, user_id, id],
     );
+
+    if (!result.rows[0]) throw new ApiError(404, "Record not found");
 
     res.json({
       data: { id: result.rows[0].id },
       meta: {
         success: true,
-        message: "Data updated successfully",
+        message: `${member_no} updated successfully`,
         rows: result.rows.length,
       },
     });
@@ -477,6 +353,7 @@ membersRoutes.post(
   asyncHandler(async (req, res) => {
     const reqBody = req.body ?? {};
     const { id } = reqBody;
+    if (!id) throw new ApiError(400, "id is required");
 
     const result = await query(
       `DELETE FROM c_members

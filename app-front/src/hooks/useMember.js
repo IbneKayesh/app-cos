@@ -83,35 +83,27 @@ export function useMember() {
   const handleSubmit = async (event) => {
     event?.preventDefault();
     setError("");
-
     const errors = validateFields(members, formData);
-
     if (errors.length) {
       setError(errors[0]);
       return;
     }
-
-    const payload = toPayload(members, formData);
-
     setIsBusy(true);
     try {
-      if (formData.id) {
-        await api.post(`/members/update`, {
-          id: formData.id,
-          ...payload,
-        });
-        toast.success("Member updated");
-      } else {
-        await api.post(`/members/create`, {
-          ...payload,
-        });
-        toast.success("Member submitted for approval");
-      }
+      const isEdit = Boolean(formData.id);
+      const payload = {
+        ...(isEdit && { id: formData.id }),
+        ...toPayload(members, formData),
+      };
+      const endpoint = isEdit ? "/members/update" : "/members/create";
+      const resp = await api.post(endpoint, payload);
+      toast.success(resp?.meta?.message || "Submitted successfully!");
       handleClose();
       await getAll();
     } catch (saveError) {
       setError(saveError.message);
       toast.error(saveError.message);
+    } finally {
       setIsBusy(false);
     }
   };
@@ -125,8 +117,8 @@ export function useMember() {
     if (!confirmed) return;
 
     try {
-      await api.post(`/members/delete`, { id: row.id });
-      toast.success("Member deleted");
+      const resp = await api.post(`/members/delete`, { id: row.id });
+      toast.success(resp.meta.message);
       await getAll();
     } catch (deleteError) {
       setError(deleteError.message);

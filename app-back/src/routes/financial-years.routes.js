@@ -2,6 +2,7 @@ import { Router } from "express";
 import { query } from "../config/db.js";
 import { ApiError, asyncHandler } from "../utils/http.js";
 import { validateDateRange } from "../utils/dates.js";
+import { validateBody } from "../utils/validateBody.js";
 
 export const financialYearsRoutes = Router();
 
@@ -12,20 +13,6 @@ const REQUIRED = [
   "is_current",
   "status",
 ];
-
-function validateBody(body) {
-  const missing = REQUIRED.filter(
-    (column) =>
-      body[column] === undefined ||
-      body[column] === null ||
-      body[column] === "",
-  );
-  if (missing.length) return missing.join(", ");
-}
-
-function validateExtra(body) {
-  validateDateRange(body.start_date, body.end_date, { optional: false });
-}
 
 financialYearsRoutes.post(
   "/get-all",
@@ -54,19 +41,8 @@ financialYearsRoutes.post(
   "/create",
   asyncHandler(async (req, res) => {
     const reqBody = req.body ?? {};
-    const isValid = validateBody(reqBody);
-
-    if (isValid !== undefined) {
-      return res.json({
-        data: {},
-        meta: {
-          success: false,
-          message: isValid + " is missing",
-          rows: 0,
-        },
-      });
-    }
-    validateExtra(reqBody);
+    const isValid = validateBody(REQUIRED, reqBody);
+    await validateDateRange(reqBody.start_date, reqBody.end_date);
     const {
       society_id,
       year_name,
@@ -93,10 +69,10 @@ financialYearsRoutes.post(
       ],
     );
     res.json({
-      data: { id: result.rows[0].id },
+      data: { id: result.rows[0].id, year_name: year_name },
       meta: {
         success: true,
-        message: "Data insert successfully",
+        message: `${year_name} created successfully`,
         rows: result.rows.length,
       },
     });
@@ -107,23 +83,10 @@ financialYearsRoutes.post(
   "/update",
   asyncHandler(async (req, res) => {
     const reqBody = req.body ?? {};
-    const isValid = validateBody(reqBody);
-
-    if (isValid !== undefined) {
-      return res.json({
-        data: {},
-        meta: {
-          success: false,
-          message: isValid + " is missing",
-          rows: 0,
-        },
-      });
-    }
-
+    const isValid = validateBody(REQUIRED, reqBody);
+    await validateDateRange(reqBody.start_date, reqBody.end_date);
     const { id } = reqBody;
     if (!id) throw new ApiError(400, "id is required");
-
-    validateExtra(reqBody);
 
     const {
       society_id,
@@ -164,7 +127,7 @@ financialYearsRoutes.post(
       data: { id: result.rows[0].id },
       meta: {
         success: true,
-        message: "Data updated successfully",
+        message: `${year_name} updated successfully`,
         rows: result.rows.length,
       },
     });

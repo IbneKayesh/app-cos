@@ -4,9 +4,8 @@ import { env } from "../config/env.js";
 import { ApiError, asyncHandler } from "../utils/http.js";
 import { nextNumber } from "../utils/numbers.js";
 import { assertValidDate, validateDateRange } from "../utils/dates.js";
-import { insertJournal, roundMoney } from "../utils/journal.js";
-import { ledgerParty, loadCashAccount } from "../utils/closing.js";
 import { createApprovalRequest } from "../utils/approvals.js";
+import { validateBody } from "../utils/validateBody.js";
 
 export const savingsAccountsRoutes = Router();
 
@@ -25,30 +24,13 @@ const REQUIRED = [
   "status",
 ];
 
-function validateBody(body) {
-  const missing = REQUIRED.filter(
-    (column) =>
-      body[column] === undefined ||
-      body[column] === null ||
-      body[column] === "",
-  );
-  if (missing.length) return missing.join(", ");
-}
-
 savingsAccountsRoutes.post(
   "/get-all",
   asyncHandler(async (req, res) => {
     const reqBody = req.body ?? {};
     const { society_id, branch_id } = reqBody;
     const params = [society_id, branch_id];
-
-    const sql = `SELECT t.*, b.name_en AS branch_name, m.name_en AS member_name, c.name_en AS chart_of_accounts_name,
-      COALESCE(t.opening_deposit, 0) + COALESCE((
-        SELECT sum(l.credit - l.debit)
-          FROM b_journal_lines l
-         WHERE l.account_id = t.chart_of_accounts_id
-           AND l.party_id = t.sub_ledger_id
-      ), 0) AS balance
+    const sql = `SELECT t.*, b.name_en AS branch_name, m.name_en AS member_name, c.name_en AS chart_of_accounts_name
       FROM c_savings_accounts t
       LEFT JOIN a_branches b ON b.id = t.branch_id
       LEFT JOIN c_members m ON m.id = t.member_id
@@ -68,19 +50,18 @@ savingsAccountsRoutes.post(
   }),
 );
 
-
 savingsAccountsRoutes.post(
   "/get-savings-account",
   asyncHandler(async (req, res) => {
     const reqBody = req.body ?? {};
     const { society_id, branch_id, member_id } = reqBody;
     const params = [society_id, branch_id, member_id];
-
     const sql = `SELECT t.*
       FROM c_savings_accounts t
      WHERE t.society_id = $1
      AND t.branch_id = $2
      AND t.member_id = $3
+     AND t.status = 'Active'
     ORDER BY t.savings_account_no ASC`;
     const result = await query(sql, params);
     res.json({
@@ -98,19 +79,7 @@ savingsAccountsRoutes.post(
   "/create",
   asyncHandler(async (req, res) => {
     const reqBody = req.body ?? {};
-    const isValid = validateBody(reqBody);
-
-    if (isValid !== undefined) {
-      return res.json({
-        data: {},
-        meta: {
-          success: false,
-          message: isValid + " is missing",
-          rows: 0,
-        },
-      });
-    }
-
+    const isValid = validateBody(REQUIRED, reqBody);
     const {
       society_id,
       branch_id,
@@ -147,6 +116,7 @@ savingsAccountsRoutes.post(
         throw new ApiError(400, `${column} cannot be negative`);
     }
 
+    //allow 1 savings account per member
     const sql = `SELECT *
         FROM c_savings_accounts c
         WHERE c.society_id = $1
@@ -211,9 +181,9 @@ savingsAccountsRoutes.post(
         branch_id,
         chart_of_accounts_id,
         result.rows[0].id,
-        "Savings Account",
+        "Savings",
         finalCode,
-        finalCode + " - " + "Savings Account",
+        finalCode + " - " + "Savings",
         pendingStatus,
         user_id,
         user_id,
@@ -230,16 +200,23 @@ savingsAccountsRoutes.post(
       [result_party.rows[0].id, user_id, result.rows[0].id],
     );
 
-    const approval = await createApprovalRequest({ query }, {
-      societyId: society_id,
-      branchId: branch_id,
-      entityType: "Savings Account",
-      action: "Create",
-      entityId: result.rows[0].id,
-      title: `New savings account: ${finalCode}`,
-      payload: { account_id: result.rows[0].id, savings_account_no: finalCode, member_id },
-      userId: user_id,
-    });
+    const approval = await createApprovalRequest(
+      { query },
+      {
+        societyId: society_id,
+        branchId: branch_id,
+        entityType: "Savings",
+        action: "Create",
+        entityId: result.rows[0].id,
+        title: `New savings account: ${finalCode}`,
+        payload: {
+          account_id: result.rows[0].id,
+          savings_account_no: finalCode,
+          member_id,
+        },
+        userId: user_id,
+      },
+    );
 
     res.json({
       data: {
@@ -250,7 +227,7 @@ savingsAccountsRoutes.post(
       },
       meta: {
         success: true,
-        message: "Submitted for approval",
+        message: `${finalCode} savings account submitted for approval`,
         rows: 1,
       },
     });
@@ -261,21 +238,11 @@ savingsAccountsRoutes.post(
   "/update",
   asyncHandler(async (req, res) => {
     const reqBody = req.body ?? {};
-    const isValid = validateBody(reqBody);
-
-    if (isValid !== undefined) {
-      return res.json({
-        data: {},
-        meta: {
-          success: false,
-          message: isValid + " is missing",
-          rows: 0,
-        },
-      });
-    }
+    const isValid = validateBody(REQUIRED, reqBody);
+    const { id } = reqBody;
+    if (!id) throw new ApiError(400, "id is required");
 
     const {
-      id,
       society_id,
       branch_id,
       member_id,
@@ -344,7 +311,7 @@ savingsAccountsRoutes.post(
       data: { id: result.rows[0].id },
       meta: {
         success: true,
-        message: "Data updated successfully",
+        message: `${savings_account_no} updated successfully`,
         rows: result.rows.length,
       },
     });
@@ -361,11 +328,17 @@ savingsAccountsRoutes.post(
       body.closing_date || new Date().toISOString().slice(0, 10),
       "closing_date",
     );
-    const found = await query(`SELECT * FROM c_savings_accounts WHERE id = $1`, [id]);
+    const found = await query(
+      `SELECT * FROM c_savings_accounts WHERE id = $1`,
+      [id],
+    );
     const account = found.rows[0];
     if (!account) throw new ApiError(404, "Savings account not found");
     if (!["Active", "Inactive"].includes(account.status)) {
-      throw new ApiError(400, `A ${String(account.status).toLowerCase()} savings account cannot be closed`);
+      throw new ApiError(
+        400,
+        `A ${String(account.status).toLowerCase()} savings account cannot be closed`,
+      );
     }
 
     const approval = await withTransaction((client) =>
@@ -388,7 +361,11 @@ savingsAccountsRoutes.post(
         approval_id: approval.id,
         request_no: approval.request_no,
       },
-      meta: { success: true, message: "Closing request submitted for approval", rows: 1 },
+      meta: {
+        success: true,
+        message: "Closing request submitted for approval",
+        rows: 1,
+      },
     });
   }),
 );
@@ -405,6 +382,7 @@ savingsAccountsRoutes.post(
       WHERE id = $1`,
       [id],
     );
+    if (!result.rowCount) throw new ApiError(404, "Record not found");
     res.json({
       data: { id: id },
       meta: {

@@ -36,7 +36,9 @@ export function useSavingsAccount() {
       .then((payload) =>
         setCashAccounts(
           payload.data
-            .filter((row) => row.account_type === "ASSET" && row.status === "Active")
+            .filter(
+              (row) => row.account_type === "ASSET" && row.status === "Active",
+            )
             .map((row) => ({
               value: row.id,
               label: `${row.account_code} — ${row.name_en ?? ""}`,
@@ -56,9 +58,9 @@ export function useSavingsAccount() {
     setError("");
     setListData([]);
     try {
-      const payload = await api.post(`/savings-accounts/get-all`);
-      setListData(payload.data);
-      //console.log("payload.data",payload.data)
+      const resp = await api.post(`/savings-accounts/get-all`);
+      setListData(resp.data);
+      //console.log("resp.data",resp.data)
     } catch (loadError) {
       setError(loadError.message);
     } finally {
@@ -74,8 +76,10 @@ export function useSavingsAccount() {
     setIsBusy(true);
     setError("");
     try {
-      const payload = await api.post(`/members/get-all-member-members`);
-      setMemberOptions(payload.data);
+      const resp = await api.post(`/members/get-members-group`, {
+        group_id: "Member",
+      });
+      setMemberOptions(resp.data);
     } catch (loadError) {
       setError(loadError.message);
     } finally {
@@ -87,8 +91,8 @@ export function useSavingsAccount() {
     setIsBusy(true);
     setError("");
     try {
-      const payload = await api.post(`/products/get-all-products-savings`);
-      setProductOptions(payload.data);
+      const resp = await api.post(`/products/get-all-products-savings`);
+      setProductOptions(resp.data);
     } catch (loadError) {
       setError(loadError.message);
     } finally {
@@ -100,10 +104,10 @@ export function useSavingsAccount() {
     setIsBusy(true);
     setError("");
     try {
-      const payload = await api.post(
+      const resp = await api.post(
         `/chart-of-accounts/get-all-chart-of-accounts`,
       );
-      setLedgerOptions(payload.data);
+      setLedgerOptions(resp.data);
     } catch (loadError) {
       setError(loadError.message);
     } finally {
@@ -162,33 +166,29 @@ export function useSavingsAccount() {
   const handleSubmit = async (event) => {
     event?.preventDefault();
     setError("");
-
     const errors = validateFields(savingsAccounts, formData);
-
     if (errors.length) {
       setError(errors[0]);
       return;
     }
-
-    const payload = toPayload(savingsAccounts, formData);
-
     setIsBusy(true);
     try {
-      if (formData.id) {
-        await api.post(`/savings-accounts/update`, {
-          id: formData.id,
-          ...payload,
-        });
-        toast.success("Savings account updated");
-      } else {
-        await api.post(`/savings-accounts/create`, { ...payload });
-        toast.success("Savings account submitted for approval");
-      }
+      const isEdit = Boolean(formData.id);
+      const payload = {
+        ...(isEdit && { id: formData.id }),
+        ...toPayload(savingsAccounts, formData),
+      };
+      const endpoint = isEdit
+        ? "/savings-accounts/update"
+        : "/savings-accounts/create";
+      const resp = await api.post(endpoint, payload);
+      toast.success(resp?.meta?.message || "Submitted successfully!");
       handleClose();
       await getAll();
     } catch (saveError) {
       setError(saveError.message);
       toast.error(saveError.message);
+    } finally {
       setIsBusy(false);
     }
   };
@@ -202,8 +202,8 @@ export function useSavingsAccount() {
     if (!confirmed) return;
 
     try {
-      await api.post(`/savings-accounts/delete`, { id: row.id });
-      toast.success("Savings account deleted");
+      const resp = await api.post(`/savings-accounts/delete`, { id: row.id });
+      toast.success(resp.meta.message);
       await getAll();
     } catch (deleteError) {
       setError(deleteError.message);
@@ -253,7 +253,8 @@ export function useSavingsAccount() {
     event?.preventDefault();
     if (!closeTarget) return;
     if (!closeValues.closing_date) return setError("Select the closing date");
-    if (!closeValues.cash_account_id) return setError("Select the cash/bank ledger");
+    if (!closeValues.cash_account_id)
+      return setError("Select the cash/bank ledger");
 
     setCloseSaving(true);
     setError("");

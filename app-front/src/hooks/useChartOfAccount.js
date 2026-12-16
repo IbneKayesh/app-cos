@@ -32,8 +32,8 @@ export function useChartOfAccount() {
     setError("");
     setListData([]);
     try {
-      const payload = await api.post(`/chart-of-accounts/get-all`);
-      setListData(payload.data);
+      const resp = await api.post(`/chart-of-accounts/get-all`);
+      setListData(resp.data);
     } catch (loadError) {
       setError(loadError.message);
     } finally {
@@ -83,28 +83,23 @@ export function useChartOfAccount() {
   const handleSubmit = async (event) => {
     event?.preventDefault();
     setError("");
-
     const errors = validateFields(chartOfAccounts, formData);
-
     if (errors.length) {
       setError(errors[0]);
       return;
     }
-
-    const payload = toPayload(chartOfAccounts, formData);
-
     setIsBusy(true);
     try {
-      if (formData.id) {
-        await api.post(`/chart-of-accounts/update`, {
-          id: formData.id,
-          ...payload,
-        });
-        toast.success("Account updated");
-      } else {
-        await api.post(`/chart-of-accounts/create`, payload);
-        toast.success("Account created");
-      }
+      const isEdit = Boolean(formData.id);
+      const payload = {
+        ...(isEdit && { id: formData.id }),
+        ...toPayload(chartOfAccounts, formData),
+      };
+      const endpoint = isEdit
+        ? "/chart-of-accounts/update"
+        : "/chart-of-accounts/create";
+      const resp = await api.post(endpoint, payload);
+      toast.success(resp?.meta?.message || "Submitted successfully!");
       handleClose();
       await getAll();
     } catch (saveError) {
@@ -123,8 +118,8 @@ export function useChartOfAccount() {
     if (!confirmed) return;
 
     try {
-      await api.post(`/chart-of-accounts/delete`, { id: row.id });
-      toast.success("Account deleted");
+      const resp = await api.post(`/chart-of-accounts/delete`, { id: row.id });
+      toast.success(resp.meta.message);
       await getAll();
     } catch (deleteError) {
       setError(deleteError.message);

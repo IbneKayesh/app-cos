@@ -3,7 +3,6 @@
     "type": "string",
     "label": "Society Code",
     "required": true,
-    "span": 3,
     "minLength": 2,
     "maxLength": 30
   },
@@ -11,96 +10,90 @@
     "type": "string",
     "label": "Registration No",
     "required": false,
-    "span": 3,
     "maxLength": 100
   },
   "registration_date": {
     "type": "date",
     "label": "Registration Date",
     "required": true,
-    "span": 3
+    "default": "today"
   },
   "status": {
     "type": "string",
     "label": "Status",
     "required": true,
-    "span": 3
+    "default": "Active"
   },
   "name_en": {
     "type": "string",
     "label": "Society Name",
     "required": true,
-    "span": 6,
     "maxLength": 200
   },
   "name_bn": {
     "type": "string",
     "label": "Society Name (Bangla)",
     "required": false,
-    "span": 6,
     "maxLength": 200
   },
   "email": {
     "type": "string",
     "label": "Email",
     "required": true,
-    "span": 4,
-    "maxLength": 150
+    "maxLength": 150,
+    "default": "email@email.com"
   },
   "phone": {
     "type": "string",
     "label": "Phone",
     "required": false,
-    "span": 4,
     "maxLength": 20
   },
   "logo": {
     "type": "string",
     "label": "Logo Path",
     "required": true,
-    "span": 4,
-    "maxLength": 300
+    "maxLength": 300,
+    "default": "/images/logo.png"
   },
   "country": {
     "type": "string",
     "label": "Country",
     "required": true,
-    "span": 4,
-    "maxLength": 100
+    "maxLength": 100,
+    "default": "Bangladesh"
   },
   "currency_code": {
     "type": "string",
     "label": "Currency Code",
     "required": true,
-    "span": 4,
     "minLength": 3,
-    "maxLength": 3
+    "maxLength": 3,
+    "default": "BDT"
   },
   "timezone": {
     "type": "string",
     "label": "Timezone",
     "required": true,
-    "span": 4,
-    "maxLength": 50
+    "maxLength": 50,
+    "default": "Asia/Dhaka"
   },
   "financial_year_start": {
     "type": "string",
     "label": "Financial Year Starts",
     "required": true,
-    "span": 4
+    "default": "1"
   },
   "address_en": {
     "type": "string",
     "label": "Address",
     "required": false,
-    "span": 8,
     "maxLength": 500
   },
   "address_bn": {
     "type": "string",
     "label": "Address (Bangla)",
     "required": false,
-    "span": 4,
     "maxLength": 500
   }
 }

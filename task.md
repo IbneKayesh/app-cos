@@ -1,0 +1,1 @@
+b_parties - chart_of_accounts_id > make not null

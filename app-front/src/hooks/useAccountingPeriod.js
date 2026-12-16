@@ -33,8 +33,8 @@ export function useAccountingPeriod() {
     setError("");
     setListData([]);
     try {
-      const payload = await api.post(`/accounting-periods/get-all`);
-      setListData(payload.data);
+      const resp = await api.post(`/accounting-periods/get-all`);
+      setListData(resp.data);
     } catch (loadError) {
       setError(loadError.message);
     } finally {
@@ -50,8 +50,8 @@ export function useAccountingPeriod() {
     setIsBusy(true);
     setError("");
     try {
-      const payload = await api.post(`/financial-years/get-all`);
-      setYearOptions(payload.data);
+      const resp = await api.post(`/financial-years/get-all`);
+      setYearOptions(resp.data);
     } catch (loadError) {
       setError(loadError.message);
     } finally {
@@ -97,33 +97,29 @@ export function useAccountingPeriod() {
   const handleSubmit = async (event) => {
     event?.preventDefault();
     setError("");
-
     const errors = validateFields(accountingPeriods, formData);
-
     if (errors.length) {
       setError(errors[0]);
       return;
     }
-
-    const payload = toPayload(accountingPeriods, formData);
-
     setIsBusy(true);
     try {
-      if (formData.id) {
-        await api.post(`/accounting-periods/update`, {
-          id: formData.id,
-          ...payload,
-        });
-        toast.success("Accounting period updated");
-      } else {
-        await api.post(`/accounting-periods/create`, payload);
-        toast.success("Accounting period created");
-      }
+      const isEdit = Boolean(formData.id);
+      const payload = {
+        ...(isEdit && { id: formData.id }),
+        ...toPayload(accountingPeriods, formData),
+      };
+      const endpoint = isEdit
+        ? "/accounting-periods/update"
+        : "/accounting-periods/create";
+      const resp = await api.post(endpoint, payload);
+      toast.success(resp?.meta?.message || "Submitted successfully!");
       handleClose();
       await getAll();
     } catch (saveError) {
       setError(saveError.message);
       toast.error(saveError.message);
+    } finally {
       setIsBusy(false);
     }
   };
@@ -138,7 +134,7 @@ export function useAccountingPeriod() {
 
     try {
       await api.post(`/accounting-periods/delete`, { id: row.id });
-      toast.success("Accounting period deleted");
+      toast.success(resp.meta.message);
       await getAll();
     } catch (deleteError) {
       setError(deleteError.message);

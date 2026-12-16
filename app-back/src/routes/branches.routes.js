@@ -2,20 +2,11 @@ import { Router } from "express";
 import { query } from "../config/db.js";
 import { ApiError, asyncHandler } from "../utils/http.js";
 import { nextNumber } from "../utils/numbers.js";
+import { validateBody } from "../utils/validateBody.js";
 
 export const branchesRoutes = Router();
 
 const REQUIRED = ["society_id", "name_en", "opening_date", "status", "user_id"];
-
-function validateBody(body) {
-  const missing = REQUIRED.filter(
-    (column) =>
-      body[column] === undefined ||
-      body[column] === null ||
-      body[column] === "",
-  );
-  if (missing.length) return missing.join(", ");
-}
 
 branchesRoutes.post(
   "/get-all",
@@ -45,18 +36,8 @@ branchesRoutes.post(
   "/create",
   asyncHandler(async (req, res) => {
     const reqBody = req.body ?? {};
-    const isValid = validateBody(reqBody);
+    const isValid = validateBody(REQUIRED, reqBody);
 
-    if (isValid !== undefined) {
-      return res.json({
-        data: {},
-        meta: {
-          success: false,
-          message: isValid + " is missing",
-          rows: 0,
-        },
-      });
-    }
     const {
       society_id,
       branch_code,
@@ -108,10 +89,10 @@ branchesRoutes.post(
       ],
     );
     res.json({
-      data: { id: result.rows[0].id },
+      data: { id: result.rows[0].id, branch_code: new_code },
       meta: {
         success: true,
-        message: "Data insert successfully",
+        message: `${new_code} created successfully`,
         rows: result.rows.length,
       },
     });
@@ -122,21 +103,11 @@ branchesRoutes.post(
   "/update",
   asyncHandler(async (req, res) => {
     const reqBody = req.body ?? {};
-    const isValid = validateBody(reqBody);
-
-    if (isValid !== undefined) {
-      return res.json({
-        data: {},
-        meta: {
-          success: false,
-          message: isValid + " is missing",
-          rows: 0,
-        },
-      });
-    }
+    const isValid = validateBody(REQUIRED, reqBody);
+    const { id } = reqBody;
+    if (!id) throw new ApiError(400, "id is required");
 
     const {
-      id,
       society_id,
       branch_code,
       name_en,
@@ -184,11 +155,13 @@ branchesRoutes.post(
         id,
       ],
     );
+    if (!result.rows[0]) throw new ApiError(404, "Record not found");
+
     res.json({
-      data: { id: result.rows[0].id },
+      data: { id: result.rows[0].id, branch_code: branch_code },
       meta: {
         success: true,
-        message: "Data updated successfully",
+        message: `${branch_code} updated successfully`,
         rows: result.rows.length,
       },
     });
@@ -200,12 +173,14 @@ branchesRoutes.post(
   asyncHandler(async (req, res) => {
     const reqBody = req.body ?? {};
     const { id } = reqBody;
+    if (!id) throw new ApiError(400, "id is required");
 
     const result = await query(
       `DELETE FROM a_branches
       WHERE id = $1`,
       [id],
     );
+    if (!result.rowCount) throw new ApiError(404, "Record not found");
     res.json({
       data: { id: id },
       meta: {
