@@ -6,14 +6,16 @@ import PageCard, {
   PageCardHeader,
 } from '@/components/PageCard.jsx';
 import { useExpenseCategory } from '@/hooks/useExpenseCategory.js';
-import config from '@/models/expense-categories.json';
 import ExpenseCategoryForm from './ExpenseCategoryForm.jsx';
 import ExpenseCategoryList from './ExpenseCategoryList.jsx';
 
 export default function ExpenseCategoryPage() {
   const {
-    listData,
+    pgView,
+    pgName,
     isBusy,
+    error,
+    listData,
     ledgerOptions,
     formData,
     handleCreate,
@@ -27,16 +29,10 @@ export default function ExpenseCategoryPage() {
   return (
     <PageCard>
       <PageCardHeader
-        title={
-          formData
-            ? formData.id
-              ? 'Edit Expense Category'
-              : 'New Expense Category'
-            : config.title
-        }
-        subtitle={formData ? 'Map the category to an expense ledger' : config.subtitle}
+        title={pgName.title}
+        subtitle={pgName.subtitle}
         actions={
-          formData ? (
+          pgView === "form" ? (
             <Button
               variant="secondary"
               size="sm"
@@ -54,7 +50,7 @@ export default function ExpenseCategoryPage() {
       />
 
       <PageCardBody>
-        {formData ? (
+        {pgView === "form" ? (
           <ExpenseCategoryForm
             values={formData}
             onChange={handleChange}
@@ -70,7 +66,7 @@ export default function ExpenseCategoryPage() {
         )}
       </PageCardBody>
 
-      {formData && (
+      {pgView === "form" && (
         <PageCardFooter
           right={
             <>

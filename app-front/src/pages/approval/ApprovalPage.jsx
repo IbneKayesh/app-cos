@@ -30,6 +30,7 @@ const TYPE_OPTIONS = [
 /** Central approval queue for every module. */
 export default function ApprovalPage() {
   const approvals = useApprovals();
+  const { pgView, pgName, isBusy, error, listData, formData } = approvals;
 
   const columns = [
     { key: "request_no", label: "Request No" },
@@ -84,8 +85,8 @@ export default function ApprovalPage() {
     <>
       <PageCard>
         <PageCardHeader
-          title="Approvals"
-          subtitle="One review queue for members, employees, accounts, loans and closing requests"
+          title={pgName.title}
+          subtitle={pgName.subtitle}
           actions={
             <Button
               size="sm"
@@ -97,6 +98,9 @@ export default function ApprovalPage() {
             </Button>
           }
         />
+        {pgView === "form" ? (
+          <PageCardBody />
+        ) : (
         <PageCardBody>
           <div className="filter-grid">
             <Dropdown
@@ -123,6 +127,7 @@ export default function ApprovalPage() {
             exportFileName="approvals"
           />
         </PageCardBody>
+        )}
       </PageCard>
 
       {approvals.selected && (

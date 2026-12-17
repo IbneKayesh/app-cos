@@ -5,7 +5,7 @@
 
 BEGIN;
 
-CREATE TABLE IF NOT EXISTS a_branches_coa (
+CREATE TABLE IF NOT EXISTS b_branches_coa (
   id                           UUID PRIMARY KEY DEFAULT gen_random_uuid(),               -- Ledger account ID
   branch_id                    UUID NOT NULL,                                            -- Branch-specific ledger, if applicable
   chart_of_accounts_id         UUID NOT NULL,                                  -- Chart of account

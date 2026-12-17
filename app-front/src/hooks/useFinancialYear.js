@@ -119,13 +119,30 @@ export function useFinancialYear() {
 
     try {
       await api.post(`/financial-years/delete`, { id: row.id });
-      toast.success(resp.meta.message);
+      toast.success("Financial year deleted");
       await getAll();
     } catch (deleteError) {
       setError(deleteError.message);
       toast.error(deleteError.message);
     } finally {
       setIsBusy(false);
+    }
+  };
+
+  const handleCloseYear = async (row) => {
+    const confirmed = await confirm({
+      title: "Close financial year",
+      message: `Close "${row.year_name || "this financial year"}"? All periods in this year will be closed.`,
+      confirmLabel: "Close year",
+    });
+    if (!confirmed) return;
+    try {
+      const resp = await api.post(`/financial-years/close`, { id: row.id });
+      toast.success(resp?.meta?.message || "Financial year closed");
+      await getAll();
+    } catch (closeError) {
+      setError(closeError.message);
+      toast.error(closeError.message);
     }
   };
 
@@ -142,5 +159,6 @@ export function useFinancialYear() {
     handleChange,
     handleSubmit,
     handleDelete,
+    handleCloseYear,
   };
 }

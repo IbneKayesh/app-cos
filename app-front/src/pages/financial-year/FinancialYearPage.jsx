@@ -23,6 +23,7 @@ export default function FinancialYearPage() {
     handleChange,
     handleSubmit,
     handleDelete,
+    handleCloseYear,
   } = useFinancialYear();
 
   return (
@@ -57,6 +58,7 @@ export default function FinancialYearPage() {
             loading={isBusy}
             onEdit={handleEdit}
             onDelete={handleDelete}
+            onClose={handleCloseYear}
           />
         )}
       </PageCardBody>

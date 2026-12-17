@@ -4,7 +4,7 @@
 
 BEGIN;
 
-CREATE TABLE IF NOT EXISTS c_loan_schedules (
+CREATE TABLE IF NOT EXISTS e_loan_schedules (
   id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),                  -- Schedule ID
   society_id      UUID NOT NULL,                                               -- Society
   branch_id       UUID NOT NULL,                                               -- Branch

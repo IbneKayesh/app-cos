@@ -29,13 +29,16 @@ export function useFdrAccount() {
   const [closeTarget, setCloseTarget] = useState(null);
   const [closeValues, setCloseValues] = useState({});
   const [closeSaving, setCloseSaving] = useState(false);
+  const [profitTarget, setProfitTarget] = useState(null);
+  const [profitValues, setProfitValues] = useState({});
+  const [profitSaving, setProfitSaving] = useState(false);
 
   useEffect(() => {
     api
-      .post("/chart-of-accounts/get-all", { limit: 200 })
-      .then((payload) =>
+      .post("/chart-of-accounts/get-all")
+      .then((resp) =>
         setCashAccounts(
-          payload.data
+          resp.data
             .filter((row) => row.account_type === "ASSET" && row.status === "Active")
             .map((row) => ({
               value: row.id,
@@ -55,8 +58,8 @@ export function useFdrAccount() {
     setIsBusy(true);
     setError("");
     try {
-      const payload = await api.post(`/fdr-accounts/get-all`, { limit: 200 });
-      setListData(payload.data);
+      const resp = await api.post(`/fdr-accounts/get-all`);
+      setListData(resp.data);
     } catch (loadError) {
       setError(loadError.message);
     } finally {
@@ -70,8 +73,8 @@ export function useFdrAccount() {
 
   const handleGetMembers = async () => {
     try {
-      const payload = await api.post(`/members/get-all-member-members`);
-      setMemberOptions(payload.data);
+      const resp = await api.post(`/members/get-all-member-members`);
+      setMemberOptions(resp.data);
     } catch (loadError) {
       setError(loadError.message);
     }
@@ -79,8 +82,8 @@ export function useFdrAccount() {
 
   const handleGetProducts = async () => {
     try {
-      const payload = await api.post(`/products/get-all-products-fdr`);
-      setProductOptions(payload.data);
+      const resp = await api.post(`/products/get-all-products-fdr`);
+      setProductOptions(resp.data);
     } catch (loadError) {
       setError(loadError.message);
     }
@@ -92,10 +95,10 @@ export function useFdrAccount() {
       return;
     }
     try {
-      const payload = await api.post(`/savings-accounts/get-savings-account`, {
+      const resp = await api.post(`/savings-accounts/get-savings-account`, {
         member_id: memberId,
       });
-      setSavingOptions(payload.data);
+      setSavingOptions(resp.data);
     } catch (loadError) {
       setError(loadError.message);
     }
@@ -214,7 +217,7 @@ export function useFdrAccount() {
     setCloseValues({
       closing_date: today,
       closure_type: row.maturity_date && today >= row.maturity_date ? "Mature" : "Premature",
-      cash_account_id: "",
+      penalty_amount: "",
       narration: "",
     });
     setError("");
@@ -234,7 +237,6 @@ export function useFdrAccount() {
     if (!closeTarget) return;
     if (!closeValues.closing_date) return setError("Select the closing date");
     if (!closeValues.closure_type) return setError("Select mature or pre-mature closing");
-    if (!closeValues.cash_account_id) return setError("Select the cash/bank ledger");
 
     setCloseSaving(true);
     setError("");
@@ -243,7 +245,10 @@ export function useFdrAccount() {
         id: closeTarget.id,
         closing_date: closeValues.closing_date,
         closure_type: closeValues.closure_type,
-        cash_account_id: closeValues.cash_account_id,
+        penalty_amount:
+          closeValues.closure_type === "Premature"
+            ? Number(closeValues.penalty_amount || 0)
+            : 0,
         narration: closeValues.narration || undefined,
       });
       toast.success("FDR closing submitted for approval");
@@ -253,6 +258,47 @@ export function useFdrAccount() {
       setError(closeError.message);
       toast.error(closeError.message);
       setCloseSaving(false);
+    }
+  };
+
+  const openProfit = (row) => {
+    setProfitTarget(row);
+    setProfitValues({ date: new Date().toISOString().slice(0, 10), amount: '', narration: '' });
+    setError("");
+  };
+
+  const closeProfit = () => {
+    setProfitTarget(null);
+    setProfitValues({});
+    setProfitSaving(false);
+  };
+
+  const changeProfit = (name, value) =>
+    setProfitValues((current) => ({ ...current, [name]: value }));
+
+  const submitProfit = async (event) => {
+    event?.preventDefault();
+    if (!profitTarget) return;
+    if (!profitValues.date) return setError("Select the profit date");
+    if (!profitValues.amount || Number(profitValues.amount) <= 0) {
+      return setError("Profit amount must be greater than zero");
+    }
+    setProfitSaving(true);
+    setError("");
+    try {
+      await api.post("/fdr-accounts/profit", {
+        id: profitTarget.id,
+        date: profitValues.date,
+        amount: Number(profitValues.amount),
+        narration: profitValues.narration || undefined,
+      });
+      toast.success("FDR profit credited to linked savings");
+      closeProfit();
+      await getAll();
+    } catch (profitError) {
+      setError(profitError.message);
+      toast.error(profitError.message);
+      setProfitSaving(false);
     }
   };
 
@@ -280,5 +326,12 @@ export function useFdrAccount() {
     closeClose,
     changeClose,
     submitClose,
+    profitTarget,
+    profitValues,
+    profitSaving,
+    openProfit,
+    closeProfit,
+    changeProfit,
+    submitProfit,
   };
 }

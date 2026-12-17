@@ -5,7 +5,7 @@
 
 BEGIN;
 
-CREATE TABLE IF NOT EXISTS c_loan_penalties (
+CREATE TABLE IF NOT EXISTS e_loan_penalties (
   id                UUID PRIMARY KEY DEFAULT gen_random_uuid(),                -- Penalty ID
   society_id        UUID NOT NULL,                                             -- Society
   branch_id         UUID NOT NULL,                                             -- Branch

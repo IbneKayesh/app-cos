@@ -8,18 +8,10 @@ import loans from '@/models/loans.json';
 
 const today = () => new Date().toISOString().slice(0, 10);
 
-function toOptions(rows, label) {
-  return rows.map((row) => ({
-    value: row.id,
-    label: typeof label === 'function' ? label(row) : row[label] ?? row.id,
-  }));
-}
-
 const ACTION_DEFAULTS = {
-  disburse: () => ({ date: today(), cash_account_id: '', narration: '' }),
+  disburse: () => ({ date: today(), narration: '' }),
   collect: () => ({
     date: today(),
-    cash_account_id: '',
     amount: '',
     narration: '',
   }),
@@ -39,6 +31,11 @@ export function useLoan() {
   const [listData, setListData] = useState([]);
   const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState('');
+  const [pgView, setPgView] = useState('list');
+  const [pgName, setPgName] = useState({
+    title: 'Loan Account List',
+    subtitle: 'Registered loan accounts',
+  });
 
   const [branchOptions, setBranchOptions] = useState([]);
   const [memberOptions, setMemberOptions] = useState([]);
@@ -65,8 +62,8 @@ export function useLoan() {
     setIsBusy(true);
     setError('');
     try {
-      const payload = await api.post('/loans/get-all', { limit: 200 });
-      setListData(payload.data);
+      const resp = await api.post('/loans/get-all');
+      setListData(resp.data);
     } catch (loadError) {
       setError(loadError.message);
     } finally {
@@ -78,47 +75,112 @@ export function useLoan() {
     getAll();
   }, [getAll]);
 
-  useEffect(() => {
-    Promise.all([
-      api.post('/branches/get-all', { limit: 200 }),
-      api.post('/members/get-all', { limit: 200 }),
-      api.post('/products/get-all-products-loan', { limit: 200 }),
-      api.post('/savings-accounts/get-all', { limit: 200 }),
-      api.post('/chart-of-accounts/get-all', { limit: 200 }),
-    ])
-      .then(([branches, members, products, savings, chart]) => {
-        setBranchOptions(toOptions(branches.data, 'name_en'));
-        setMemberOptions(
-          toOptions(members.data, (row) => `${row.member_no} — ${row.name_en ?? ''}`),
-        );
-        setProductOptions(
-          toOptions(products.data, (row) => `${row.product_code} — ${row.name_en ?? ''}`),
-        );
-        setSavingsAccounts(savings.data);
-        setCashAccounts(
-          toOptions(
-            chart.data.filter((row) => row.account_type === 'ASSET' && row.status === 'Active'),
-            (row) => `${row.account_code} — ${row.name_en ?? ''}`,
-          ),
-        );
-      })
-      .catch((loadError) => setError(loadError.message));
-  }, []);
-
-  const handleCreate = () => {
-    setFormData(toFormValues({}, loans));
+  const handleGetBranches = async () => {
+    setIsBusy(true);
     setError('');
+    try {
+      const resp = await api.post('/branches/get-all');
+      setBranchOptions(resp.data);
+    } catch (loadError) {
+      setError(loadError.message);
+    } finally {
+      setIsBusy(false);
+    }
   };
 
-  const handleEdit = (row) => {
-    setFormData({ ...toFormValues(row, loans), id: row.id });
+  const handleGetMembers = async () => {
+    setIsBusy(true);
     setError('');
+    try {
+      const resp = await api.post('/members/get-all');
+      setMemberOptions(resp.data);
+    } catch (loadError) {
+      setError(loadError.message);
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
+  const handleGetProducts = async () => {
+    setIsBusy(true);
+    setError('');
+    try {
+      const resp = await api.post('/products/get-all-products-loan');
+      setProductOptions(resp.data);
+    } catch (loadError) {
+      setError(loadError.message);
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
+  const handleGetSavingsAccounts = async () => {
+    setIsBusy(true);
+    setError('');
+    try {
+      const resp = await api.post('/savings-accounts/get-all');
+      setSavingsAccounts(resp.data);
+    } catch (loadError) {
+      setError(loadError.message);
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
+  const handleGetCashAccounts = async () => {
+    setIsBusy(true);
+    setError('');
+    try {
+      const resp = await api.post('/chart-of-accounts/get-all');
+      setCashAccounts(
+        resp.data.filter((row) => row.account_type === 'ASSET' && row.status === 'Active'),
+      );
+    } catch (loadError) {
+      setError(loadError.message);
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
+  const handleCreate = async () => {
+    setFormData(toFormValues({}, loans));
+    setPgView('form');
+    setPgName({
+      title: 'New Loan Application',
+      subtitle: 'Loan applications, disbursement and collections',
+    });
+    setError('');
+    await handleGetBranches();
+    await handleGetMembers();
+    await handleGetProducts();
+    await handleGetSavingsAccounts();
+    await handleGetCashAccounts();
+  };
+
+  const handleEdit = async (row) => {
+    setFormData({ ...toFormValues(row, loans), id: row.id });
+    setPgView('form');
+    setPgName({
+      title: 'Edit Loan',
+      subtitle: 'Update the loan application',
+    });
+    setError('');
+    await handleGetBranches();
+    await handleGetMembers();
+    await handleGetProducts();
+    await handleGetSavingsAccounts();
+    await handleGetCashAccounts();
   };
 
   const handleClose = () => {
     setIsBusy(false);
     setError('');
     setFormData(null);
+    setPgView('list');
+    setPgName({
+      title: 'Loan Account List',
+      subtitle: 'Registered loan accounts',
+    });
   };
 
   const handleChange = (name, value) =>
@@ -213,10 +275,11 @@ export function useLoan() {
     }
   };
 
-  const openAction = (type, row) => {
+  const openAction = async (type, row) => {
     setAction({ type, row });
     setActionValues(ACTION_DEFAULTS[type]());
     setError('');
+    await handleGetCashAccounts();
   };
 
   const closeAction = () => {
@@ -231,9 +294,6 @@ export function useLoan() {
   const submitAction = async (event) => {
     event?.preventDefault();
     if (!action) return;
-    if (action.type !== 'penalty' && !actionValues.cash_account_id) {
-      return setError('Select the cash/bank ledger');
-    }
     if (action.type !== 'disburse' && (!actionValues.amount || Number(actionValues.amount) <= 0)) {
       return setError('Amount must be greater than zero');
     }
@@ -244,7 +304,6 @@ export function useLoan() {
       if (action.type === 'disburse') {
         await api.post('/loans/disburse', {
           id: action.row.id,
-          cash_account_id: actionValues.cash_account_id,
           date: actionValues.date,
           narration: actionValues.narration || undefined,
         });
@@ -252,7 +311,6 @@ export function useLoan() {
       } else if (action.type === 'collect') {
         await api.post('/loans/collect', {
           id: action.row.id,
-          cash_account_id: actionValues.cash_account_id,
           amount: Number(actionValues.amount),
           date: actionValues.date,
           narration: actionValues.narration || undefined,
@@ -281,8 +339,8 @@ export function useLoan() {
     setSchedules([]);
     setScheduleLoading(true);
     try {
-      const payload = await api.post('/loans/schedules', { loan_account_id: row.id });
-      setSchedules(payload.data);
+      const resp = await api.post('/loans/schedules', { loan_account_id: row.id });
+      setSchedules(resp.data);
     } catch (loadError) {
       setError(loadError.message);
       toast.error(loadError.message);
@@ -297,15 +355,17 @@ export function useLoan() {
   };
 
   return {
-    listData,
+    pgView,
+    pgName,
     isBusy,
     error,
+    listData,
+    formData,
     branchOptions,
     memberOptions,
     productOptions,
     savingsAccounts,
     cashAccounts,
-    formData,
     action,
     actionValues,
     actionSaving,

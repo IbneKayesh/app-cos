@@ -11,6 +11,7 @@ import { useFdrAccount } from "@/hooks/useFdrAccount.js";
 import config from "@/models/fdr-accounts.json";
 import FdrAccountForm from "./FdrAccountForm.jsx";
 import FdrAccountList from "./FdrAccountList.jsx";
+import FdrProfitDialog from "./FdrProfitDialog.jsx";
 
 export default function FdrAccountPage() {
   const {
@@ -37,6 +38,13 @@ export default function FdrAccountPage() {
     closeClose,
     changeClose,
     submitClose,
+    profitTarget,
+    profitValues,
+    profitSaving,
+    openProfit,
+    closeProfit,
+    changeProfit,
+    submitProfit,
   } = useFdrAccount();
 
   return (
@@ -78,6 +86,7 @@ export default function FdrAccountPage() {
             onEdit={handleEdit}
             onDelete={handleDelete}
             onClose={openClose}
+            onProfit={openProfit}
           />
         )}
       </PageCardBody>
@@ -101,10 +110,22 @@ export default function FdrAccountPage() {
         />
       )}
 
+      {profitTarget && (
+        <FdrProfitDialog
+          target={profitTarget}
+          values={profitValues}
+          saving={profitSaving}
+          onChange={changeProfit}
+          onSubmit={submitProfit}
+          onClose={closeProfit}
+        />
+      )}
+
       {closeTarget && (
         <CloseAccountDialog
           title="Close FDR account"
           showType
+          allowPenalty
           details={[
             { label: "FDR No", value: closeTarget.fdr_account_no },
             { label: "Member", value: closeTarget.member_name },
@@ -119,6 +140,7 @@ export default function FdrAccountPage() {
           ]}
           values={closeValues}
           cashAccounts={cashAccounts}
+          linkedSavings={closeTarget.savings_account_no}
           saving={closeSaving}
           onChange={changeClose}
           onSubmit={submitClose}

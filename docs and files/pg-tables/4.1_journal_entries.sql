@@ -5,7 +5,7 @@
 
 BEGIN;
 
-CREATE TABLE IF NOT EXISTS b_journal_entries (
+CREATE TABLE IF NOT EXISTS d_journal_entries (
   id                    UUID PRIMARY KEY DEFAULT gen_random_uuid(),            -- Journal ID
   society_id            UUID NOT NULL,                                         -- Society
   branch_id             UUID NOT NULL,                                         -- Branch

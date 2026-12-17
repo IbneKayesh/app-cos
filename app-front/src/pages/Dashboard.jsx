@@ -16,7 +16,7 @@ export default function Dashboard() {
   useEffect(() => {
     api
       .post('/dashboard/summary')
-      .then((payload) => setSummary(payload.data))
+      .then((resp) => setSummary(resp.data))
       .catch((loadError) => setError(loadError.message))
       .finally(() => setLoading(false));
   }, []);

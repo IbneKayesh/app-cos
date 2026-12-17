@@ -13,6 +13,7 @@ import ExpenseEntryForm from './ExpenseEntryForm.jsx';
 /** Records expenses against an expense category's ledger and sub-ledger. */
 export default function ExpenseEntryPage() {
   const expense = useExpenseEntry();
+  const { pgView, pgName, isBusy, error, listData, formData } = expense;
 
   const columns = [
     { key: 'journal_no', label: 'Voucher' },
@@ -37,20 +38,20 @@ export default function ExpenseEntryPage() {
   return (
     <PageCard>
       <PageCardHeader
-        title={expense.pgName.title}
-        subtitle={expense.pgName.subtitle}
+        title={pgName.title}
+        subtitle={pgName.subtitle}
         actions={
-          expense.pgView === 'form' || expense.pgView === 'view' ? (
+          pgView === 'form' || pgView === 'view' ? (
             <Button
               variant="secondary"
               size="sm"
               icon={<IconArrowLeft />}
-              onClick={expense.closeEntry}
+              onClick={expense.handleClose}
             >
               Back to list
             </Button>
           ) : (
-            <Button size="sm" icon={<IconPlus />} onClick={expense.openEntry}>
+            <Button size="sm" icon={<IconPlus />} onClick={expense.handleCreate}>
               New expense
             </Button>
           )
@@ -58,7 +59,7 @@ export default function ExpenseEntryPage() {
       />
 
       <PageCardBody>
-        {expense.pgView === 'form' ? (
+        {pgView === "form" ? (
           <ExpenseEntryForm
             values={expense.formData}
             onChange={expense.handleChange}
@@ -66,7 +67,7 @@ export default function ExpenseEntryPage() {
             branches={expense.branches}
             cashAccounts={expense.cashAccounts}
           />
-        ) : expense.pgView === 'view' ? (
+        ) : pgView === 'view' ? (
           <TransactionView values={expense.formData} lines={expense.formDataItems} />
         ) : (
           <DataTable
@@ -80,11 +81,11 @@ export default function ExpenseEntryPage() {
         )}
       </PageCardBody>
 
-      {expense.pgView === 'form' && (
+      {pgView === "form" && (
         <PageCardFooter
           right={
             <>
-              <Button variant="secondary" onClick={expense.closeEntry}>
+              <Button variant="secondary" onClick={expense.handleClose}>
                 Cancel
               </Button>
               <Button icon={<IconCheck />} onClick={expense.handleSubmit} disabled={expense.isBusy}>

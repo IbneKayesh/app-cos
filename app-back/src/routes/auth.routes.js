@@ -3,7 +3,7 @@ import { query } from '../config/db.js';
 import { ApiError, asyncHandler } from '../utils/http.js';
 
 /**
- * Plain login against c_members (member_no + login_password).
+ * Plain login against b_members (member_no + login_password).
  * No tokens, no rate limiting, as requested.
  */
 export const loginHandler = asyncHandler(async (req, res) => {
@@ -19,7 +19,7 @@ export const loginHandler = asyncHandler(async (req, res) => {
             m.branch_id, m.status, m.login_password,
             b.name_en AS branch_name, s.name_en AS society_name,
             s.currency_code
-       FROM c_members m
+       FROM b_members m
        JOIN a_societies s ON s.id = m.society_id
   LEFT JOIN a_branches b ON b.id = m.branch_id
       WHERE lower(m.member_no) = lower($1)`,
@@ -36,7 +36,7 @@ export const loginHandler = asyncHandler(async (req, res) => {
   }
 
   await query(
-    `INSERT INTO c_member_login
+    `INSERT INTO b_member_login
        (society_id, branch_id, user_id, status, created_by, updated_by)
      VALUES ($1, $2, $3, 'Login', $3, $3)`,
     [member.society_id, member.branch_id, member.id],

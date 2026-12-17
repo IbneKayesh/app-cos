@@ -10,10 +10,6 @@ const CONSTRAINTS_FILE = '99_constraints';
 
 // Numbering is calculated at run time from the existing rows (numbers.js), so
 // the old sequence files are not part of the schema anymore.
-const SKIP_FILES = new Set([
-  '4.2_number_sequences.sql',
-  '4.3_drop_number_sequences.sql',
-]);
 
 const fresh = process.argv.includes('--fresh');
 
@@ -35,27 +31,37 @@ async function migrate() {
     if (fresh) {
       await client.query(`
         DROP TABLE IF EXISTS
-          b_notifications, b_approval_requests,
-          c_member_login, a_user_login,
-          b_audit_logs,
-          c_member_group_payouts, c_member_group_deposits,
-          c_member_group_members, c_member_groups,
-          c_loan_penalties, c_loan_schedules, c_loan_accounts, c_fdr_accounts,
-          c_dps_schedules, c_dps_accounts, c_savings_accounts,
-          c_members, a_expense_categories, b_expense_categories,
-          b_journal_lines, b_journal_entries, b_parties,
-          a_accounting_periods, b_accounting_periods,
-          a_financial_years, b_financial_years,
-          a_branches_coa, b_branches_coa,
-          a_chart_of_accounts, b_chart_of_accounts,
-          a_products, a_branches, a_societies
+          a_societies,
+          a_branches,
+          b_financial_years,
+          b_accounting_periods,
+          b_chart_of_accounts,
+          b_branches_coa,
+          b_products,
+          b_expense_categories,
+          b_members,
+          b_member_login,
+          c_expense_cat_branch,
+          c_savings_accounts,
+          c_dps_accounts,
+          c_fdr_accounts,
+          c_loan_accounts,
+          c_parties,
+          d_journal_entries,
+          d_journal_lines,
+          e_dps_schedules,
+          e_loan_schedules,
+          e_loan_penalties,
+          f_approval_requests,
+          f_notifications,
+          g_audit_logs,
+          h_member_groups,
+          h_member_group_members,
+          h_member_group_deposits,
+          h_member_group_payouts
         CASCADE
       `);
-      await client.query(`
-        DROP SEQUENCE IF EXISTS
-          seq_member_no, seq_member_account_no, seq_product_code, seq_fdr_no,
-          seq_loan_no, seq_expense_category_code, seq_journal_no
-      `);
+
       await client.query('DELETE FROM schema_migrations');
       console.log('Dropped existing tables (--fresh)');
     }
@@ -71,8 +77,13 @@ async function migrate() {
     const files = fs
       .readdirSync(SQL_DIR)
       .filter((file) => file.endsWith('.sql'))
-      .filter((file) => !SKIP_FILES.has(file))
       .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+
+    // Audit triggers need every table to exist, so run the audit file last.
+    const auditIndex = files.indexOf('7.1_audit_logs.sql');
+    if (auditIndex !== -1) {
+      files.push(files.splice(auditIndex, 1)[0]);
+    }
 
     files.push(CONSTRAINTS_FILE);
 

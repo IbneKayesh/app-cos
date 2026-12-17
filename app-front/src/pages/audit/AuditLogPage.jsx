@@ -29,6 +29,7 @@ function pretty(value) {
 
 export default function AuditLogPage() {
   const audit = useAuditLogs();
+  const { pgView, pgName, isBusy, error, listData, formData } = audit;
   const [table, setTable] = useState('');
   const [action, setAction] = useState('');
 
@@ -45,10 +46,13 @@ export default function AuditLogPage() {
     <>
       <PageCard>
         <PageCardHeader
-          title="Audit Logs"
-          subtitle="Every database change, by branch, with its before and after values"
+          title={pgName.title}
+          subtitle={pgName.subtitle}
         />
 
+        {pgView === "form" ? (
+          <PageCardBody />
+        ) : (
         <PageCardBody>
           <div className="table-filters">
             <Dropdown
@@ -77,6 +81,7 @@ export default function AuditLogPage() {
             onRowClick={audit.openEntry}
           />
         </PageCardBody>
+        )}
       </PageCard>
 
       {audit.selected && (

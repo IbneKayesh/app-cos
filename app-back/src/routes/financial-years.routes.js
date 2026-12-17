@@ -1,5 +1,6 @@
 import { Router } from "express";
-import { query } from "../config/db.js";
+import { query, withTransaction } from "../config/db.js";
+import { env } from "../config/env.js";
 import { ApiError, asyncHandler } from "../utils/http.js";
 import { validateDateRange } from "../utils/dates.js";
 import { validateBody } from "../utils/validateBody.js";
@@ -22,7 +23,7 @@ financialYearsRoutes.post(
     const params = [society_id];
 
     const sql = `SELECT t.*
-      FROM a_financial_years t
+      FROM b_financial_years t
       WHERE t.society_id = $1
       ORDER BY t.start_date DESC`;
     const result = await query(sql, params);
@@ -54,7 +55,7 @@ financialYearsRoutes.post(
     } = reqBody;
 
     const result = await query(
-      `INSERT INTO a_financial_years (society_id, year_name, start_date, end_date, is_current, status, created_by, updated_by)
+      `INSERT INTO b_financial_years (society_id, year_name, start_date, end_date, is_current, status, created_by, updated_by)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
        RETURNING id`,
       [
@@ -99,7 +100,7 @@ financialYearsRoutes.post(
     } = reqBody;
 
     const result = await query(
-      `UPDATE a_financial_years
+      `UPDATE b_financial_years
           SET society_id = $1,
               year_name = $2,
               start_date = $3,
@@ -135,11 +136,45 @@ financialYearsRoutes.post(
 );
 
 financialYearsRoutes.post(
+  "/close",
+  asyncHandler(async (req, res) => {
+    const { id, user_id } = req.body ?? {};
+    if (!id) throw new ApiError(400, "id is required");
+    const closed = await withTransaction(async (client) => {
+      const year = await client.query(
+        `UPDATE b_financial_years
+            SET status = 'Closed', is_current = false,
+                updated_by = $1, updated_at = now()
+          WHERE id = $2
+          RETURNING id, year_name, status`,
+        [user_id || env.systemUserId, id],
+      );
+      if (!year.rows[0]) throw new ApiError(404, "Record not found");
+      await client.query(
+        `UPDATE b_accounting_periods
+            SET status = 'Closed', updated_by = $1, updated_at = now()
+          WHERE financial_year_id = $2`,
+        [user_id || env.systemUserId, id],
+      );
+      return year.rows[0];
+    });
+    res.json({
+      data: closed,
+      meta: {
+        success: true,
+        message: `${closed.year_name} closed successfully`,
+        rows: 1,
+      },
+    });
+  }),
+);
+
+financialYearsRoutes.post(
   "/delete",
   asyncHandler(async (req, res) => {
     const { id } = req.body ?? {};
     if (!id) throw new ApiError(400, "id is required");
-    const result = await query(`DELETE FROM a_financial_years WHERE id = $1`, [
+    const result = await query(`DELETE FROM b_financial_years WHERE id = $1`, [
       id,
     ]);
     if (!result.rowCount) throw new ApiError(404, "Record not found");

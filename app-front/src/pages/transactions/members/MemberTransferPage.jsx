@@ -13,29 +13,26 @@ import MemberTransferView from './MemberTransferView.jsx';
 /** Savings transfer between one member and another. */
 export default function MemberTransferPage() {
   const transfer = useMemberTransfer();
+  const { pgView, pgName, isBusy, error, listData, formData } = transfer;
 
   return (
     <>
       <PageCard>
         <PageCardHeader
-          title={transfer.formData ? 'New Member to Member Transfer' : 'Member Transfers'}
-          subtitle={
-            transfer.formData
-              ? 'Move savings from one member to another through their sub-ledgers'
-              : 'Savings transfers posted between members'
-          }
+          title={pgName.title}
+          subtitle={pgName.subtitle}
           actions={
-            transfer.formData ? (
+            pgView === "form" ? (
               <Button
                 variant="secondary"
                 size="sm"
                 icon={<IconArrowLeft />}
-                onClick={transfer.closeTransfer}
+                onClick={transfer.handleClose}
               >
                 Back to list
               </Button>
             ) : (
-              <Button size="sm" icon={<IconPlus />} onClick={transfer.openTransfer}>
+              <Button size="sm" icon={<IconPlus />} onClick={transfer.handleCreate}>
                 New member transfer
               </Button>
             )
@@ -43,9 +40,9 @@ export default function MemberTransferPage() {
         />
 
         <PageCardBody>
-          {transfer.formData ? (
+          {pgView === "form" ? (
             <MemberTransferForm
-              values={transfer.formData}
+              values={formData}
               onChange={transfer.handleChange}
               accounts={transfer.accounts}
             />
@@ -58,11 +55,11 @@ export default function MemberTransferPage() {
           )}
         </PageCardBody>
 
-        {transfer.formData && (
+        {pgView === "form" && (
           <PageCardFooter
             right={
               <>
-                <Button variant="secondary" onClick={transfer.closeTransfer}>
+                <Button variant="secondary" onClick={transfer.handleClose}>
                   Cancel
                 </Button>
                 <Button icon={<IconCheck />} onClick={transfer.handleSubmit} disabled={transfer.isBusy}>

@@ -25,12 +25,9 @@ export default function LoanForm({
   products,
   savingsAccounts,
 }) {
-  const savingsOptions = (savingsAccounts ?? [])
-    .filter((row) => !values.member_id || row.member_id === values.member_id)
-    .map((row) => ({
-      value: row.id,
-      label: `${row.savings_account_no}${row.member_name ? ` — ${row.member_name}` : ''}`,
-    }));
+  const savingsOptions = (savingsAccounts ?? []).filter(
+    (row) => !values.member_id || row.member_id === values.member_id,
+  );
 
   return (
     <FormGrid>
@@ -41,6 +38,9 @@ export default function LoanForm({
           options={branches}
           value={values.branch_id ?? ''}
           onChange={(event) => onChange('branch_id', event.target.value)}
+          optionValue="id"
+          optionLabel="name_en"
+          optionGrid="branch_code:No,name_en:Name,address_en:Address"
         />
       </FormColumn>
 
@@ -51,6 +51,9 @@ export default function LoanForm({
           options={members}
           value={values.member_id ?? ''}
           onChange={(event) => onChange('member_id', event.target.value)}
+          optionValue="id"
+          optionLabel="name_en"
+          optionGrid="member_no:No,name_en:Name"
         />
       </FormColumn>
 
@@ -61,6 +64,9 @@ export default function LoanForm({
           options={products}
           value={values.product_id ?? ''}
           onChange={(event) => onChange('product_id', event.target.value)}
+          optionValue="id"
+          optionLabel="name_en"
+          optionGrid="product_code:No,name_en:Name"
         />
       </FormColumn>
 
@@ -76,10 +82,14 @@ export default function LoanForm({
       <FormColumn span={4}>
         <Dropdown
           label="Linked Savings Account"
+          required
           options={savingsOptions}
           value={values.savings_id ?? ''}
-          placeholder="Optional"
+          placeholder="Select savings account"
           onChange={(event) => onChange('savings_id', event.target.value)}
+          optionValue="id"
+          optionLabel="savings_account_no"
+          optionGrid="savings_account_no:No,member_name:Member Name"
         />
       </FormColumn>
 

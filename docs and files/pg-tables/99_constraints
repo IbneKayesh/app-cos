@@ -1,37 +1,274 @@
-create all fk constrains-
-file name               table name              foreign keys
-1.1_societies           a_societies
-1.2_branches            a_branches              society_id
+-- 99 constraints
+-- All foreign keys for the tables in this folder.
+-- Tables 8.x (h_member_group_*) already declare their foreign keys inline.
 
-2.1_financial_years     b_financial_years       society_id
-2.2_accounting_periods  b_accounting_periods    society_id, financial_year_id
-2.3_chart_of_accounts   b_chart_of_accounts     society_id
-2.4_branches_coa        b_branches_coa          branch_id, chart_of_accounts_id
-2.5_products            b_products              society_id, chart_of_accounts_id
-2.6_expense_categories  b_expense_categories    society_id
-2.8_members             b_members               society_id, branch_id
-2.9_member_login        b_member_login          society_id, branch_id, member_id
+BEGIN;
 
-3.1_expense_cat_branch  c_expense_cat_branch    society_id, branch_id, category_id, chart_of_accounts_id, party_id (nullable)
-3.2_savings_accounts    c_savings_accounts      society_id, branch_id, member_id, product_id, chart_of_accounts_id, party_id (nullable)
-3.3_dps_accounts        c_dps_accounts          society_id, branch_id, member_id, product_id, chart_of_accounts_id, party_id (nullable), savings_id
-3.5_fdr_accounts        c_fdr_accounts          society_id, branch_id, member_id, product_id, chart_of_accounts_id, party_id (nullable), savings_id
-3.6_loan_accounts       c_loan_accounts         society_id, branch_id, member_id, product_id, chart_of_accounts_id, party_id (nullable), savings_id
-3.7_parties             c_parties               society_id, branch_id, chart_of_accounts_id, account_id
+-- 1.2 branches
+ALTER TABLE a_branches
+  ADD CONSTRAINT fk_a_branches_society_id
+  FOREIGN KEY (society_id) REFERENCES a_societies (id) ON DELETE RESTRICT;
 
-4.1_journal_entries     d_journal_entries       society_id, branch_id, financial_year_id, accounting_period_id
-4.2_journal_lines       d_journal_lines         society_id, branch_id, journal_entry_id, account_id, party_id
+-- 2.1 financial years
+ALTER TABLE b_financial_years
+  ADD CONSTRAINT fk_b_financial_years_society_id
+  FOREIGN KEY (society_id) REFERENCES a_societies (id) ON DELETE RESTRICT;
 
-5.1_dps_schedules       e_dps_schedules         society_id, branch_id, account_id, journal_entry_id (nullable)
-5.2_loan_schedules      e_loan_schedules        society_id, branch_id, account_id, journal_entry_id (nullable)
-5.3_loan_penalties      e_loan_penalties        society_id, branch_id, account_id, journal_entry_id (nullable)
+-- 2.2 accounting periods
+ALTER TABLE b_accounting_periods
+  ADD CONSTRAINT fk_b_accounting_periods_society_id
+  FOREIGN KEY (society_id) REFERENCES a_societies (id) ON DELETE RESTRICT;
+ALTER TABLE b_accounting_periods
+  ADD CONSTRAINT fk_b_accounting_periods_financial_year_id
+  FOREIGN KEY (financial_year_id) REFERENCES b_financial_years (id) ON DELETE RESTRICT;
 
-6.1_approval_requests   f_approval_requests     society_id, branch_id
-6.2_notifications       f_notifications         society_id, branch_id, member_id 
+-- 2.3 chart of accounts
+ALTER TABLE b_chart_of_accounts
+  ADD CONSTRAINT fk_b_chart_of_accounts_society_id
+  FOREIGN KEY (society_id) REFERENCES a_societies (id) ON DELETE RESTRICT;
 
-7.1_audit_logs          g_audit_logs
+-- 2.4 branches coa
+ALTER TABLE b_branches_coa
+  ADD CONSTRAINT fk_b_branches_coa_branch_id
+  FOREIGN KEY (branch_id) REFERENCES a_branches (id) ON DELETE RESTRICT;
+ALTER TABLE b_branches_coa
+  ADD CONSTRAINT fk_b_branches_coa_chart_of_accounts_id
+  FOREIGN KEY (chart_of_accounts_id) REFERENCES b_chart_of_accounts (id) ON DELETE RESTRICT;
 
-8.1_member_groups           h_member_groups
-8.2_member_group_members    h_member_group_members
-8.3_member_group_deposits   h_member_group_deposits
-8.4_member_group_payouts    h_member_group_payouts
+-- 2.5 products
+ALTER TABLE b_products
+  ADD CONSTRAINT fk_b_products_society_id
+  FOREIGN KEY (society_id) REFERENCES a_societies (id) ON DELETE RESTRICT;
+ALTER TABLE b_products
+  ADD CONSTRAINT fk_b_products_chart_of_accounts_id
+  FOREIGN KEY (chart_of_accounts_id) REFERENCES b_chart_of_accounts (id) ON DELETE RESTRICT;
+
+-- 2.6 expense categories
+ALTER TABLE b_expense_categories
+  ADD CONSTRAINT fk_b_expense_categories_society_id
+  FOREIGN KEY (society_id) REFERENCES a_societies (id) ON DELETE RESTRICT;
+
+-- 2.8 members
+ALTER TABLE b_members
+  ADD CONSTRAINT fk_b_members_society_id
+  FOREIGN KEY (society_id) REFERENCES a_societies (id) ON DELETE RESTRICT;
+ALTER TABLE b_members
+  ADD CONSTRAINT fk_b_members_branch_id
+  FOREIGN KEY (branch_id) REFERENCES a_branches (id) ON DELETE RESTRICT;
+
+-- 2.9 member login (user_id stores the member id)
+ALTER TABLE b_member_login
+  ADD CONSTRAINT fk_b_member_login_society_id
+  FOREIGN KEY (society_id) REFERENCES a_societies (id) ON DELETE RESTRICT;
+ALTER TABLE b_member_login
+  ADD CONSTRAINT fk_b_member_login_branch_id
+  FOREIGN KEY (branch_id) REFERENCES a_branches (id) ON DELETE RESTRICT;
+ALTER TABLE b_member_login
+  ADD CONSTRAINT fk_b_member_login_user_id
+  FOREIGN KEY (user_id) REFERENCES b_members (id) ON DELETE RESTRICT;
+
+-- 3.1 expense category branch
+ALTER TABLE c_expense_cat_branch
+  ADD CONSTRAINT fk_c_expense_cat_branch_society_id
+  FOREIGN KEY (society_id) REFERENCES a_societies (id) ON DELETE RESTRICT;
+ALTER TABLE c_expense_cat_branch
+  ADD CONSTRAINT fk_c_expense_cat_branch_branch_id
+  FOREIGN KEY (branch_id) REFERENCES a_branches (id) ON DELETE RESTRICT;
+ALTER TABLE c_expense_cat_branch
+  ADD CONSTRAINT fk_c_expense_cat_branch_category_id
+  FOREIGN KEY (category_id) REFERENCES b_expense_categories (id) ON DELETE RESTRICT;
+ALTER TABLE c_expense_cat_branch
+  ADD CONSTRAINT fk_c_expense_cat_branch_chart_of_accounts_id
+  FOREIGN KEY (chart_of_accounts_id) REFERENCES b_chart_of_accounts (id) ON DELETE RESTRICT;
+ALTER TABLE c_expense_cat_branch
+  ADD CONSTRAINT fk_c_expense_cat_branch_party_id
+  FOREIGN KEY (party_id) REFERENCES c_parties (id) ON DELETE SET NULL;
+
+-- 3.2 savings accounts
+ALTER TABLE c_savings_accounts
+  ADD CONSTRAINT fk_c_savings_accounts_society_id
+  FOREIGN KEY (society_id) REFERENCES a_societies (id) ON DELETE RESTRICT;
+ALTER TABLE c_savings_accounts
+  ADD CONSTRAINT fk_c_savings_accounts_branch_id
+  FOREIGN KEY (branch_id) REFERENCES a_branches (id) ON DELETE RESTRICT;
+ALTER TABLE c_savings_accounts
+  ADD CONSTRAINT fk_c_savings_accounts_member_id
+  FOREIGN KEY (member_id) REFERENCES b_members (id) ON DELETE RESTRICT;
+ALTER TABLE c_savings_accounts
+  ADD CONSTRAINT fk_c_savings_accounts_product_id
+  FOREIGN KEY (product_id) REFERENCES b_products (id) ON DELETE RESTRICT;
+ALTER TABLE c_savings_accounts
+  ADD CONSTRAINT fk_c_savings_accounts_chart_of_accounts_id
+  FOREIGN KEY (chart_of_accounts_id) REFERENCES b_chart_of_accounts (id) ON DELETE SET NULL;
+ALTER TABLE c_savings_accounts
+  ADD CONSTRAINT fk_c_savings_accounts_sub_ledger_id
+  FOREIGN KEY (sub_ledger_id) REFERENCES c_parties (id) ON DELETE SET NULL;
+
+-- 3.3 DPS accounts
+ALTER TABLE c_dps_accounts
+  ADD CONSTRAINT fk_c_dps_accounts_society_id
+  FOREIGN KEY (society_id) REFERENCES a_societies (id) ON DELETE RESTRICT;
+ALTER TABLE c_dps_accounts
+  ADD CONSTRAINT fk_c_dps_accounts_branch_id
+  FOREIGN KEY (branch_id) REFERENCES a_branches (id) ON DELETE RESTRICT;
+ALTER TABLE c_dps_accounts
+  ADD CONSTRAINT fk_c_dps_accounts_member_id
+  FOREIGN KEY (member_id) REFERENCES b_members (id) ON DELETE RESTRICT;
+ALTER TABLE c_dps_accounts
+  ADD CONSTRAINT fk_c_dps_accounts_product_id
+  FOREIGN KEY (product_id) REFERENCES b_products (id) ON DELETE RESTRICT;
+ALTER TABLE c_dps_accounts
+  ADD CONSTRAINT fk_c_dps_accounts_chart_of_accounts_id
+  FOREIGN KEY (chart_of_accounts_id) REFERENCES b_chart_of_accounts (id) ON DELETE SET NULL;
+ALTER TABLE c_dps_accounts
+  ADD CONSTRAINT fk_c_dps_accounts_sub_ledger_id
+  FOREIGN KEY (sub_ledger_id) REFERENCES c_parties (id) ON DELETE SET NULL;
+ALTER TABLE c_dps_accounts
+  ADD CONSTRAINT fk_c_dps_accounts_savings_id
+  FOREIGN KEY (savings_id) REFERENCES c_savings_accounts (id) ON DELETE SET NULL;
+
+-- 3.5 FDR accounts
+ALTER TABLE c_fdr_accounts
+  ADD CONSTRAINT fk_c_fdr_accounts_society_id
+  FOREIGN KEY (society_id) REFERENCES a_societies (id) ON DELETE RESTRICT;
+ALTER TABLE c_fdr_accounts
+  ADD CONSTRAINT fk_c_fdr_accounts_branch_id
+  FOREIGN KEY (branch_id) REFERENCES a_branches (id) ON DELETE RESTRICT;
+ALTER TABLE c_fdr_accounts
+  ADD CONSTRAINT fk_c_fdr_accounts_member_id
+  FOREIGN KEY (member_id) REFERENCES b_members (id) ON DELETE RESTRICT;
+ALTER TABLE c_fdr_accounts
+  ADD CONSTRAINT fk_c_fdr_accounts_product_id
+  FOREIGN KEY (product_id) REFERENCES b_products (id) ON DELETE RESTRICT;
+ALTER TABLE c_fdr_accounts
+  ADD CONSTRAINT fk_c_fdr_accounts_chart_of_accounts_id
+  FOREIGN KEY (chart_of_accounts_id) REFERENCES b_chart_of_accounts (id) ON DELETE SET NULL;
+ALTER TABLE c_fdr_accounts
+  ADD CONSTRAINT fk_c_fdr_accounts_sub_ledger_id
+  FOREIGN KEY (sub_ledger_id) REFERENCES c_parties (id) ON DELETE SET NULL;
+ALTER TABLE c_fdr_accounts
+  ADD CONSTRAINT fk_c_fdr_accounts_savings_id
+  FOREIGN KEY (savings_id) REFERENCES c_savings_accounts (id) ON DELETE SET NULL;
+
+-- 3.6 loan accounts
+ALTER TABLE c_loan_accounts
+  ADD CONSTRAINT fk_c_loan_accounts_society_id
+  FOREIGN KEY (society_id) REFERENCES a_societies (id) ON DELETE RESTRICT;
+ALTER TABLE c_loan_accounts
+  ADD CONSTRAINT fk_c_loan_accounts_branch_id
+  FOREIGN KEY (branch_id) REFERENCES a_branches (id) ON DELETE RESTRICT;
+ALTER TABLE c_loan_accounts
+  ADD CONSTRAINT fk_c_loan_accounts_member_id
+  FOREIGN KEY (member_id) REFERENCES b_members (id) ON DELETE RESTRICT;
+ALTER TABLE c_loan_accounts
+  ADD CONSTRAINT fk_c_loan_accounts_product_id
+  FOREIGN KEY (product_id) REFERENCES b_products (id) ON DELETE RESTRICT;
+ALTER TABLE c_loan_accounts
+  ADD CONSTRAINT fk_c_loan_accounts_chart_of_accounts_id
+  FOREIGN KEY (chart_of_accounts_id) REFERENCES b_chart_of_accounts (id) ON DELETE SET NULL;
+ALTER TABLE c_loan_accounts
+  ADD CONSTRAINT fk_c_loan_accounts_sub_ledger_id
+  FOREIGN KEY (sub_ledger_id) REFERENCES c_parties (id) ON DELETE SET NULL;
+ALTER TABLE c_loan_accounts
+  ADD CONSTRAINT fk_c_loan_accounts_savings_id
+  FOREIGN KEY (savings_id) REFERENCES c_savings_accounts (id) ON DELETE SET NULL;
+
+-- 3.7 parties
+-- account_id is polymorphic (member, employee or savings account), so it has no single FK.
+ALTER TABLE c_parties
+  ADD CONSTRAINT fk_c_parties_society_id
+  FOREIGN KEY (society_id) REFERENCES a_societies (id) ON DELETE RESTRICT;
+ALTER TABLE c_parties
+  ADD CONSTRAINT fk_c_parties_branch_id
+  FOREIGN KEY (branch_id) REFERENCES a_branches (id) ON DELETE RESTRICT;
+ALTER TABLE c_parties
+  ADD CONSTRAINT fk_c_parties_chart_of_accounts_id
+  FOREIGN KEY (chart_of_accounts_id) REFERENCES b_chart_of_accounts (id) ON DELETE SET NULL;
+
+-- 4.1 journal entries
+ALTER TABLE d_journal_entries
+  ADD CONSTRAINT fk_d_journal_entries_society_id
+  FOREIGN KEY (society_id) REFERENCES a_societies (id) ON DELETE RESTRICT;
+ALTER TABLE d_journal_entries
+  ADD CONSTRAINT fk_d_journal_entries_branch_id
+  FOREIGN KEY (branch_id) REFERENCES a_branches (id) ON DELETE RESTRICT;
+ALTER TABLE d_journal_entries
+  ADD CONSTRAINT fk_d_journal_entries_financial_year_id
+  FOREIGN KEY (financial_year_id) REFERENCES b_financial_years (id) ON DELETE RESTRICT;
+ALTER TABLE d_journal_entries
+  ADD CONSTRAINT fk_d_journal_entries_accounting_period_id
+  FOREIGN KEY (accounting_period_id) REFERENCES b_accounting_periods (id) ON DELETE RESTRICT;
+
+-- 4.2 journal lines
+ALTER TABLE d_journal_lines
+  ADD CONSTRAINT fk_d_journal_lines_society_id
+  FOREIGN KEY (society_id) REFERENCES a_societies (id) ON DELETE RESTRICT;
+ALTER TABLE d_journal_lines
+  ADD CONSTRAINT fk_d_journal_lines_branch_id
+  FOREIGN KEY (branch_id) REFERENCES a_branches (id) ON DELETE RESTRICT;
+ALTER TABLE d_journal_lines
+  ADD CONSTRAINT fk_d_journal_lines_journal_entry_id
+  FOREIGN KEY (journal_entry_id) REFERENCES d_journal_entries (id) ON DELETE RESTRICT;
+ALTER TABLE d_journal_lines
+  ADD CONSTRAINT fk_d_journal_lines_account_id
+  FOREIGN KEY (account_id) REFERENCES b_chart_of_accounts (id) ON DELETE RESTRICT;
+ALTER TABLE d_journal_lines
+  ADD CONSTRAINT fk_d_journal_lines_party_id
+  FOREIGN KEY (party_id) REFERENCES c_parties (id) ON DELETE RESTRICT;
+
+-- 5.1 DPS schedules
+ALTER TABLE e_dps_schedules
+  ADD CONSTRAINT fk_e_dps_schedules_society_id
+  FOREIGN KEY (society_id) REFERENCES a_societies (id) ON DELETE RESTRICT;
+ALTER TABLE e_dps_schedules
+  ADD CONSTRAINT fk_e_dps_schedules_branch_id
+  FOREIGN KEY (branch_id) REFERENCES a_branches (id) ON DELETE RESTRICT;
+ALTER TABLE e_dps_schedules
+  ADD CONSTRAINT fk_e_dps_schedules_dps_account_id
+  FOREIGN KEY (dps_account_id) REFERENCES c_dps_accounts (id) ON DELETE RESTRICT;
+
+-- 5.2 loan schedules
+ALTER TABLE e_loan_schedules
+  ADD CONSTRAINT fk_e_loan_schedules_society_id
+  FOREIGN KEY (society_id) REFERENCES a_societies (id) ON DELETE RESTRICT;
+ALTER TABLE e_loan_schedules
+  ADD CONSTRAINT fk_e_loan_schedules_branch_id
+  FOREIGN KEY (branch_id) REFERENCES a_branches (id) ON DELETE RESTRICT;
+ALTER TABLE e_loan_schedules
+  ADD CONSTRAINT fk_e_loan_schedules_loan_account_id
+  FOREIGN KEY (loan_account_id) REFERENCES c_loan_accounts (id) ON DELETE RESTRICT;
+
+-- 5.3 loan penalties
+ALTER TABLE e_loan_penalties
+  ADD CONSTRAINT fk_e_loan_penalties_society_id
+  FOREIGN KEY (society_id) REFERENCES a_societies (id) ON DELETE RESTRICT;
+ALTER TABLE e_loan_penalties
+  ADD CONSTRAINT fk_e_loan_penalties_branch_id
+  FOREIGN KEY (branch_id) REFERENCES a_branches (id) ON DELETE RESTRICT;
+ALTER TABLE e_loan_penalties
+  ADD CONSTRAINT fk_e_loan_penalties_loan_account_id
+  FOREIGN KEY (loan_account_id) REFERENCES c_loan_accounts (id) ON DELETE RESTRICT;
+ALTER TABLE e_loan_penalties
+  ADD CONSTRAINT fk_e_loan_penalties_journal_entry_id
+  FOREIGN KEY (journal_entry_id) REFERENCES d_journal_entries (id) ON DELETE SET NULL;
+
+-- 6.1 approval requests
+ALTER TABLE f_approval_requests
+  ADD CONSTRAINT fk_f_approval_requests_society_id
+  FOREIGN KEY (society_id) REFERENCES a_societies (id) ON DELETE RESTRICT;
+ALTER TABLE f_approval_requests
+  ADD CONSTRAINT fk_f_approval_requests_branch_id
+  FOREIGN KEY (branch_id) REFERENCES a_branches (id) ON DELETE SET NULL;
+
+-- 6.2 notifications (user_id stores the recipient member id)
+ALTER TABLE f_notifications
+  ADD CONSTRAINT fk_f_notifications_society_id
+  FOREIGN KEY (society_id) REFERENCES a_societies (id) ON DELETE RESTRICT;
+ALTER TABLE f_notifications
+  ADD CONSTRAINT fk_f_notifications_branch_id
+  FOREIGN KEY (branch_id) REFERENCES a_branches (id) ON DELETE SET NULL;
+ALTER TABLE f_notifications
+  ADD CONSTRAINT fk_f_notifications_user_id
+  FOREIGN KEY (user_id) REFERENCES b_members (id) ON DELETE SET NULL;
+
+COMMIT;

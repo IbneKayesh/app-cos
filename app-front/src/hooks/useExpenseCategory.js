@@ -15,6 +15,11 @@ export function useExpenseCategory() {
   const [listData, setListData] = useState([]);
   const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState('');
+  const [pgView, setPgView] = useState('list');
+  const [pgName, setPgName] = useState({
+    title: 'Expense Category List',
+    subtitle: 'Registered expense categories',
+  });
   const [ledgerOptions, setLedgerOptions] = useState([]);
 
   const [formData, setFormData] = useState({});
@@ -28,8 +33,8 @@ export function useExpenseCategory() {
     setIsBusy(true);
     setError('');
     try {
-      const payload = await api.post(`/expense-categories/get-all`, { limit: 200 });
-      setListData(payload.data);
+      const resp = await api.post(`/expense-categories/get-all`);
+      setListData(resp.data);
     } catch (loadError) {
       setError(loadError.message);
     } finally {
@@ -41,34 +46,50 @@ export function useExpenseCategory() {
     getAll();
   }, [getAll]);
 
-  useEffect(() => {
-    api
-      .post('/chart-of-accounts/get-all', { limit: 200 })
-      .then((payload) =>
-        setLedgerOptions(
-          payload.data.map((row) => ({
-            value: row.id,
-            label: `${row.account_code} — ${row.name_en ?? ''}`,
-          })),
-        ),
-      )
-      .catch(() => {});
-  }, []);
-
-  const handleCreate = () => {
-    setFormData(toFormValues({}, expenseCategories));
+  const handleGetCoa = async () => {
+    setIsBusy(true);
     setError('');
+    try {
+      const resp = await api.post('/chart-of-accounts/get-all');
+      setLedgerOptions(resp.data);
+    } catch (loadError) {
+      setError(loadError.message);
+    } finally {
+      setIsBusy(false);
+    }
   };
 
-  const handleEdit = (row) => {
-    setFormData({ ...toFormValues(row, expenseCategories), id: row.id });
+  const handleCreate = async () => {
+    setFormData(toFormValues({}, expenseCategories));
+    setPgView('form');
+    setPgName({
+      title: 'New Expense Category',
+      subtitle: 'Map the category to an expense ledger',
+    });
     setError('');
+    await handleGetCoa();
+  };
+
+  const handleEdit = async (row) => {
+    setFormData({ ...toFormValues(row, expenseCategories), id: row.id });
+    setPgView('form');
+    setPgName({
+      title: 'Edit Expense Category',
+      subtitle: 'Map the category to an expense ledger',
+    });
+    setError('');
+    await handleGetCoa();
   };
 
   const handleClose = () => {
     setIsBusy(false);
     setError('');
     setFormData(null);
+    setPgView('list');
+    setPgName({
+      title: 'Expense Category List',
+      subtitle: 'Registered expense categories',
+    });
   };
 
   const handleChange = (name, value) =>
@@ -124,10 +145,13 @@ export function useExpenseCategory() {
   };
 
   return {
-    listData,
+    pgView,
+    pgName,
     isBusy,
-    ledgerOptions,
+    error,
+    listData,
     formData,
+    ledgerOptions,
     handleCreate,
     handleEdit,
     handleClose,

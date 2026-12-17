@@ -11,13 +11,13 @@ export const CATEGORY_PREFIX = {
  * the existing numbers, taking the highest one and adding 1. Numbering is
  * therefore independent per society: every society starts at 1.
  *
- *   nextNumber(query, { table: 'c_members', column: 'member_no',
+ *   nextNumber(query, { table: 'b_members', column: 'member_no',
  *     prefix: 'MEM', pad: 3, societyId })                       -> MEM-003
  *
  * Transaction numbers also carry the voucher date as dd-mm-yy and restart each
  * day because the lookup is restricted to that journal date:
  *
- *   nextNumber(query, { table: 'b_journal_entries', column: 'journal_no',
+ *   nextNumber(query, { table: 'd_journal_entries', column: 'journal_no',
  *     prefix: 'JV', pad: 4, societyId, date: '2026-12-11',
  *     filterColumn: 'journal_date', filterValue: '2026-12-11',
  *     includeDate: true })                             -> JV-11-12-26-0001

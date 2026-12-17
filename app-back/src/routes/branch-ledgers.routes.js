@@ -2,30 +2,25 @@ import { Router } from "express";
 import { query } from "../config/db.js";
 import { env } from "../config/env.js";
 import { ApiError, asyncHandler } from "../utils/http.js";
+import { validateBody } from "../utils/validateBody.js";
 
 export const branchLedgersRoutes = Router();
 
 const REQUIRED = ["branch_id", "chart_of_accounts_id", "status"];
 
-function validateBody(body) {
-  const missing = REQUIRED.filter(
-    (column) =>
-      body[column] === undefined ||
-      body[column] === null ||
-      body[column] === "",
-  );
-  if (missing.length) return missing.join(", ");
-}
 //add validation on create/update same branch === chart-of-accounts can't be twice
 branchLedgersRoutes.post(
   "/get-all",
   asyncHandler(async (req, res) => {
     const reqBody = req.body ?? {};
-    const params = [];
+    const { society_id, branch_id } = reqBody;
+    const params = [society_id, branch_id];
     const sql = `SELECT t.*, a.name_en AS account_name, a.account_code, b.name_en AS branch_name
-              FROM a_branches_coa t
-              LEFT JOIN a_chart_of_accounts a ON a.id = t.chart_of_accounts_id
-              LEFT JOIN a_branches b ON b.id = t.branch_id`;
+              FROM b_branches_coa t
+              LEFT JOIN b_chart_of_accounts a ON a.id = t.chart_of_accounts_id
+              LEFT JOIN a_branches b ON b.id = t.branch_id
+              WHERE b.society_id = $1
+              AND t.branch_id = $2`;
     const result = await query(sql, params);
     res.json({
       data: result.rows,
@@ -42,22 +37,12 @@ branchLedgersRoutes.post(
   "/create",
   asyncHandler(async (req, res) => {
     const reqBody = req.body ?? {};
-    const isValid = validateBody(reqBody);
-    if (isValid !== undefined) {
-      return res.json({
-        data: {},
-        meta: {
-          success: false,
-          message: isValid + " is missing",
-          rows: 0,
-        },
-      });
-    }
+    validateBody(REQUIRED, reqBody);
 
     const { branch_id, chart_of_accounts_id, status, user_id } = reqBody;
 
     const result = await query(
-      `INSERT INTO a_branches_coa (branch_id, chart_of_accounts_id, status, created_by, updated_by)
+      `INSERT INTO b_branches_coa (branch_id, chart_of_accounts_id, status, created_by, updated_by)
        VALUES ($1, $2, $3, $4, $5)
        RETURNING id`,
       [branch_id, chart_of_accounts_id, status, user_id, user_id],
@@ -77,18 +62,7 @@ branchLedgersRoutes.post(
   "/update",
   asyncHandler(async (req, res) => {
     const reqBody = req.body ?? {};
-    const isValid = validateBody(reqBody);
-
-    if (isValid !== undefined) {
-      return res.json({
-        data: {},
-        meta: {
-          success: false,
-          message: isValid + " is missing",
-          rows: 0,
-        },
-      });
-    }
+    validateBody(REQUIRED, reqBody);
 
     const { id } = reqBody;
     if (!id) throw new ApiError(400, "id is required");
@@ -96,7 +70,7 @@ branchLedgersRoutes.post(
     const { branch_id, chart_of_accounts_id, status, user_id } = reqBody;
 
     const result = await query(
-      `UPDATE a_branches_coa
+      `UPDATE b_branches_coa
           SET branch_id = $1,
               chart_of_accounts_id = $2,
               status = $3,
@@ -124,7 +98,7 @@ branchLedgersRoutes.post(
   asyncHandler(async (req, res) => {
     const { id } = req.body ?? {};
     if (!id) throw new ApiError(400, "id is required");
-    const result = await query(`DELETE FROM a_branches_coa WHERE id = $1`, [
+    const result = await query(`DELETE FROM b_branches_coa WHERE id = $1`, [
       id,
     ]);
     if (!result.rowCount) throw new ApiError(404, "Record not found");

@@ -17,7 +17,7 @@
   "savings_id": {
     "type": "string",
     "label": "Linked Savings Account",
-    "required": false
+    "required": true
   },
   "loan_account_no": {
     "type": "string",

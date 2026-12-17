@@ -12,8 +12,10 @@ const DURATION_UNIT_OPTIONS = [
 
 const FREQUENCY_OPTIONS = [
   { value: "On maturity", label: "On maturity" },
-  // { value: 'Monthly', label: 'Monthly' },
+  { value: "Monthly", label: "Monthly" },
   { value: "Quarterly", label: "Quarterly" },
+  { value: "Half-Yearly", label: "Half-Yearly" },
+  { value: "Yearly", label: "Yearly" },
 ];
 
 const STATUS_OPTIONS = [

@@ -3,6 +3,7 @@ import { query, withTransaction } from '../config/db.js';
 import { env } from '../config/env.js';
 import { ApiError, asyncHandler } from '../utils/http.js';
 import { nextNumber } from '../utils/numbers.js';
+import { validateBody } from '../utils/validateBody.js';
 
 export const memberGroupsRoutes = Router();
 
@@ -14,16 +15,6 @@ const REQUIRED = [
   'start_date',
   'status',
 ];
-
-function validateBody(body) {
-  const missing = REQUIRED.filter(
-    (column) =>
-      body[column] === undefined ||
-      body[column] === null ||
-      body[column] === '',
-  );
-  if (missing.length) return missing.join(', ');
-}
 
 function todayDate() {
   return new Date().toISOString().slice(0, 10);
@@ -47,22 +38,33 @@ function validateNumbers(body) {
 async function loadGroupRow(id) {
   const result = await query(
     `SELECT g.*, b.name_en AS branch_name,
-            (SELECT count(*)::int FROM c_member_group_members m
-              WHERE m.group_id = g.id AND m.status = 'Active') AS member_count,
-            (SELECT count(DISTINCT d.cycle_month)::int FROM c_member_group_deposits d
-              WHERE d.group_id = g.id) AS collected_months,
-            (SELECT count(*)::int FROM c_member_group_payouts p
-              WHERE p.group_id = g.id) AS paid_months,
+            coalesce(mc.member_count, 0)::int AS member_count,
+            coalesce(cd.collected_months, 0)::int AS collected_months,
+            coalesce(pc.paid_months, 0)::int AS paid_months,
             (g.share_value * g.member_limit) AS payout_amount
-       FROM c_member_groups g
+       FROM h_member_groups g
        LEFT JOIN a_branches b ON b.id = g.branch_id
+       LEFT JOIN (
+         SELECT group_id, count(*) AS member_count
+           FROM h_member_group_members
+          WHERE status = 'Active'
+          GROUP BY group_id
+       ) mc ON mc.group_id = g.id
+       LEFT JOIN (
+         SELECT group_id, count(DISTINCT cycle_month) AS collected_months
+           FROM h_member_group_deposits
+          GROUP BY group_id
+       ) cd ON cd.group_id = g.id
+       LEFT JOIN (
+         SELECT group_id, count(*) AS paid_months
+           FROM h_member_group_payouts
+          GROUP BY group_id
+       ) pc ON pc.group_id = g.id
       WHERE g.id = $1`,
     [id],
   );
   if (!result.rows[0]) throw new ApiError(404, 'Member group not found');
-  const row = result.rows[0];
-  delete row.__total;
-  return row;
+  return result.rows[0];
 }
 
 /** Full group view: members, the deposit matrix and the monthly winners. */
@@ -73,9 +75,9 @@ async function loadDetail(id) {
     `SELECT gm.id, gm.member_id, gm.joined_date, gm.status,
             m.member_no, m.name_en, m.phone, m.branch_id,
             p.cycle_month AS won_month
-       FROM c_member_group_members gm
-       JOIN c_members m ON m.id = gm.member_id
-       LEFT JOIN c_member_group_payouts p
+       FROM h_member_group_members gm
+       JOIN b_members m ON m.id = gm.member_id
+       LEFT JOIN h_member_group_payouts p
          ON p.group_id = gm.group_id AND p.winner_member_id = gm.member_id
       WHERE gm.group_id = $1
       ORDER BY gm.joined_date, m.member_no`,
@@ -84,7 +86,7 @@ async function loadDetail(id) {
 
   const deposits = await query(
     `SELECT member_id, cycle_month, amount, deposit_date, status
-       FROM c_member_group_deposits
+       FROM h_member_group_deposits
       WHERE group_id = $1
       ORDER BY cycle_month, member_id`,
     [id],
@@ -93,8 +95,8 @@ async function loadDetail(id) {
   const payouts = await query(
     `SELECT p.id, p.cycle_month, p.winner_member_id, p.payout_date, p.amount, p.status,
             m.member_no AS winner_member_no, m.name_en AS winner_name
-       FROM c_member_group_payouts p
-       JOIN c_members m ON m.id = p.winner_member_id
+       FROM h_member_group_payouts p
+       JOIN b_members m ON m.id = p.winner_member_id
       WHERE p.group_id = $1
       ORDER BY p.cycle_month`,
     [id],
@@ -139,83 +141,66 @@ async function loadDetail(id) {
   };
 }
 
-const getAllHandler = asyncHandler(async (req, res) => {
-  const reqBody = req.body ?? {};
+memberGroupsRoutes.post(
+  '/get-all',
+  asyncHandler(async (req, res) => {
+    const reqBody = req.body ?? {};
 
-  const page = Math.max(1, Number(reqBody.page) || 1);
-  const limit = Math.min(200, Math.max(1, Number(reqBody.limit) || 20));
-  const values = [];
-  const conditions = [];
+    const values = [];
+    const conditions = [];
 
-  if (reqBody.q) {
-    values.push(`%${reqBody.q}%`);
-    conditions.push(
-      `(g.group_no ILIKE $${values.length} OR g.group_name ILIKE $${values.length})`,
-    );
-  }
-  if (reqBody.society_id !== undefined && reqBody.society_id !== null && reqBody.society_id !== '') {
+    if (reqBody.q) {
+      values.push(`%${reqBody.q}%`);
+      conditions.push(
+        `(g.group_no ILIKE $${values.length} OR g.group_name ILIKE $${values.length})`,
+      );
+    }
     values.push(reqBody.society_id);
     conditions.push(`g.society_id = $${values.length}`);
-  }
-  if (reqBody.branch_id !== undefined && reqBody.branch_id !== null && reqBody.branch_id !== '') {
     values.push(reqBody.branch_id);
     conditions.push(`g.branch_id = $${values.length}`);
-  }
-  if (reqBody.status !== undefined && reqBody.status !== null && reqBody.status !== '') {
-    values.push(reqBody.status);
-    conditions.push(`g.status = $${values.length}`);
-  }
+    if (reqBody.status !== undefined && reqBody.status !== null && reqBody.status !== '') {
+      values.push(reqBody.status);
+      conditions.push(`g.status = $${values.length}`);
+    }
 
-  const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
-  const result = await query(
-    `SELECT g.*, b.name_en AS branch_name,
-            (SELECT count(*)::int FROM c_member_group_members m
-              WHERE m.group_id = g.id AND m.status = 'Active') AS member_count,
-            (SELECT count(DISTINCT d.cycle_month)::int FROM c_member_group_deposits d
-              WHERE d.group_id = g.id) AS collected_months,
-            (SELECT count(*)::int FROM c_member_group_payouts p
-              WHERE p.group_id = g.id) AS paid_months,
-            (g.share_value * g.member_limit) AS payout_amount,
-            count(*) OVER() AS __total
-       FROM c_member_groups g
-       LEFT JOIN a_branches b ON b.id = g.branch_id ${where}
-      ORDER BY g.start_date DESC, g.group_no DESC
-      LIMIT $${values.length + 1} OFFSET $${values.length + 2}`,
-    [...values, limit, (page - 1) * limit],
-  );
-  const total = Number(result.rows[0]?.__total ?? 0);
-  const rows = result.rows.map((row) => {
-    const clean = { ...row };
-    delete clean.__total;
-    return clean;
-  });
+    const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
+    const result = await query(
+      `SELECT g.*, b.name_en AS branch_name,
+              coalesce(mc.member_count, 0)::int AS member_count,
+              coalesce(cd.collected_months, 0)::int AS collected_months,
+              coalesce(pc.paid_months, 0)::int AS paid_months,
+              (g.share_value * g.member_limit) AS payout_amount
+         FROM h_member_groups g
+         LEFT JOIN a_branches b ON b.id = g.branch_id
+         LEFT JOIN (
+           SELECT group_id, count(*) AS member_count
+             FROM h_member_group_members
+            WHERE status = 'Active'
+            GROUP BY group_id
+         ) mc ON mc.group_id = g.id
+         LEFT JOIN (
+           SELECT group_id, count(DISTINCT cycle_month) AS collected_months
+             FROM h_member_group_deposits
+            GROUP BY group_id
+         ) cd ON cd.group_id = g.id
+         LEFT JOIN (
+           SELECT group_id, count(*) AS paid_months
+             FROM h_member_group_payouts
+            GROUP BY group_id
+         ) pc ON pc.group_id = g.id
+         ${where}
+        ORDER BY g.start_date DESC, g.group_no DESC`,
+      values,
+    );
 
-  res.json({
-    data: rows,
-    meta: {
-      success: true,
-      message: 'Data retrieved successfully',
-      rows: rows.length,
-      page,
-      limit,
-      total,
-      pages: Math.ceil(total / limit) || 1,
-    },
-  });
-});
-
-memberGroupsRoutes.post('/get-all', getAllHandler);
-// Alias kept so existing frontend calls to /list keep working.
-memberGroupsRoutes.post('/list', getAllHandler);
-
-memberGroupsRoutes.post(
-  '/get',
-  asyncHandler(async (req, res) => {
-    const { id } = req.body ?? {};
-    if (!id) throw new ApiError(400, 'id is required');
     res.json({
-      data: await loadGroupRow(id),
-      meta: { success: true, message: 'Data retrieved successfully', rows: 1 },
+      data: result.rows,
+      meta: {
+        success: true,
+        message: 'Data retrieved successfully',
+        rows: result.rows.length,
+      },
     });
   }),
 );
@@ -248,16 +233,13 @@ memberGroupsRoutes.post(
       status,
     } = reqBody;
 
-    const missing = validateBody(reqBody);
-    if (missing !== undefined) {
-      throw new ApiError(400, 'Missing required fields: ' + missing);
-    }
+    validateBody(REQUIRED, reqBody);
     validateNumbers(reqBody);
 
     let resolvedGroupNo = group_no;
     if (!resolvedGroupNo) {
       resolvedGroupNo = await nextNumber(query, {
-        table: 'c_member_groups',
+        table: 'h_member_groups',
         column: 'group_no',
         prefix: 'GRP',
         pad: 3,
@@ -266,10 +248,10 @@ memberGroupsRoutes.post(
     }
     reqBody.group_no = resolvedGroupNo;
 
-    const createdBy = reqBody.created_by || env.systemUserId;
+    const createdBy = reqBody.created_by || reqBody.user_id;
 
     const inserted = await query(
-      `INSERT INTO c_member_groups (society_id, branch_id, group_no, group_name, share_value, member_limit, start_date, status, created_by, updated_by)
+      `INSERT INTO h_member_groups (society_id, branch_id, group_no, group_name, share_value, member_limit, start_date, status, created_by, updated_by)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
        RETURNING id`,
       [
@@ -324,8 +306,10 @@ memberGroupsRoutes.post(
 
     const current = await query(
       `SELECT g.share_value, g.member_limit,
-              EXISTS (SELECT 1 FROM c_member_group_deposits d WHERE d.group_id = g.id) AS has_deposits
-         FROM c_member_groups g WHERE g.id = $1`,
+              (d.id IS NOT NULL) AS has_deposits
+         FROM h_member_groups g
+         LEFT JOIN h_member_group_deposits d ON d.group_id = g.id
+        WHERE g.id = $1`,
       [id],
     );
     if (!current.rows[0]) throw new ApiError(404, 'Member group not found');
@@ -344,13 +328,13 @@ memberGroupsRoutes.post(
     }
 
     const result = await query(
-      `UPDATE c_member_groups
-          SET branch_id = COALESCE($1, branch_id),
-              group_name = COALESCE($2, group_name),
-              share_value = COALESCE($3, share_value),
-              member_limit = COALESCE($4, member_limit),
-              start_date = COALESCE($5, start_date),
-              status = COALESCE($6, status),
+      `UPDATE h_member_groups
+          SET branch_id = $1,
+              group_name = $2,
+              share_value = $3,
+              member_limit = $4,
+              start_date = $5,
+              status = $6,
               updated_by = $7,
               updated_at = now()
         WHERE id = $8
@@ -362,13 +346,13 @@ memberGroupsRoutes.post(
         member_limit ?? null,
         start_date ?? null,
         status ?? null,
-        env.systemUserId,
+        reqBody.user_id ?? null,
         id,
       ],
     );
-    if (!result.rows[0]) throw new ApiError(404, 'Member group not found');
+    if (!result.rows[0]) throw new ApiError(404, 'Record not found');
     res.json({
-      data: await loadGroupRow(id),
+      data: { id: result.rows[0].id },
       meta: { success: true, message: 'Data updated successfully', rows: 1 },
     });
   }),
@@ -379,7 +363,7 @@ memberGroupsRoutes.post(
   asyncHandler(async (req, res) => {
     const { id } = req.body ?? {};
     if (!id) throw new ApiError(400, 'id is required');
-    const result = await query(`DELETE FROM c_member_groups WHERE id = $1`, [id]);
+    const result = await query(`DELETE FROM h_member_groups WHERE id = $1`, [id]);
     if (!result.rowCount) throw new ApiError(404, 'Member group not found');
     res.json({
       data: { id },
@@ -397,10 +381,16 @@ memberGroupsRoutes.post(
     }
 
     const group = await query(
-      `SELECT id, society_id, status, member_limit,
-              (SELECT count(*)::int FROM c_member_group_members m
-                WHERE m.group_id = c_member_groups.id AND m.status = 'Active') AS member_count
-         FROM c_member_groups WHERE id = $1`,
+      `SELECT g.id, g.society_id, g.status, g.member_limit,
+              coalesce(mc.member_count, 0)::int AS member_count
+         FROM h_member_groups g
+         LEFT JOIN (
+           SELECT group_id, count(*) AS member_count
+             FROM h_member_group_members
+            WHERE status = 'Active'
+            GROUP BY group_id
+         ) mc ON mc.group_id = g.id
+        WHERE g.id = $1`,
       [group_id],
     );
     if (!group.rows[0]) throw new ApiError(404, 'Member group not found');
@@ -411,17 +401,17 @@ memberGroupsRoutes.post(
       throw new ApiError(400, `This group is already full (${group.rows[0].member_limit} members)`);
     }
 
-    const member = await query(`SELECT id FROM c_members WHERE id = $1`, [member_id]);
+    const member = await query(`SELECT id FROM b_members WHERE id = $1`, [member_id]);
     if (!member.rows[0]) throw new ApiError(404, 'Member not found');
 
     const exists = await query(
-      `SELECT id FROM c_member_group_members WHERE group_id = $1 AND member_id = $2`,
+      `SELECT id FROM h_member_group_members WHERE group_id = $1 AND member_id = $2`,
       [group_id, member_id],
     );
     if (exists.rows[0]) throw new ApiError(400, 'This member is already in the group');
 
     await query(
-      `INSERT INTO c_member_group_members
+      `INSERT INTO h_member_group_members
          (society_id, group_id, member_id, joined_date, status, created_by, updated_by)
        VALUES ($1, $2, $3, $4, 'Active', $5, $5)`,
       [
@@ -429,7 +419,7 @@ memberGroupsRoutes.post(
         group_id,
         member_id,
         joined_date || todayDate(),
-        env.systemUserId,
+        req.body?.user_id ?? null,
       ],
     );
     res.status(201).json({
@@ -448,15 +438,15 @@ memberGroupsRoutes.post(
     }
 
     const started = await query(
-      `SELECT EXISTS (SELECT 1 FROM c_member_group_deposits WHERE group_id = $1) AS has_deposits`,
+      `SELECT count(*)::int AS n FROM h_member_group_deposits WHERE group_id = $1`,
       [group_id],
     );
-    if (started.rows[0]?.has_deposits) {
+    if (Number(started.rows[0]?.n ?? 0) > 0) {
       throw new ApiError(400, 'Members cannot be removed after collections have started');
     }
 
     const removed = await query(
-      `DELETE FROM c_member_group_members WHERE group_id = $1 AND member_id = $2`,
+      `DELETE FROM h_member_group_members WHERE group_id = $1 AND member_id = $2`,
       [group_id, member_id],
     );
     if (!removed.rowCount) throw new ApiError(404, 'This member is not in the group');
@@ -476,7 +466,7 @@ memberGroupsRoutes.post(
 
     const result = await withTransaction(async (client) => {
       const group = await client.query(
-        `SELECT * FROM c_member_groups WHERE id = $1 FOR UPDATE`,
+        `SELECT * FROM h_member_groups WHERE id = $1 FOR UPDATE`,
         [group_id],
       );
       if (!group.rows[0]) throw new ApiError(404, 'Member group not found');
@@ -487,7 +477,7 @@ memberGroupsRoutes.post(
       }
 
       const members = await client.query(
-        `SELECT count(*)::int AS n FROM c_member_group_members
+        `SELECT count(*)::int AS n FROM h_member_group_members
           WHERE group_id = $1 AND status = 'Active'`,
         [group_id],
       );
@@ -500,12 +490,12 @@ memberGroupsRoutes.post(
       }
 
       const months = await client.query(
-        `SELECT count(DISTINCT cycle_month)::int AS n FROM c_member_group_deposits
+        `SELECT count(DISTINCT cycle_month)::int AS n FROM h_member_group_deposits
           WHERE group_id = $1`,
         [group_id],
       );
       const payouts = await client.query(
-        `SELECT count(*)::int AS n FROM c_member_group_payouts WHERE group_id = $1`,
+        `SELECT count(*)::int AS n FROM h_member_group_payouts WHERE group_id = $1`,
         [group_id],
       );
       const collected = Number(months.rows[0].n);
@@ -523,18 +513,18 @@ memberGroupsRoutes.post(
 
       const cycleMonth = collected + 1;
       const inserted = await client.query(
-        `INSERT INTO c_member_group_deposits
+        `INSERT INTO h_member_group_deposits
            (society_id, group_id, member_id, cycle_month, deposit_date,
             amount, status, created_by, updated_by)
          SELECT $1, gm.group_id, gm.member_id, $2, $3, $4, 'Paid', $5, $5
-           FROM c_member_group_members gm
+           FROM h_member_group_members gm
           WHERE gm.group_id = $6 AND gm.status = 'Active'`,
         [
           row.society_id,
           cycleMonth,
           deposit_date || todayDate(),
           row.share_value,
-          env.systemUserId,
+          req.body?.user_id ?? null,
           group_id,
         ],
       );
@@ -564,7 +554,7 @@ memberGroupsRoutes.post(
 
     const result = await withTransaction(async (client) => {
       const group = await client.query(
-        `SELECT * FROM c_member_groups WHERE id = $1 FOR UPDATE`,
+        `SELECT * FROM h_member_groups WHERE id = $1 FOR UPDATE`,
         [group_id],
       );
       if (!group.rows[0]) throw new ApiError(404, 'Member group not found');
@@ -575,12 +565,12 @@ memberGroupsRoutes.post(
       }
 
       const months = await client.query(
-        `SELECT count(DISTINCT cycle_month)::int AS n FROM c_member_group_deposits
+        `SELECT count(DISTINCT cycle_month)::int AS n FROM h_member_group_deposits
           WHERE group_id = $1`,
         [group_id],
       );
       const payouts = await client.query(
-        `SELECT count(*)::int AS n FROM c_member_group_payouts WHERE group_id = $1`,
+        `SELECT count(*)::int AS n FROM h_member_group_payouts WHERE group_id = $1`,
         [group_id],
       );
       const collected = Number(months.rows[0].n);
@@ -598,7 +588,7 @@ memberGroupsRoutes.post(
       const cycleMonth = collected;
       const collection = await client.query(
         `SELECT COALESCE(sum(amount), 0) AS total, count(*)::int AS n
-           FROM c_member_group_deposits
+           FROM h_member_group_deposits
           WHERE group_id = $1 AND cycle_month = $2`,
         [group_id, cycleMonth],
       );
@@ -608,12 +598,11 @@ memberGroupsRoutes.post(
 
       const eligible = await client.query(
         `SELECT gm.member_id
-           FROM c_member_group_members gm
+           FROM h_member_group_members gm
+           LEFT JOIN h_member_group_payouts p
+             ON p.group_id = gm.group_id AND p.winner_member_id = gm.member_id
           WHERE gm.group_id = $1 AND gm.status = 'Active'
-            AND NOT EXISTS (
-              SELECT 1 FROM c_member_group_payouts p
-               WHERE p.group_id = gm.group_id AND p.winner_member_id = gm.member_id
-            )
+            AND p.id IS NULL
           ORDER BY random()`,
         [group_id],
       );
@@ -628,7 +617,7 @@ memberGroupsRoutes.post(
       }
 
       await client.query(
-        `INSERT INTO c_member_group_payouts
+        `INSERT INTO h_member_group_payouts
            (society_id, group_id, cycle_month, winner_member_id, payout_date,
             amount, status, created_by, updated_by)
          VALUES ($1, $2, $3, $4, $5, $6, 'Paid', $7, $7)`,
@@ -639,13 +628,13 @@ memberGroupsRoutes.post(
           winnerId,
           payout_date || todayDate(),
           collection.rows[0].total,
-          env.systemUserId,
+          req.body?.user_id ?? null,
         ],
       );
 
       if (paid + 1 >= Number(row.member_limit)) {
         await client.query(
-          `UPDATE c_member_groups SET status = 'Completed', updated_at = now() WHERE id = $1`,
+          `UPDATE h_member_groups SET status = 'Completed', updated_at = now() WHERE id = $1`,
           [group_id],
         );
       }

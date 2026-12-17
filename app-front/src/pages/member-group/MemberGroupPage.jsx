@@ -7,15 +7,17 @@ import PageCard, {
   PageCardHeader,
 } from '@/components/PageCard.jsx';
 import { useMemberGroups } from '@/hooks/useMemberGroups.js';
-import config from '@/models/member-groups.json';
 import MemberGroupForm from './MemberGroupForm.jsx';
 import MemberGroupList from './MemberGroupList.jsx';
 
 export default function MemberGroupPage() {
   const navigate = useNavigate();
   const {
-    listData,
+    pgView,
+    pgName,
     isBusy,
+    error,
+    listData,
     branchOptions,
     formData,
     handleCreate,
@@ -29,14 +31,10 @@ export default function MemberGroupPage() {
   return (
     <PageCard>
       <PageCardHeader
-        title={formData ? (formData.id ? 'Edit Member Group' : 'New Member Group') : config.title}
-        subtitle={
-          formData
-            ? 'Set the equal share value and the number of members'
-            : config.subtitle
-        }
+        title={pgName.title}
+        subtitle={pgName.subtitle}
         actions={
-          formData ? (
+          pgView === "form" ? (
             <Button
               variant="secondary"
               size="sm"
@@ -54,7 +52,7 @@ export default function MemberGroupPage() {
       />
 
       <PageCardBody>
-        {formData ? (
+        {pgView === "form" ? (
           <MemberGroupForm
             values={formData}
             onChange={handleChange}
@@ -72,7 +70,7 @@ export default function MemberGroupPage() {
         )}
       </PageCardBody>
 
-      {formData && (
+      {pgView === "form" && (
         <PageCardFooter
           right={
             <>

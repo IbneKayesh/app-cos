@@ -19,13 +19,13 @@ async function post(path, body = {}) {
   });
 
   const text = await response.text();
-  const payload = text ? JSON.parse(text) : null;
+  const resp = text ? JSON.parse(text) : null;
 
   if (!response.ok) {
-    throw new Error(payload?.error || `Request failed (${response.status})`);
+    throw new Error(resp?.error || `Request failed (${response.status})`);
   }
 
-  return payload;
+  return resp;
 }
 
 export const api = { post };

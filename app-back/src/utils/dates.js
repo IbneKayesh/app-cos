@@ -97,15 +97,15 @@ export async function findPeriodForDate(client, date, { societyId = null } = {})
   }
 
   const year = await client.query(
-    `SELECT id FROM a_financial_years
+    `SELECT id, status FROM b_financial_years
       WHERE $1::date BETWEEN start_date AND end_date ${societyFilter}
-      ORDER BY start_date DESC LIMIT 1`,
+      ORDER BY start_date DESC`,
     params,
   );
   const period = await client.query(
-    `SELECT id FROM a_accounting_periods
+    `SELECT id, status FROM b_accounting_periods
       WHERE $1::date BETWEEN start_date AND end_date ${societyFilter}
-      ORDER BY start_date DESC LIMIT 1`,
+      ORDER BY start_date DESC`,
     params,
   );
 
@@ -115,5 +115,18 @@ export async function findPeriodForDate(client, date, { societyId = null } = {})
       `No financial year and accounting period cover ${day}. Create them first.`,
     );
   }
+  if (year.rows[0].status !== 'Active') {
+    throw new ApiError(400, `Financial year for ${day} is closed`);
+  }
+  if (period.rows[0].status !== 'Active') {
+    throw new ApiError(400, `Accounting period for ${day} is closed`);
+  }
   return { financialYearId: year.rows[0].id, periodId: period.rows[0].id };
+}
+
+/** Validates start_date and maturity_date pairs on a request body. */
+export function validateExtra(body = {}) {
+  validateDateRange(body.start_date, body.maturity_date, {
+    endLabel: "maturity_date",
+  });
 }

@@ -20,6 +20,7 @@ const STATUS_OPTIONS = [
 
 export default function LoginSessionPage() {
   const sessions = useLoginSessions();
+  const { pgView, pgName, isBusy, error, listData, formData } = sessions;
   const [status, setStatus] = useState('');
 
   const visibleRows = sessions.listData.filter(
@@ -29,10 +30,13 @@ export default function LoginSessionPage() {
   return (
     <PageCard>
       <PageCardHeader
-        title="Login Sessions"
-        subtitle="Member sign-in history for this branch"
+        title={pgName.title}
+        subtitle={pgName.subtitle}
       />
 
+      {pgView === "form" ? (
+        <PageCardBody />
+      ) : (
       <PageCardBody>
         <div className="table-filters">
           <Dropdown
@@ -53,6 +57,7 @@ export default function LoginSessionPage() {
           exportFileName="login-sessions"
         />
       </PageCardBody>
+      )}
     </PageCard>
   );
 }

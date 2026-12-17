@@ -5,8 +5,7 @@ import { formatDate } from '@/lib/format.js';
 
 const LINE_COLUMNS = [
   { key: 'line_no', label: 'Line' },
-  { key: 'account_code', label: 'Code' },
-  { key: 'account_name', label: 'Ledger' },
+  { key: 'chart_of_accounts_name', label: 'Ledger' },
   { key: 'party_name', label: 'Sub Ledger' },
   { key: 'description', label: 'Note' },
   { key: 'debit', label: 'Debit', type: 'money', align: 'right' },

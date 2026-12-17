@@ -1,21 +1,12 @@
 import { Router } from "express";
 import { query } from "../config/db.js";
-import { asyncHandler } from "../utils/http.js";
+import { ApiError, asyncHandler } from "../utils/http.js";
+import { validateBody } from "../utils/validateBody.js";
 import { CATEGORY_PREFIX, nextNumber } from "../utils/numbers.js";
 
 export const productsRoutes = Router();
 
 const REQUIRED = ["society_id", "name_en", "product_category", "status"];
-
-function validateBody(body) {
-  const missing = REQUIRED.filter(
-    (column) =>
-      body[column] === undefined ||
-      body[column] === null ||
-      body[column] === "",
-  );
-  if (missing.length) return missing.join(", ");
-}
 
 productsRoutes.post(
   "/get-all",
@@ -25,9 +16,9 @@ productsRoutes.post(
     const params = [society_id];
 
     const sql = `SELECT t.*, s.name_en AS society_name, c.name_en chart_of_accounts_name
-    FROM a_products t
+    FROM b_products t
     LEFT JOIN a_societies s ON s.id = t.society_id
-    LEFT JOIN a_chart_of_accounts c on c.id = t.chart_of_accounts_id
+    LEFT JOIN b_chart_of_accounts c on c.id = t.chart_of_accounts_id
     WHERE t.society_id = $1
     ORDER BY t.product_code ASC`;
     const result = await query(sql, params);
@@ -50,8 +41,8 @@ productsRoutes.post(
     const params = [society_id];
 
     const sql = `SELECT t.*, c.name_en chart_of_accounts_name
-    FROM a_products t
-    LEFT JOIN a_chart_of_accounts c on c.id = t.chart_of_accounts_id
+    FROM b_products t
+    LEFT JOIN b_chart_of_accounts c on c.id = t.chart_of_accounts_id
     WHERE t.society_id = $1
     AND t.product_category = 'SAVINGS'
     AND t.status = 'Active'
@@ -77,8 +68,8 @@ productsRoutes.post(
     const params = [society_id];
 
     const sql = `SELECT t.*, c.name_en chart_of_accounts_name
-    FROM a_products t
-    LEFT JOIN a_chart_of_accounts c on c.id = t.chart_of_accounts_id
+    FROM b_products t
+    LEFT JOIN b_chart_of_accounts c on c.id = t.chart_of_accounts_id
     WHERE t.society_id = $1
     AND t.product_category = 'DPS'
     AND t.status = 'Active'
@@ -104,8 +95,8 @@ productsRoutes.post(
     const params = [society_id];
 
     const sql = `SELECT t.*, c.name_en chart_of_accounts_name
-    FROM a_products t
-    LEFT JOIN a_chart_of_accounts c on c.id = t.chart_of_accounts_id
+    FROM b_products t
+    LEFT JOIN b_chart_of_accounts c on c.id = t.chart_of_accounts_id
     WHERE t.society_id = $1
     AND t.product_category = 'FDR'
     AND t.status = 'Active'
@@ -131,8 +122,8 @@ productsRoutes.post(
     const params = [society_id];
 
     const sql = `SELECT t.*, c.name_en chart_of_accounts_name
-    FROM a_products t
-    LEFT JOIN a_chart_of_accounts c on c.id = t.chart_of_accounts_id
+    FROM b_products t
+    LEFT JOIN b_chart_of_accounts c on c.id = t.chart_of_accounts_id
     WHERE t.society_id = $1
     AND t.product_category = 'LOAN'
     AND t.status = 'Active'
@@ -154,18 +145,7 @@ productsRoutes.post(
   "/create",
   asyncHandler(async (req, res) => {
     const reqBody = req.body ?? {};
-    const isValid = validateBody(reqBody);
-
-    if (isValid !== undefined) {
-      return res.json({
-        data: {},
-        meta: {
-          success: false,
-          message: isValid + " is missing",
-          rows: 0,
-        },
-      });
-    }
+    validateBody(REQUIRED, reqBody);
 
     const {
       society_id,
@@ -183,7 +163,7 @@ productsRoutes.post(
     if (!product_code) {
       const prefix = CATEGORY_PREFIX[product_category] ?? "PRD";
       new_code = await nextNumber(query, {
-        table: "a_products",
+        table: "b_products",
         column: "product_code",
         prefix,
         pad: 3,
@@ -192,7 +172,7 @@ productsRoutes.post(
     }
 
     const result = await query(
-      `INSERT INTO a_products (society_id, chart_of_accounts_id, product_code, name_en, name_bn, product_category, description,
+      `INSERT INTO b_products (society_id, chart_of_accounts_id, product_code, name_en, name_bn, product_category, description,
       status, created_by, updated_by)
        VALUES ($1, $2, $3, $4, $5, $6,
        $7, $8, $9, $10)
@@ -225,18 +205,7 @@ productsRoutes.post(
   "/update",
   asyncHandler(async (req, res) => {
     const reqBody = req.body ?? {};
-    const isValid = validateBody(reqBody);
-
-    if (isValid !== undefined) {
-      return res.json({
-        data: {},
-        meta: {
-          success: false,
-          message: isValid + " is missing",
-          rows: 0,
-        },
-      });
-    }
+    validateBody(REQUIRED, reqBody);
 
     const {
       id,
@@ -250,6 +219,7 @@ productsRoutes.post(
       status,
       user_id,
     } = reqBody;
+    if (!id) throw new ApiError(400, "id is required");
 
     const categories = ["SAVINGS", "DPS", "FDR", "LOAN"];
     if (
@@ -267,7 +237,7 @@ productsRoutes.post(
     }
 
     const result = await query(
-      `UPDATE a_products
+      `UPDATE b_products
           SET society_id = $1,
               chart_of_accounts_id = $2,
               product_code = $3,
@@ -293,6 +263,7 @@ productsRoutes.post(
         id,
       ],
     );
+    if (!result.rows[0]) throw new ApiError(404, "Record not found");
 
     res.json({
       data: { id: result.rows[0].id },
@@ -310,12 +281,14 @@ productsRoutes.post(
   asyncHandler(async (req, res) => {
     const reqBody = req.body ?? {};
     const { id } = reqBody;
+    if (!id) throw new ApiError(400, "id is required");
 
     const result = await query(
-      `DELETE FROM a_products
+      `DELETE FROM b_products
       WHERE id = $1`,
       [id],
     );
+    if (!result.rowCount) throw new ApiError(404, "Record not found");
     res.json({
       data: { id: id },
       meta: {

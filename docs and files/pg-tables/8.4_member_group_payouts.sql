@@ -1,11 +1,11 @@
 
 
-CREATE TABLE IF NOT EXISTS c_member_group_payouts (
+CREATE TABLE IF NOT EXISTS h_member_group_payouts (
   id                UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   society_id        UUID NOT NULL REFERENCES a_societies (id) ON DELETE RESTRICT,
-  group_id          UUID NOT NULL REFERENCES c_member_groups (id) ON DELETE CASCADE,
+  group_id          UUID NOT NULL REFERENCES h_member_groups (id) ON DELETE CASCADE,
   cycle_month       SMALLINT NOT NULL CHECK (cycle_month >= 1),
-  winner_member_id  UUID NOT NULL REFERENCES c_members (id) ON DELETE RESTRICT,
+  winner_member_id  UUID NOT NULL REFERENCES b_members (id) ON DELETE RESTRICT,
   payout_date       DATE NOT NULL,
   amount            NUMERIC(14,4) NOT NULL CHECK (amount > 0), -- Month collection
   status            VARCHAR(20) NOT NULL DEFAULT 'Paid',

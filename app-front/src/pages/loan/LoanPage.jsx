@@ -13,24 +13,15 @@ import LoanScheduleDialog from './LoanScheduleDialog.jsx';
 
 export default function LoanPage() {
   const loan = useLoan();
+  const { pgView, pgName, isBusy, error, listData, formData } = loan;
 
   return (
     <PageCard>
       <PageCardHeader
-        title={
-          loan.formData
-            ? loan.formData.id
-              ? 'Edit Loan'
-              : 'New Loan Application'
-            : 'Loans'
-        }
-        subtitle={
-          loan.formData
-            ? 'Update the loan application'
-            : 'Loan applications, disbursement and collections'
-        }
+        title={pgName.title}
+        subtitle={pgName.subtitle}
         actions={
-          loan.formData ? (
+          pgView === "form" ? (
             <Button
               variant="secondary"
               size="sm"
@@ -48,7 +39,7 @@ export default function LoanPage() {
       />
 
       <PageCardBody>
-        {loan.formData ? (
+        {pgView === "form" ? (
           <LoanForm
             values={loan.formData}
             onChange={loan.handleChange}
@@ -71,7 +62,7 @@ export default function LoanPage() {
         )}
       </PageCardBody>
 
-      {loan.formData && (
+      {pgView === "form" && (
         <PageCardFooter
           right={
             <>

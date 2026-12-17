@@ -134,11 +134,28 @@ export function useAccountingPeriod() {
 
     try {
       await api.post(`/accounting-periods/delete`, { id: row.id });
-      toast.success(resp.meta.message);
+      toast.success("Accounting period deleted");
       await getAll();
     } catch (deleteError) {
       setError(deleteError.message);
       toast.error(deleteError.message);
+    }
+  };
+
+  const handleClosePeriod = async (row) => {
+    const confirmed = await confirm({
+      title: "Close accounting period",
+      message: `Close "${row.period_name || "this period"}"? New postings in this period will be blocked.`,
+      confirmLabel: "Close period",
+    });
+    if (!confirmed) return;
+    try {
+      const resp = await api.post(`/accounting-periods/close`, { id: row.id });
+      toast.success(resp?.meta?.message || "Accounting period closed");
+      await getAll();
+    } catch (closeError) {
+      setError(closeError.message);
+      toast.error(closeError.message);
     }
   };
 
@@ -156,5 +173,6 @@ export function useAccountingPeriod() {
     handleChange,
     handleSubmit,
     handleDelete,
+    handleClosePeriod,
   };
 }

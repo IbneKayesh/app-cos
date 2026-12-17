@@ -22,7 +22,7 @@ export async function createNotification(
   if (!societyId || !title || !message) return null;
   const runner = client?.query ? client : { query };
   const result = await runner.query(
-    `INSERT INTO b_notifications
+    `INSERT INTO f_notifications
        (society_id, branch_id, user_id, title, message, category,
         entity_type, entity_id, created_by)
      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)

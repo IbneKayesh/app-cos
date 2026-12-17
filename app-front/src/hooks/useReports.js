@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '@/api/client.js';
+import { useConfirm } from '@/context/ConfirmDialog.jsx';
+import { useToast } from '@/context/Toast.jsx';
 import { useAlert } from '@/context/AlertContext.jsx';
 
 export const REPORT_TABS = [
@@ -14,7 +16,9 @@ export const REPORT_TABS = [
 
 /** Loads report filter options and runs the selected journal report. */
 export function useReports() {
+  const toast = useToast();
   const alert = useAlert();
+  const confirm = useConfirm();
 
   const [tab, setTab] = useState('pnl');
   const [from, setFrom] = useState('');
@@ -24,8 +28,14 @@ export function useReports() {
   const [partyId, setPartyId] = useState('');
 
   const [listData, setListData] = useState(null);
+  const [formData, setFormData] = useState({});
   const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState('');
+  const [pgView, setPgView] = useState('list');
+  const [pgName, setPgName] = useState({
+    title: 'Reports',
+    subtitle: 'Financial reports',
+  });
 
   const [branches, setBranches] = useState([]);
   const [accounts, setAccounts] = useState([]);
@@ -36,33 +46,55 @@ export function useReports() {
     else alert.hide();
   }, [error, alert]);
 
+  const handleGetBranches = async () => {
+    setError('');
+    try {
+      const resp = await api.post('/branches/get-all');
+      setBranches(
+        resp.data.map((branch) => ({
+          value: branch.id,
+          label: `${branch.branch_code} — ${branch.name_en ?? ''}`,
+        })),
+      );
+    } catch (loadError) {
+      setError(loadError.message);
+    }
+  };
+
+  const handleGetChartOfAccounts = async () => {
+    setError('');
+    try {
+      const resp = await api.post('/chart-of-accounts/get-all');
+      setAccounts(
+        resp.data.map((account) => ({
+          value: account.id,
+          label: `${account.account_code} — ${account.name_en ?? ''}`,
+        })),
+      );
+    } catch (loadError) {
+      setError(loadError.message);
+    }
+  };
+
+  const handleGetParties = async () => {
+    setError('');
+    try {
+      const resp = await api.post('/parties/get-all');
+      setParties(
+        resp.data.map((party) => ({
+          value: party.id,
+          label: party.party_name ?? '',
+        })),
+      );
+    } catch (loadError) {
+      setError(loadError.message);
+    }
+  };
+
   useEffect(() => {
-    Promise.all([
-      api.post('/branches/get-all', { limit: 200 }),
-      api.post('/chart-of-accounts/get-all', { limit: 200 }),
-      api.post('/parties/get-all', { limit: 200 }),
-    ])
-      .then(([branchPayload, accountPayload, partyPayload]) => {
-        setBranches(
-          branchPayload.data.map((branch) => ({
-            value: branch.id,
-            label: `${branch.branch_code} — ${branch.name_en ?? ''}`,
-          })),
-        );
-        setAccounts(
-          accountPayload.data.map((account) => ({
-            value: account.id,
-            label: `${account.account_code} — ${account.name_en ?? ''}`,
-          })),
-        );
-        setParties(
-          partyPayload.data.map((party) => ({
-            value: party.id,
-            label: party.party_name ?? '',
-          })),
-        );
-      })
-      .catch(() => {});
+    handleGetBranches();
+    handleGetChartOfAccounts();
+    handleGetParties();
   }, []);
 
   const run = useCallback(async () => {
@@ -101,8 +133,8 @@ export function useReports() {
     setError('');
     setListData(null);
     try {
-      const payload = await api.post(endpoint, body);
-      setListData(payload.data);
+      const resp = await api.post(endpoint, body);
+      setListData(resp.data);
     } catch (runError) {
       setListData(null);
       setError(runError.message);
@@ -116,6 +148,12 @@ export function useReports() {
   }, [run]);
 
   return {
+    pgView,
+    pgName,
+    isBusy,
+    error,
+    listData,
+    formData,
     tab,
     setTab,
     from,
@@ -128,12 +166,61 @@ export function useReports() {
     setAccountId,
     partyId,
     setPartyId,
-    listData,
-    isBusy,
-    error,
     branches,
     accounts,
     parties,
     run,
+  };
+}
+
+/** Loads the sub-ledger balance report for the current branch. */
+export function useJLReports() {
+  const toast = useToast();
+  const alert = useAlert();
+  const confirm = useConfirm();
+
+  const [listData, setListData] = useState([]);
+  const [formData, setFormData] = useState({});
+  const [isBusy, setIsBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [pgView, setPgView] = useState('list');
+  const [pgName, setPgName] = useState({
+    title: 'Sub-Ledger Balance',
+    subtitle: 'Sub-ledger balance report',
+  });
+
+  useEffect(() => {
+    if (error) alert.danger(error);
+    else alert.hide();
+  }, [error, alert]);
+
+  const load = useCallback(async () => {
+    setIsBusy(true);
+    setError('');
+    try {
+      const resp = await api.post('/reports/get-sub-ledger-balance');
+      const rows = Array.isArray(resp.data)
+        ? resp.data.filter((item) => Number(item.balance_amt) !== 0)
+        : [];
+      setListData(rows);
+    } catch (loadError) {
+      setError(loadError.message);
+    } finally {
+      setIsBusy(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  return {
+    pgView,
+    pgName,
+    isBusy,
+    error,
+    listData,
+    formData,
+    reload: load,
   };
 }

@@ -4,11 +4,17 @@ import Dropdown from '@/components/Dropdown.jsx';
 import InputCalendar from '@/components/InputCalendar.jsx';
 import { IconSearch } from '@/icons/index.jsx';
 import { formatDate, formatMoney } from '@/lib/format.js';
-import { usePartySubledger } from '@/hooks/usePartySubledger.js';
+import { usePartySubledger } from '@/hooks/useParty.js';
 
 /** Party sub-ledger report with journal lines and running balance. */
 export default function PartySubledgerPage() {
   const {
+    pgView,
+    pgName,
+    isBusy,
+    error,
+    listData,
+    formData,
     partyId,
     setPartyId,
     branchId,
@@ -19,18 +25,19 @@ export default function PartySubledgerPage() {
     setTo,
     parties,
     branches,
-    listData,
-    isBusy,
     run,
   } = usePartySubledger();
 
   return (
     <PageCard>
       <PageCardHeader
-        title="Party Sub-Ledger"
-        subtitle="Journal lines for one party with opening and running balance"
+        title={pgName.title}
+        subtitle={pgName.subtitle}
       />
 
+      {pgView === "form" ? (
+        <PageCardBody />
+      ) : (
       <PageCardBody>
         <div className="report">
           <div className="report-filters">
@@ -144,6 +151,7 @@ export default function PartySubledgerPage() {
           </div>
         </div>
       </PageCardBody>
+      )}
     </PageCard>
   );
 }

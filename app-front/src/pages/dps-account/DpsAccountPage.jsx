@@ -136,6 +136,7 @@ export default function DpsAccountPage() {
           ]}
           values={closeValues}
           cashAccounts={cashAccounts}
+          linkedSavings={closeTarget.savings_account_no}
           saving={closeSaving}
           onChange={changeClose}
           onSubmit={submitClose}

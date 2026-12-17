@@ -25,6 +25,7 @@ export default function AccountingPeriodPage() {
     handleChange,
     handleSubmit,
     handleDelete,
+    handleClosePeriod,
   } = useAccountingPeriod();
 
   return (
@@ -63,6 +64,7 @@ export default function AccountingPeriodPage() {
             loading={isBusy}
             onEdit={handleEdit}
             onDelete={handleDelete}
+            onClose={handleClosePeriod}
           />
         )}
       </PageCardBody>

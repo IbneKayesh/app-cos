@@ -35,8 +35,8 @@ export function useParty() {
     setError("");
     setListData([]);
     try {
-      const payload = await api.post(`/parties/get-all`);
-      setListData(payload.data);
+      const resp = await api.post(`/parties/get-all`);
+      setListData(resp.data);
     } catch (loadError) {
       setError(loadError.message);
     } finally {
@@ -52,10 +52,10 @@ export function useParty() {
     setIsBusy(true);
     setError("");
     try {
-      const payload = await api.post(
+      const resp = await api.post(
         `/chart-of-accounts/get-all-chart-of-accounts`,
       );
-      setLedgersOptions(payload.data);
+      setLedgersOptions(resp.data);
     } catch (loadError) {
       setError(loadError.message);
     } finally {
@@ -67,10 +67,10 @@ export function useParty() {
     setIsBusy(true);
     setError("");
     try {
-      const payload = await api.post(`/members/get-members-group`, {
+      const resp = await api.post(`/members/get-members-group`, {
         group_id: v,
       });
-      setSubLedgersOptions(payload.data);
+      setSubLedgersOptions(resp.data);
     } catch (loadError) {
       setError(loadError.message);
     } finally {
@@ -197,5 +197,117 @@ export function useParty() {
     handleChange,
     handleSubmit,
     handleDelete,
+  };
+}
+
+/** Loads one party's sub-ledger with journal lines and running balance. */
+export function usePartySubledger() {
+  const toast = useToast();
+  const alert = useAlert();
+  const confirm = useConfirm();
+
+  const [partyId, setPartyId] = useState('');
+  const [branchId, setBranchId] = useState('');
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+
+  const [parties, setParties] = useState([]);
+  const [branches, setBranches] = useState([]);
+  const [listData, setListData] = useState(null);
+  const [formData, setFormData] = useState({});
+  const [isBusy, setIsBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [pgView, setPgView] = useState('list');
+  const [pgName, setPgName] = useState({
+    title: 'Party Sub-Ledger',
+    subtitle: 'Party ledger entries and running balance',
+  });
+
+  useEffect(() => {
+    if (error) alert.danger(error);
+    else alert.hide();
+  }, [error, alert]);
+
+  const handleGetParties = async () => {
+    setError('');
+    try {
+      const resp = await api.post('/parties/get-all');
+      setParties(
+        resp.data.map((party) => ({
+          value: party.id,
+          label: `${party.party_name ?? ''}${party.account_name ? ` — ${party.account_name}` : ''}`,
+        })),
+      );
+    } catch (loadError) {
+      setError(loadError.message);
+    }
+  };
+
+  const handleGetBranches = async () => {
+    setError('');
+    try {
+      const resp = await api.post('/branches/get-all');
+      setBranches(
+        resp.data.map((branch) => ({
+          value: branch.id,
+          label: `${branch.branch_code} — ${branch.name_en ?? ''}`,
+        })),
+      );
+    } catch (loadError) {
+      setError(loadError.message);
+    }
+  };
+
+  useEffect(() => {
+    handleGetParties();
+    handleGetBranches();
+  }, []);
+
+  const run = useCallback(async () => {
+    if (!partyId) {
+      setListData(null);
+      return;
+    }
+
+    setIsBusy(true);
+    setError('');
+    try {
+      const resp = await api.post('/reports/party-sub-ledger', {
+        party_id: partyId,
+        branch_id: branchId || undefined,
+        from: from || undefined,
+        to: to || undefined,
+      });
+      setListData(resp.data);
+    } catch (runError) {
+      setListData(null);
+      setError(runError.message);
+    } finally {
+      setIsBusy(false);
+    }
+  }, [partyId, branchId, from, to]);
+
+  useEffect(() => {
+    run();
+  }, [run]);
+
+  return {
+    pgView,
+    pgName,
+    isBusy,
+    error,
+    listData,
+    formData,
+    partyId,
+    setPartyId,
+    branchId,
+    setBranchId,
+    from,
+    setFrom,
+    to,
+    setTo,
+    parties,
+    branches,
+    run,
   };
 }

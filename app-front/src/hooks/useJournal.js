@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from '@/api/client.js';
+import { useConfirm } from '@/context/ConfirmDialog.jsx';
 import { useToast } from '@/context/Toast.jsx';
 import { useAlert } from '@/context/AlertContext.jsx';
 import { formatMoney } from '@/lib/format.js';
@@ -43,10 +44,16 @@ const EMPTY_OPTIONS = {
 export function useJournal() {
   const toast = useToast();
   const alert = useAlert();
+  const confirm = useConfirm();
 
   const [listData, setListData] = useState([]);
   const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState('');
+  const [pgView, setPgView] = useState('list');
+  const [pgName, setPgName] = useState({
+    title: 'Journal List',
+    subtitle: 'Posted journal vouchers',
+  });
 
   const [detail, setDetail] = useState(null);
   const [detailError, setDetailError] = useState('');
@@ -68,8 +75,8 @@ export function useJournal() {
     setIsBusy(true);
     setError('');
     try {
-      const payload = await api.post('/journals/get-all', { limit: 200 });
-      setListData(payload.data);
+      const resp = await api.post('/journals/get-all');
+      setListData(resp.data);
     } catch (loadError) {
       setError(loadError.message);
     } finally {
@@ -81,49 +88,120 @@ export function useJournal() {
     getAll();
   }, [getAll]);
 
-  useEffect(() => {
-    let cancelled = false;
+  const handleGetBranches = async () => {
+    setIsBusy(true);
+    setOptionsError('');
+    try {
+      const resp = await api.post('/branches/get-all');
+      setOptions((current) => ({
+        ...current,
+        branches: resp.data,
+      }));
+    } catch (loadError) {
+      setOptionsError(loadError.message);
+    } finally {
+      setIsBusy(false);
+    }
+  };
 
-    Promise.all([
-      api.post('/branches/get-all', { limit: 200 }),
-      api.post('/financial-years/get-all', { limit: 200 }),
-      api.post('/accounting-periods/get-all', { limit: 200 }),
-      api.post('/chart-of-accounts/get-all', { limit: 200 }),
-      api.post('/parties/get-all', { limit: 200 }),
-    ])
-      .then(([branches, years, periods, chart, parties]) => {
-        if (cancelled) return;
-        setOptions({
-          branches: branches.data.map((row) => ({ value: row.id, label: row.name_en })),
-          years: years.data.map((row) => ({ value: row.id, label: row.year_name })),
-          periods: periods.data.map((row) => ({ value: row.id, label: row.period_name })),
-          accounts: chart.data.map((row) => ({
-            value: row.id,
-            label: `${row.account_code} — ${row.name_en}`,
-          })),
-          parties: parties.data.map((row) => ({ value: row.id, label: row.party_name })),
-        });
-      })
-      .catch((loadError) => {
-        if (!cancelled) setOptionsError(loadError.message);
-      });
+  const handleGetFinancialYears = async () => {
+    setIsBusy(true);
+    setOptionsError('');
+    try {
+      const resp = await api.post('/financial-years/get-all');
+      setOptions((current) => ({
+        ...current,
+        years: resp.data,
+      }));
+    } catch (loadError) {
+      setOptionsError(loadError.message);
+    } finally {
+      setIsBusy(false);
+    }
+  };
 
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  const handleGetAccountingPeriods = async () => {
+    setIsBusy(true);
+    setOptionsError('');
+    try {
+      const resp = await api.post('/accounting-periods/get-all');
+      setOptions((current) => ({
+        ...current,
+        periods: resp.data,
+      }));
+    } catch (loadError) {
+      setOptionsError(loadError.message);
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
+  const handleGetChartOfAccounts = async () => {
+    setIsBusy(true);
+    setOptionsError('');
+    try {
+      const resp = await api.post('/chart-of-accounts/get-all');
+      setOptions((current) => ({
+        ...current,
+        accounts: resp.data,
+      }));
+    } catch (loadError) {
+      setOptionsError(loadError.message);
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
+  const handleGetParties = async () => {
+    setIsBusy(true);
+    setOptionsError('');
+    try {
+      const resp = await api.post('/parties/get-all');
+      setOptions((current) => ({
+        ...current,
+        parties: resp.data,
+      }));
+    } catch (loadError) {
+      setOptionsError(loadError.message);
+    } finally {
+      setIsBusy(false);
+    }
+  };
 
   const openDetail = async (row) => {
     setDetailError('');
     try {
-      const payload = await api.post('/journals/get', { id: row.id });
-      setDetail(payload.data);
+      const resp = await api.post('/journals/get', { id: row.id });
+      setDetail(resp.data);
     } catch (loadError) {
       setDetailError(loadError.message);
     }
   };
 
   const closeDetail = () => setDetail(null);
+
+  const handleReverseDetail = async () => {
+    if (!detail || detail.status !== 'Active') return;
+    const confirmed = await confirm({
+      title: 'Reverse journal entry',
+      message: `Reverse ${detail.journal_no}? This creates an opposite entry and marks the original as Inactive.`,
+      confirmLabel: 'Reverse',
+    });
+    if (!confirmed) return;
+    setIsBusy(true);
+    setDetailError('');
+    try {
+      const resp = await api.post('/journals/reverse', { id: detail.id });
+      toast.success('Journal entry reversed');
+      setDetail(resp.data);
+      await getAll();
+    } catch (reverseError) {
+      setDetailError(reverseError.message);
+      toast.error(reverseError.message);
+    } finally {
+      setIsBusy(false);
+    }
+  };
 
   const lineRows = useMemo(
     () =>
@@ -148,16 +226,31 @@ export function useJournal() {
 
   const balanced = totals.debit > 0 && Math.abs(totals.debit - totals.credit) < 0.005;
 
-  const handleCreate = () => {
+  const handleCreate = async () => {
     setFormData(createForm());
     setLines([createLine(), createLine()]);
+    setPgView('form');
+    setPgName({
+      title: 'New Journal Entry',
+      subtitle: 'Post a balanced journal voucher',
+    });
     setFormError('');
+    await handleGetBranches();
+    await handleGetFinancialYears();
+    await handleGetAccountingPeriods();
+    await handleGetChartOfAccounts();
+    await handleGetParties();
   };
 
-  const closeCreate = () => {
+  const handleClose = () => {
     setFormData(null);
     setFormError('');
     setIsBusy(false);
+    setPgView('list');
+    setPgName({
+      title: 'Journal List',
+      subtitle: 'Posted journal vouchers',
+    });
   };
 
   const updateForm = (field, value) =>
@@ -233,7 +326,7 @@ export function useJournal() {
       });
       toast.success('Journal entry created');
       setIsBusy(false);
-      closeCreate();
+      handleClose();
       await getAll();
     } catch (createError) {
       setFormError(createError.message);
@@ -244,13 +337,15 @@ export function useJournal() {
 
 
   return {
-    listData,
+    pgView,
+    pgName,
     isBusy,
     error,
+    listData,
+    formData,
     detail,
     detailError,
     lineRows,
-    formData,
     lines,
     formError,
     options,
@@ -259,8 +354,9 @@ export function useJournal() {
     balanced,
     openDetail,
     closeDetail,
+    handleReverseDetail,
     handleCreate,
-    closeCreate,
+    handleClose,
     updateForm,
     updateLine,
     addLine,

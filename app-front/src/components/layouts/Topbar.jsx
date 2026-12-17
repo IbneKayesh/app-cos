@@ -83,9 +83,11 @@ export default function Topbar({ hidden, onOpenMenu, onToggleSidebar }) {
       </button>
 
       <div className="brand">
-        <span className="brand-mark">S</span>
+        <span className="brand-mark">
+          {(member?.society_name || 'C').charAt(0).toUpperCase()}
+        </span>
         <span className="brand-text">
-          <strong>Samriddhi</strong>
+          <strong>{member?.society_name || 'Co-operative Society'}</strong>
           <small>Co-operative Society</small>
         </span>
       </div>

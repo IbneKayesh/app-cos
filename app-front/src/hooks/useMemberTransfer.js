@@ -3,8 +3,8 @@ import { api } from '@/api/client.js';
 import { useConfirm } from '@/context/ConfirmDialog.jsx';
 import { useToast } from '@/context/Toast.jsx';
 import { useAlert } from '@/context/AlertContext.jsx';
-
-const today = () => new Date().toISOString().slice(0, 10);
+import { toFormValues, validateFields, toPayload } from '@/models/validate.js';
+import memberTransctions from '@/models/member-transctions.json';
 
 /** State and actions for transferring savings between two members. */
 export function useMemberTransfer() {
@@ -15,6 +15,11 @@ export function useMemberTransfer() {
   const [listData, setListData] = useState([]);
   const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState('');
+  const [pgView, setPgView] = useState('list');
+  const [pgName, setPgName] = useState({
+    title: 'Member Transfer List',
+    subtitle: 'Savings transfers between members',
+  });
   const [accounts, setAccounts] = useState([]);
   const [formData, setFormData] = useState(null);
   const [selected, setSelected] = useState(null);
@@ -28,11 +33,10 @@ export function useMemberTransfer() {
     setIsBusy(true);
     setError('');
     try {
-      const payload = await api.post('/journals/get-all', {
+      const resp = await api.post('/journals/get-all-source', {
         source_type: 'Member Transfer',
-        limit: 200,
       });
-      setListData(payload.data);
+      setListData(resp.data);
     } catch (loadError) {
       setError(loadError.message);
     } finally {
@@ -44,34 +48,38 @@ export function useMemberTransfer() {
     getAll();
   }, [getAll]);
 
-  useEffect(() => {
-    api
-      .post('/savings-accounts/get-all', { limit: 200 })
-      .then((payload) =>
-        setAccounts(
-          payload.data.map((row) => ({
-            value: row.id,
-            label: `${row.savings_account_no || row.account_no || ''} — ${row.member_name ?? ''}`.trim(),
-          })),
-        ),
-      )
-      .catch(() => {});
-  }, []);
-
-  const openTransfer = () => {
-    setFormData({
-      from_savings_account_id: '',
-      to_savings_account_id: '',
-      amount: '',
-      date: today(),
-      narration: '',
-    });
+  const handleGetSavingsAccounts = async () => {
+    setIsBusy(true);
     setError('');
+    try {
+      const resp = await api.post('/savings-accounts/get-all');
+      setAccounts((resp.data ?? []).filter((row) => row.status === 'Active'));
+    } catch (loadError) {
+      setError(loadError.message);
+    } finally {
+      setIsBusy(false);
+    }
   };
 
-  const closeTransfer = () => {
+  const handleCreate = async () => {
+    setError('');
+    setFormData(toFormValues({}, memberTransctions));
+    setPgView('form');
+    setPgName({
+      title: 'New Member to Member Transfer',
+      subtitle: 'Move savings from one member to another through their sub-ledgers',
+    });
+    await handleGetSavingsAccounts();
+  };
+
+  const handleClose = () => {
     setIsBusy(false);
     setFormData(null);
+    setPgView('list');
+    setPgName({
+      title: 'Member Transfer List',
+      subtitle: 'Savings transfers posted between members',
+    });
   };
 
   const handleChange = (name, value) =>
@@ -81,8 +89,12 @@ export function useMemberTransfer() {
     setIsBusy(true);
     setError('');
     try {
-      const payload = await api.post('/journals/get', { id });
-      setSelected(payload.data);
+      const row = listData.find((item) => item.id === id);
+      if (!row) throw new Error('Member transfer not found');
+      const linesPayload = await api.post('/journals/get-all-lines', {
+        journal_entry_id: id,
+      });
+      setSelected({ ...row, lines: linesPayload.data ?? [] });
     } catch (loadError) {
       setError(loadError.message);
     } finally {
@@ -103,9 +115,14 @@ export function useMemberTransfer() {
     if (!formData.amount || Number(formData.amount) <= 0) {
       return setError('Amount must be greater than zero');
     }
-    if (!formData.date) {
-      return setError('Select a date');
+
+    const errors = validateFields(memberTransctions, formData);
+    if (errors.length) {
+      setError(errors[0]);
+      return;
     }
+
+    const payload = toPayload(memberTransctions, formData);
 
     const confirmed = await confirm({
       title: 'Post Member Transfer',
@@ -116,16 +133,14 @@ export function useMemberTransfer() {
 
     setIsBusy(true);
     try {
-      await api.post('/transactions/member-transfer', {
-        from_savings_account_id: formData.from_savings_account_id,
-        to_savings_account_id: formData.to_savings_account_id,
-        amount: Number(formData.amount),
-        date: formData.date,
-        narration: formData.narration || undefined,
-      });
-      toast.success('Member transfer posted');
+      const resp = await api.post('/savings-transactions/transfer', payload);
+      toast.success(
+        response?.data?.status === 'Pending Approval'
+          ? response?.meta?.message || 'Transfer request submitted for approval'
+          : response?.meta?.message || 'Member transfer posted',
+      );
       setIsBusy(false);
-      closeTransfer();
+      handleClose();
       await getAll();
     } catch (saveError) {
       setError(saveError.message);
@@ -135,15 +150,18 @@ export function useMemberTransfer() {
   };
 
   return {
-    listData,
+    pgView,
+    pgName,
     isBusy,
-    accounts,
+    error,
+    listData,
     formData,
+    accounts,
     selected,
     openEntry,
+    handleClose,
+    handleCreate,
     closeEntry: () => setSelected(null),
-    openTransfer,
-    closeTransfer,
     handleChange,
     handleSubmit,
   };

@@ -5,7 +5,7 @@
 
 BEGIN;
 
-CREATE TABLE IF NOT EXISTS a_financial_years (
+CREATE TABLE IF NOT EXISTS b_financial_years (
   id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),                      -- Financial year ID
   society_id  UUID NOT NULL,                                                   -- Society
   year_name   VARCHAR(30) NOT NULL,                                            -- Financial year label

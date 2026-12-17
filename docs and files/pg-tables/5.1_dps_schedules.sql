@@ -5,7 +5,7 @@
 
 BEGIN;
 
-CREATE TABLE IF NOT EXISTS c_dps_schedules (
+CREATE TABLE IF NOT EXISTS e_dps_schedules (
   id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),                  -- Schedule ID
   society_id      UUID NOT NULL,                                               -- Society
   branch_id       UUID NOT NULL,                                     -- Branch

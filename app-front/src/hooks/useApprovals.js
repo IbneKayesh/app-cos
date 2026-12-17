@@ -11,8 +11,14 @@ export function useApprovals() {
   const confirm = useConfirm();
 
   const [listData, setListData] = useState([]);
+  const [formData, setFormData] = useState({});
   const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState('');
+  const [pgView, setPgView] = useState('list');
+  const [pgName, setPgName] = useState({
+    title: 'Approval List',
+    subtitle: 'Pending approval requests',
+  });
   const [statusFilter, setStatusFilter] = useState('Pending');
   const [typeFilter, setTypeFilter] = useState('');
   const [selected, setSelected] = useState(null);
@@ -26,12 +32,11 @@ export function useApprovals() {
     setIsBusy(true);
     setError('');
     try {
-      const payload = await api.post('/approvals/get-all', {
-        limit: 200,
+      const resp = await api.post('/approvals/get-all', {
         status: statusFilter || undefined,
         entity_type: typeFilter || undefined,
       });
-      setListData(payload.data);
+      setListData(resp.data);
     } catch (loadError) {
       setError(loadError.message);
     } finally {
@@ -42,6 +47,37 @@ export function useApprovals() {
   useEffect(() => {
     getAll();
   }, [getAll]);
+
+  const handleCreate = () => {
+    setError('');
+    setFormData({});
+    setPgView('form');
+    setPgName({
+      title: 'New Approval Request',
+      subtitle: 'Create new approval request',
+    });
+  };
+
+  const handleEdit = (row) => {
+    setError('');
+    setFormData(row);
+    setPgView('form');
+    setPgName({
+      title: 'Edit Approval Request',
+      subtitle: 'Update approval request details',
+    });
+  };
+
+  const handleClose = () => {
+    setIsBusy(false);
+    setError('');
+    setFormData(null);
+    setPgView('list');
+    setPgName({
+      title: 'Approval List',
+      subtitle: 'Pending approval requests',
+    });
+  };
 
   const approve = async (row) => {
     const ok = await confirm({
@@ -84,9 +120,12 @@ export function useApprovals() {
   };
 
   return {
-    listData,
+    pgView,
+    pgName,
     isBusy,
     error,
+    listData,
+    formData,
     statusFilter,
     setStatusFilter,
     typeFilter,
@@ -94,6 +133,9 @@ export function useApprovals() {
     selected,
     setSelected,
     getAll,
+    handleCreate,
+    handleEdit,
+    handleClose,
     approve,
     reject,
   };

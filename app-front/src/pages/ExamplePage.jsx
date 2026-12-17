@@ -117,6 +117,12 @@ export default function ExamplePage() {
   const confirm = useConfirm();
 
   const [rows, setRows] = useState(SAMPLE_ROWS);
+  const [pgView] = useState('list');
+  const [isBusy] = useState(false);
+  const [pgName] = useState({
+    title: 'Example page',
+    subtitle: 'Every shared component on one page, with sample data.',
+  });
   const [modalOpen, setModalOpen] = useState(false);
   const [drawer, setDrawer] = useState(null);
   const [values, setValues] = useState({
@@ -200,8 +206,8 @@ export default function ExamplePage() {
     <div className="page">
       <PageCard>
         <PageCardHeader
-          title="Example page"
-          subtitle="Every shared component on one page, with sample data."
+          title={pgName.title}
+          subtitle={pgName.subtitle}
           actions={
             <Button icon={<IconPlus />} onClick={() => setModalOpen(true)}>
               Open modal
@@ -209,6 +215,9 @@ export default function ExamplePage() {
           }
         />
 
+        {pgView === "form" ? (
+          <PageCardBody />
+        ) : (
         <PageCardBody>
           <h3>Buttons</h3>
           <div className="button-row">
@@ -225,6 +234,7 @@ export default function ExamplePage() {
             </Button>
           </div>
         </PageCardBody>
+        )}
 
         <PageCardFooter
           left={<span className="muted">Page card footer, left side</span>}

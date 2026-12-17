@@ -17,7 +17,7 @@ export async function createApprovalRequest(
 ) {
   const targetSocietyId = societyId;
   const requestNo = await nextNumber(client, {
-    table: 'b_approval_requests',
+    table: 'f_approval_requests',
     column: 'request_no',
     prefix: 'APV',
     pad: 5,
@@ -25,7 +25,7 @@ export async function createApprovalRequest(
   });
   const actor = userId;
   const inserted = await client.query(
-    `INSERT INTO b_approval_requests
+    `INSERT INTO f_approval_requests
        (society_id, branch_id, request_no, entity_type, action, entity_id,
         title, payload, status, requested_by, created_by, updated_by)
      VALUES ($1,$2,$3,$4,$5,$6,$7,$8::jsonb,'Pending',$9,$9,$9)

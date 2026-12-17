@@ -25,12 +25,20 @@ export { findPeriodForDate };
 /** Returns the party (sub-ledger) id for a name, creating it when missing. */
 export async function findOrCreateParty(
   client,
-  { name, branchId, societyId, date, sourceType = 'Member Accounts', accountId = null },
+  {
+    name,
+    branchId,
+    societyId,
+    date,
+    sourceType = 'Member Accounts',
+    accountId = null,
+    chartOfAccountsId = accountId,
+  },
 ) {
   const existing = await client.query(
-    `SELECT id, account_id, chart_of_accounts_id FROM b_parties
+    `SELECT id, account_id, chart_of_accounts_id FROM c_parties
       WHERE party_name = $1 AND branch_id = $2
-      ORDER BY created_at LIMIT 1`,
+      ORDER BY created_at`,
     [name, branchId],
   );
 
@@ -38,26 +46,27 @@ export async function findOrCreateParty(
     const party = existing.rows[0];
     if (accountId && (!party.account_id || !party.chart_of_accounts_id)) {
       await client.query(
-        `UPDATE b_parties
+        `UPDATE c_parties
             SET account_id = COALESCE(account_id, $1),
-                chart_of_accounts_id = COALESCE(chart_of_accounts_id, $1),
+                chart_of_accounts_id = COALESCE(chart_of_accounts_id, $2),
                 updated_at = now()
-          WHERE id = $2`,
-        [accountId, party.id],
+          WHERE id = $3`,
+        [accountId, chartOfAccountsId, party.id],
       );
     }
     return party.id;
   }
 
   const created = await client.query(
-    `INSERT INTO b_parties
+    `INSERT INTO c_parties
        (society_id, branch_id, chart_of_accounts_id, account_id, source_type,
         party_name, party_date, party_address, status, created_by, updated_by)
-     VALUES ($1,$2,$3,$3,$4,$5,$6,$7,'Active',$8,$8)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'Active',$9,$9)
      RETURNING id`,
     [
       societyId || env.defaultSocietyId,
       branchId,
+      chartOfAccountsId,
       accountId,
       sourceType,
       name,
@@ -148,7 +157,7 @@ export async function insertJournal(
   const journalNo =
     providedJournalNo ||
     (await nextNumber(client, {
-      table: 'b_journal_entries',
+      table: 'd_journal_entries',
       column: 'journal_no',
       prefix,
       pad: 4,
@@ -160,7 +169,7 @@ export async function insertJournal(
     }));
 
   const entry = await client.query(
-    `INSERT INTO b_journal_entries
+    `INSERT INTO d_journal_entries
        (society_id, branch_id, financial_year_id, accounting_period_id,
         journal_no, journal_date, journal_type, source_type, source_id,
         narration, total_debit, total_credit, status,
@@ -190,7 +199,7 @@ export async function insertJournal(
 
   for (const line of prepared) {
     await client.query(
-      `INSERT INTO b_journal_lines
+      `INSERT INTO d_journal_lines
          (society_id, branch_id, journal_entry_id, account_id, party_id,
           description, debit, credit, line_no, status, created_by, updated_by)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$11)`,

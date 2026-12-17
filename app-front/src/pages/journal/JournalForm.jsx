@@ -40,7 +40,7 @@ export default function JournalForm({ journal }) {
     addLine,
     removeLine,
     handleSubmit,
-    closeCreate,
+    handleClose,
   } = journal;
 
   return (
@@ -48,11 +48,11 @@ export default function JournalForm({ journal }) {
       title="New journal entry"
       label="New journal entry"
       size="lg"
-      onClose={closeCreate}
+      onClose={handleClose}
       onSubmit={handleSubmit}
       footer={
         <>
-          <Button variant="secondary" onClick={closeCreate}>
+          <Button variant="secondary" onClick={handleClose}>
             Cancel
           </Button>
           <Button icon={<IconCheck />} onClick={handleSubmit} disabled={isBusy || !balanced}>
@@ -68,6 +68,9 @@ export default function JournalForm({ journal }) {
           value={formData.branch_id}
           options={options.branches}
           onChange={(event) => updateForm('branch_id', event.target.value)}
+          optionValue="id"
+          optionLabel="name_en"
+          optionGrid="branch_code:No,name_en:Name"
         />
         <InputText
           label="Journal No (auto)"
@@ -94,6 +97,9 @@ export default function JournalForm({ journal }) {
           value={formData.financial_year_id}
           options={options.years}
           onChange={(event) => updateForm('financial_year_id', event.target.value)}
+          optionValue="id"
+          optionLabel="year_name"
+          optionGrid="year_name:Year"
         />
         <Dropdown
           label="Accounting Period"
@@ -101,6 +107,9 @@ export default function JournalForm({ journal }) {
           value={formData.accounting_period_id}
           options={options.periods}
           onChange={(event) => updateForm('accounting_period_id', event.target.value)}
+          optionValue="id"
+          optionLabel="period_name"
+          optionGrid="period_name:Period"
         />
         <Dropdown
           label="Source"
@@ -136,12 +145,18 @@ export default function JournalForm({ journal }) {
               placeholder="Account"
               options={options.accounts}
               onChange={(event) => updateLine(line.key, 'account_id', event.target.value)}
+              optionValue="id"
+              optionLabel="name_en"
+              optionGrid="account_code:No,name_en:Name"
             />
             <Dropdown
               value={line.party_id}
               placeholder="Party"
               options={options.parties}
               onChange={(event) => updateLine(line.key, 'party_id', event.target.value)}
+              optionValue="id"
+              optionLabel="party_name"
+              optionGrid="party_name:Party"
             />
             <InputText
               value={line.description}

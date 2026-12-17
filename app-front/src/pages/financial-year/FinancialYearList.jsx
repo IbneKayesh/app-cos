@@ -4,7 +4,7 @@ import { IconEdit, IconTrash } from "@/icons/index.jsx";
 import DataTable from "@/components/DataTable.jsx";
 
 /** Table view of the financial years list; data and actions come from the page. */
-export default function FinancialYearList({ rows, loading, onEdit, onDelete }) {
+export default function FinancialYearList({ rows, loading, onEdit, onDelete, onClose }) {
   const tbColumns = [
     { key: "year_name", label: "Financial Year" },
     { key: "start_date", label: "Start Date", type: "date" },
@@ -26,6 +26,11 @@ export default function FinancialYearList({ rows, loading, onEdit, onDelete }) {
           >
             Edit
           </Button>
+          {row.status !== "Closed" && onClose && (
+            <Button variant="link" size="sm" onClick={() => onClose(row)}>
+              Close
+            </Button>
+          )}
           <Button
             variant="link"
             size="sm"

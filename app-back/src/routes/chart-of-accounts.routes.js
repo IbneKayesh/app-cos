@@ -22,8 +22,8 @@ chartOfAccountsRoutes.post(
     const { society_id } = req.body ?? {};
     const params = [society_id];
     const sql = `SELECT t.*, p.name_en AS parent_name 
-      FROM a_chart_of_accounts t
-      LEFT JOIN a_chart_of_accounts p ON p.id = t.parent_id
+      FROM b_chart_of_accounts t
+      LEFT JOIN b_chart_of_accounts p ON p.id = t.parent_id
       WHERE t.society_id = $1
       ORDER BY t.account_code ASC`;
     const result = await query(sql, params);
@@ -45,8 +45,8 @@ chartOfAccountsRoutes.post(
     const { society_id } = req.body ?? {};
     const params = [society_id];
     const sql = `SELECT t.*, p.name_en AS parent_name 
-      FROM a_chart_of_accounts t
-      LEFT JOIN a_chart_of_accounts p ON p.id = t.parent_id
+      FROM b_chart_of_accounts t
+      LEFT JOIN b_chart_of_accounts p ON p.id = t.parent_id
       WHERE t.society_id = $1
       AND t.status = 'Active'
       ORDER BY t.account_code ASC`;
@@ -83,7 +83,7 @@ chartOfAccountsRoutes.post(
     } = reqBody;
 
     const result = await query(
-      `INSERT INTO a_chart_of_accounts (society_id, parent_id, account_code, name_en, name_bn, account_type, normal_balance, is_group, is_system_account, status, created_by, updated_by)
+      `INSERT INTO b_chart_of_accounts (society_id, parent_id, account_code, name_en, name_bn, account_type, normal_balance, is_group, is_system_account, status, created_by, updated_by)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
        RETURNING id`,
       [
@@ -135,7 +135,7 @@ chartOfAccountsRoutes.post(
     } = reqBody;
 
     const result = await query(
-      `UPDATE a_chart_of_accounts
+      `UPDATE b_chart_of_accounts
           SET society_id = $1,
               parent_id = $2,
               account_code = $3,
@@ -184,7 +184,7 @@ chartOfAccountsRoutes.post(
     const { id } = req.body ?? {};
     if (!id) throw new ApiError(400, "id is required");
     const result = await query(
-      `DELETE FROM a_chart_of_accounts WHERE id = $1`,
+      `DELETE FROM b_chart_of_accounts WHERE id = $1`,
       [id],
     );
     if (!result.rowCount) throw new ApiError(404, "Record not found");

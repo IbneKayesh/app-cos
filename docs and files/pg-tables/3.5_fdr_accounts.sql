@@ -9,10 +9,10 @@ CREATE TABLE IF NOT EXISTS c_fdr_accounts (
   id                        UUID PRIMARY KEY DEFAULT gen_random_uuid(),       -- FDR record ID
   society_id                UUID NOT NULL,                                    -- Society
   branch_id                 UUID NOT NULL,                                    -- Branch
-  member_id                 UUID NOT NULL,                                    -- Owning member (c_members)
+  member_id                 UUID NOT NULL,                                    -- Owning member (b_members)
   product_id                UUID NOT NULL,                                -- Financial product
   chart_of_accounts_id      UUID,                                         -- chart of accounts
-  sub_ledger_id             UUID,                                         -- Sub-ledger party (b_parties, update later)
+  sub_ledger_id             UUID,                                         -- Sub-ledger party (c_parties, update later)
   savings_id                UUID,                                 -- Linked savings account
   fdr_account_no                VARCHAR(50) NOT NULL,                                     -- Unique account number
   principal_amount          NUMERIC(19,4) NOT NULL,                           -- Deposited principal

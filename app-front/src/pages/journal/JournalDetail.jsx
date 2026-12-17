@@ -14,7 +14,7 @@ const LINE_COLUMNS = [
 
 /** Read-only journal entry with its debit/credit lines. */
 export default function JournalDetail({ journal }) {
-  const { detail, lineRows, closeDetail } = journal;
+  const { detail, lineRows, closeDetail, handleReverseDetail } = journal;
 
   return (
     <Modal
@@ -23,9 +23,16 @@ export default function JournalDetail({ journal }) {
       size="lg"
       onClose={closeDetail}
       footer={
-        <Button variant="secondary" onClick={closeDetail}>
-          Close
-        </Button>
+        <>
+          {detail.status === 'Active' && (
+            <Button variant="danger" onClick={handleReverseDetail} disabled={journal.isBusy}>
+              Reverse
+            </Button>
+          )}
+          <Button variant="secondary" onClick={closeDetail}>
+            Close
+          </Button>
+        </>
       }
     >
       <dl className="detail-grid">

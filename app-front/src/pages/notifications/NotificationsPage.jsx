@@ -7,6 +7,7 @@ import { useNotifications } from '@/hooks/useNotifications.js';
 /** Central notification list. */
 export default function NotificationsPage() {
   const notifications = useNotifications();
+  const { pgView, pgName, isBusy, error, listData, formData } = notifications;
 
   const columns = [
     { key: 'title', label: 'Title' },
@@ -37,8 +38,8 @@ export default function NotificationsPage() {
   return (
     <PageCard>
       <PageCardHeader
-        title="Notifications"
-        subtitle={`${notifications.unreadCount} unread notification(s)`}
+        title={pgName.title}
+        subtitle={pgName.subtitle}
         actions={
           <>
             <Button
@@ -61,6 +62,9 @@ export default function NotificationsPage() {
           </>
         }
       />
+      {pgView === "form" ? (
+        <PageCardBody />
+      ) : (
       <PageCardBody>
         <DataTable
           columns={columns}
@@ -71,6 +75,7 @@ export default function NotificationsPage() {
           exportFileName="notifications"
         />
       </PageCardBody>
+      )}
     </PageCard>
   );
 }

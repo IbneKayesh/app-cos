@@ -8,31 +8,41 @@ import JournalList from './JournalList.jsx';
 
 export default function JournalPage() {
   const journal = useJournal();
+  const { pgView, pgName, isBusy, error, listData, formData } = journal;
 
   return (
     <>
       <PageCard>
         <PageCardHeader
-          title="Journals"
-          subtitle="Double-entry vouchers posted to the ledger"
+          title={pgName.title}
+          subtitle={pgName.subtitle}
           actions={
-            <Button size="sm" icon={<IconPlus />} onClick={journal.handleCreate}>
-              New journal
-            </Button>
+            pgView === "form" ? (
+              <Button variant="secondary" size="sm" onClick={journal.handleClose}>
+                Back to list
+              </Button>
+            ) : (
+              <Button size="sm" icon={<IconPlus />} onClick={journal.handleCreate}>
+                New journal
+              </Button>
+            )
           }
         />
 
-        <PageCardBody>
-          <JournalList
-            rows={journal.listData}
-            loading={journal.isBusy}
-            onRowClick={journal.openDetail}
-          />
-        </PageCardBody>
+        {pgView === "form" ? (
+          <JournalForm journal={journal} />
+        ) : (
+          <PageCardBody>
+            <JournalList
+              rows={listData}
+              loading={isBusy}
+              onRowClick={journal.openDetail}
+            />
+          </PageCardBody>
+        )}
       </PageCard>
 
-      {journal.detail && <JournalDetail journal={journal} />}
-      {journal.formData && <JournalForm journal={journal} />}
+      {pgView !== "form" && journal.detail && <JournalDetail journal={journal} />}
     </>
   );
 }

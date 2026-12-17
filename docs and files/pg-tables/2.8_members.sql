@@ -5,7 +5,7 @@
 
 BEGIN;
 
-CREATE TABLE IF NOT EXISTS c_members (
+CREATE TABLE IF NOT EXISTS b_members (
   id                    UUID PRIMARY KEY DEFAULT gen_random_uuid(),            -- Member ID
   society_id            UUID NOT NULL,                                         -- Society
   branch_id             UUID NOT NULL,                                         -- Registration branch

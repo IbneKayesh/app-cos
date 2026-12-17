@@ -32,10 +32,10 @@ export function useDpsAccount() {
 
   useEffect(() => {
     api
-      .post("/chart-of-accounts/get-all", { limit: 200 })
-      .then((payload) =>
+      .post("/chart-of-accounts/get-all")
+      .then((resp) =>
         setCashAccounts(
-          payload.data
+          resp.data
             .filter((row) => row.account_type === "ASSET" && row.status === "Active")
             .map((row) => ({
               value: row.id,
@@ -60,9 +60,9 @@ export function useDpsAccount() {
     setError("");
     setListData([]);
     try {
-      const payload = await api.post(`/dps-accounts/get-all`);
-      setListData(payload.data);
-      //console.log("payload.data",payload.data)
+      const resp = await api.post(`/dps-accounts/get-all`);
+      setListData(resp.data);
+      //console.log("resp.data",resp.data)
     } catch (loadError) {
       setError(loadError.message);
     } finally {
@@ -78,8 +78,8 @@ export function useDpsAccount() {
     setIsBusy(true);
     setError("");
     try {
-      const payload = await api.post(`/members/get-all-member-members`);
-      setMemberOptions(payload.data);
+      const resp = await api.post(`/members/get-all-member-members`);
+      setMemberOptions(resp.data);
     } catch (loadError) {
       setError(loadError.message);
     } finally {
@@ -91,8 +91,8 @@ export function useDpsAccount() {
     setIsBusy(true);
     setError("");
     try {
-      const payload = await api.post(`/products/get-all-products-dps`);
-      setProductOptions(payload.data);
+      const resp = await api.post(`/products/get-all-products-dps`);
+      setProductOptions(resp.data);
     } catch (loadError) {
       setError(loadError.message);
     } finally {
@@ -104,10 +104,10 @@ export function useDpsAccount() {
     setIsBusy(true);
     setError("");
     try {
-      const payload = await api.post(`/savings-accounts/get-savings-account`, {
+      const resp = await api.post(`/savings-accounts/get-savings-account`, {
         member_id: v,
       });
-      setSavingOptions(payload.data);
+      setSavingOptions(resp.data);
     } catch (loadError) {
       setError(loadError.message);
     } finally {
@@ -228,10 +228,10 @@ export function useDpsAccount() {
     setIsBusy(true);
     setError("");
     try {
-      const payload = await api.post(`/dps-accounts/get-schedules`, {
+      const resp = await api.post(`/dps-accounts/get-schedules`, {
         dps_id: row.id,
       });
-      setSchedules(payload.data);
+      setSchedules(resp.data);
     } catch (loadError) {
       setError(loadError.message);
     } finally {
@@ -270,7 +270,6 @@ export function useDpsAccount() {
     setCloseValues({
       closing_date: today,
       closure_type: row.maturity_date && today >= row.maturity_date ? "Mature" : "Premature",
-      cash_account_id: "",
       narration: "",
     });
     setError("");
@@ -290,7 +289,6 @@ export function useDpsAccount() {
     if (!closeTarget) return;
     if (!closeValues.closing_date) return setError("Select the closing date");
     if (!closeValues.closure_type) return setError("Select mature or pre-mature closing");
-    if (!closeValues.cash_account_id) return setError("Select the cash/bank ledger");
 
     setCloseSaving(true);
     setError("");
@@ -299,7 +297,6 @@ export function useDpsAccount() {
         id: closeTarget.id,
         closing_date: closeValues.closing_date,
         closure_type: closeValues.closure_type,
-        cash_account_id: closeValues.cash_account_id,
         narration: closeValues.narration || undefined,
       });
       toast.success("DPS closing submitted for approval");

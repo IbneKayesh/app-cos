@@ -66,6 +66,12 @@ function ReportSummary({ items }) {
 
 export default function ReportsPage() {
   const {
+    pgView,
+    pgName,
+    isBusy,
+    error,
+    listData,
+    formData,
     tab,
     setTab,
     from,
@@ -78,8 +84,6 @@ export default function ReportsPage() {
     setAccountId,
     partyId,
     setPartyId,
-    listData,
-    isBusy,
     branches,
     accounts,
     parties,
@@ -91,8 +95,11 @@ export default function ReportsPage() {
 
   return (
     <PageCard>
-      <PageCardHeader title="Reports" subtitle="Journal-based accounting reports" />
+      <PageCardHeader title={pgName.title} subtitle={pgName.subtitle} />
 
+      {pgView === "form" ? (
+        <PageCardBody />
+      ) : (
       <PageCardBody>
         <div className="report">
           <div className="report-tabs">
@@ -412,6 +419,7 @@ export default function ReportsPage() {
           </div>
         </div>
       </PageCardBody>
+      )}
     </PageCard>
   );
 }

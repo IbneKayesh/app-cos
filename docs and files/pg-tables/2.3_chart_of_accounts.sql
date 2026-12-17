@@ -5,7 +5,7 @@
 
 BEGIN;
 
-CREATE TABLE IF NOT EXISTS a_chart_of_accounts (
+CREATE TABLE IF NOT EXISTS b_chart_of_accounts (
   id                 UUID PRIMARY KEY DEFAULT gen_random_uuid(),               -- Ledger account ID
   society_id         UUID NOT NULL,                                            -- Society
   parent_id          UUID,                                                     -- Parent ledger

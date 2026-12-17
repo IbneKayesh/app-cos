@@ -15,6 +15,9 @@ export default function MemberTransferForm({ values, onChange, accounts }) {
           options={accounts}
           value={values.from_savings_account_id ?? ''}
           onChange={(event) => onChange('from_savings_account_id', event.target.value)}
+          optionValue="id"
+          optionLabel="savings_account_no"
+          optionGrid="savings_account_no:No,member_name:Member Name"
         />
       </FormColumn>
 
@@ -25,6 +28,9 @@ export default function MemberTransferForm({ values, onChange, accounts }) {
           options={accounts}
           value={values.to_savings_account_id ?? ''}
           onChange={(event) => onChange('to_savings_account_id', event.target.value)}
+          optionValue="id"
+          optionLabel="savings_account_no"
+          optionGrid="savings_account_no:No,member_name:Member Name"
         />
       </FormColumn>
 

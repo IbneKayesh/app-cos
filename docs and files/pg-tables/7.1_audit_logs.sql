@@ -5,7 +5,7 @@
 
 BEGIN;
 
-CREATE TABLE IF NOT EXISTS b_audit_logs (
+CREATE TABLE IF NOT EXISTS g_audit_logs (
   id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   society_id    UUID,
   branch_id     UUID,
@@ -18,11 +18,11 @@ CREATE TABLE IF NOT EXISTS b_audit_logs (
   new_data      JSONB                                    -- Row after the change
 );
 
-CREATE INDEX IF NOT EXISTS idx_audit_logs_society ON b_audit_logs (society_id);
-CREATE INDEX IF NOT EXISTS idx_audit_logs_branch ON b_audit_logs (branch_id);
-CREATE INDEX IF NOT EXISTS idx_audit_logs_table ON b_audit_logs (table_name);
-CREATE INDEX IF NOT EXISTS idx_audit_logs_changed_at ON b_audit_logs (changed_at DESC);
-CREATE INDEX IF NOT EXISTS idx_audit_logs_record ON b_audit_logs (record_id);
+CREATE INDEX IF NOT EXISTS idx_audit_logs_society ON g_audit_logs (society_id);
+CREATE INDEX IF NOT EXISTS idx_audit_logs_branch ON g_audit_logs (branch_id);
+CREATE INDEX IF NOT EXISTS idx_audit_logs_table ON g_audit_logs (table_name);
+CREATE INDEX IF NOT EXISTS idx_audit_logs_changed_at ON g_audit_logs (changed_at DESC);
+CREATE INDEX IF NOT EXISTS idx_audit_logs_record ON g_audit_logs (record_id);
 
 CREATE OR REPLACE FUNCTION fn_audit_row() RETURNS trigger AS $$
 DECLARE
@@ -42,7 +42,7 @@ BEGIN
     payload := new_row;
   END IF;
 
-  INSERT INTO b_audit_logs
+  INSERT INTO g_audit_logs
     (society_id, branch_id, table_name, record_id, action,
      changed_by, old_data, new_data)
   VALUES (
@@ -69,13 +69,17 @@ DO $$
 DECLARE
   target text;
   tables text[] := ARRAY[
-    'a_societies', 'a_branches', 'a_products',
-    'a_chart_of_accounts', 'a_branches_coa', 'a_financial_years',
-    'a_accounting_periods', 'b_parties', 'b_journal_entries',
-    'b_journal_lines', 'a_expense_categories',
-    'c_members', 'c_savings_accounts',
-    'c_dps_accounts', 'c_dps_schedules', 'c_fdr_accounts',
-    'c_loan_accounts', 'c_loan_schedules', 'c_loan_penalties'
+    'a_societies', 'a_branches',
+    'b_financial_years', 'b_accounting_periods', 'b_chart_of_accounts',
+    'b_branches_coa', 'b_products', 'b_expense_categories',
+    'b_members', 'b_member_login',
+    'c_expense_cat_branch', 'c_savings_accounts', 'c_dps_accounts',
+    'c_fdr_accounts', 'c_loan_accounts', 'c_parties',
+    'd_journal_entries', 'd_journal_lines',
+    'e_dps_schedules', 'e_loan_schedules', 'e_loan_penalties',
+    'f_approval_requests', 'f_notifications',
+    'h_member_groups', 'h_member_group_members',
+    'h_member_group_deposits', 'h_member_group_payouts'
   ];
 BEGIN
   FOREACH target IN ARRAY tables LOOP

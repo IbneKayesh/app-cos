@@ -2,6 +2,7 @@ import Button from '@/components/Button.jsx';
 import Modal from '@/components/Modal.jsx';
 import Dropdown from '@/components/Dropdown.jsx';
 import InputCalendar from '@/components/InputCalendar.jsx';
+import InputNumber from '@/components/InputNumber.jsx';
 import InputText from '@/components/InputText.jsx';
 import FormGrid, { FormColumn } from '@/components/FormGrid.jsx';
 
@@ -16,6 +17,8 @@ export default function CloseAccountDialog({
   details = [],
   values,
   cashAccounts,
+  linkedSavings,
+  allowPenalty = false,
   showType = false,
   saving,
   onChange,
@@ -72,6 +75,18 @@ export default function CloseAccountDialog({
           </FormColumn>
         )}
 
+        {allowPenalty && values.closure_type === 'Premature' && (
+          <FormColumn span={4}>
+            <InputNumber
+              label="Premature Penalty"
+              min="0"
+              step="any"
+              value={values.penalty_amount ?? ''}
+              onChange={(event) => onChange('penalty_amount', event.target.value)}
+            />
+          </FormColumn>
+        )}
+
         <FormColumn span={showType ? 4 : 6}>
           <InputText
             label="Narration"
@@ -81,13 +96,21 @@ export default function CloseAccountDialog({
         </FormColumn>
 
         <FormColumn span={12}>
-          <Dropdown
-            label="Cash / Bank Ledger"
-            required
-            options={cashAccounts}
-            value={values.cash_account_id ?? ''}
-            onChange={(event) => onChange('cash_account_id', event.target.value)}
-          />
+          {linkedSavings ? (
+            <InputText
+              label="Linked Savings Account"
+              value={linkedSavings}
+              disabled
+            />
+          ) : (
+            <Dropdown
+              label="Cash / Bank Ledger"
+              required
+              options={cashAccounts}
+              value={values.cash_account_id ?? ''}
+              onChange={(event) => onChange('cash_account_id', event.target.value)}
+            />
+          )}
         </FormColumn>
       </FormGrid>
     </Modal>

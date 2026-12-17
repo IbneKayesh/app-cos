@@ -54,7 +54,7 @@ async function seed() {
     await insert(client, 'a_societies', {
       id: ID.society,
       society_code: 'SOM-001',
-      name_en: 'My Life Style',
+      name_en: 'Friend Circle Foundations',
       name_bn: 'সমৃদ্ধি বহুমুখী সমবায় সমিতি',
       registration_no: 'REG-2026-001',
       registration_date: '2026-07-01',
@@ -125,7 +125,7 @@ async function seed() {
     ];
 
     for (const [id, code, name, type, normalBalance] of accounts) {
-      await insert(client, 'a_chart_of_accounts', {
+      await insert(client, 'b_chart_of_accounts', {
         id,
         society_id: ID.society,
         account_code: code,
@@ -149,7 +149,7 @@ async function seed() {
     ];
 
     for (const [id, product_code, name, category, description, coaId] of products) {
-      await insert(client, 'a_products', {
+      await insert(client, 'b_products', {
         id,
         society_id: ID.society,
         chart_of_accounts_id: coaId,
@@ -164,7 +164,7 @@ async function seed() {
     }
 
     // 1.6 financial years (1 row)
-    await insert(client, 'a_financial_years', {
+    await insert(client, 'b_financial_years', {
       id: ID.financialYear,
       society_id: ID.society,
       year_name: 'FY 2026-2027',
@@ -188,7 +188,7 @@ async function seed() {
         year: 'numeric',
         timeZone: 'UTC',
       });
-      await insert(client, 'a_accounting_periods', {
+      await insert(client, 'b_accounting_periods', {
         id: `55555555-5555-5555-5555-5555555555${pad2(month + 1)}`,
         society_id: ID.society,
         financial_year_id: ID.financialYear,
@@ -220,7 +220,7 @@ async function seed() {
       const partyId = `bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbb${suffix}`;
       const categoryId = `ffffffff-ffff-ffff-ffff-fffffffff0${suffix}`;
 
-      await insert(client, 'b_parties', {
+      await insert(client, 'c_parties', {
         id: partyId,
         society_id: ID.society,
         branch_id: ID.branchMain,
@@ -235,7 +235,7 @@ async function seed() {
         updated_by: USER,
       });
 
-      await insert(client, 'a_expense_categories', {
+      await insert(client, 'b_expense_categories', {
         id: categoryId,
         society_id: ID.society,
         account_id: accountId,
@@ -246,10 +246,22 @@ async function seed() {
         created_by: USER,
         updated_by: USER,
       });
+
+      await insert(client, 'c_expense_cat_branch', {
+        id: `dddddddd-dddd-dddd-dddd-dddddddddd${suffix}`,
+        society_id: ID.society,
+        branch_id: ID.branchMain,
+        category_id: categoryId,
+        chart_of_accounts_id: accountId,
+        party_id: partyId,
+        status: 'Active',
+        created_by: USER,
+        updated_by: USER,
+      });
     }
 
     // 3.1 members (1 row: Admin User only)
-    await insert(client, 'c_members', {
+    await insert(client, 'b_members', {
       id: ID.admin,
       society_id: ID.society,
       branch_id: ID.branchMain,
@@ -271,7 +283,7 @@ async function seed() {
     });
 
     // Party row for the admin member.
-    await insert(client, 'b_parties', {
+    await insert(client, 'c_parties', {
       id: 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbba1',
       society_id: ID.society,
       branch_id: ID.branchMain,

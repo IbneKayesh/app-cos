@@ -8,7 +8,7 @@ import config from '@/models/accounting-periods.json';
 const STATUS_FILTER = (config.filters || []).find((filter) => filter.name === 'status');
 
 /** Table view of the accounting periods list; data comes from the page. */
-export default function AccountingPeriodList({ rows, loading, onEdit, onDelete }) {
+export default function AccountingPeriodList({ rows, loading, onEdit, onDelete, onClose }) {
   const [status, setStatus] = useState('');
   const [yearId, setYearId] = useState('');
 
@@ -44,6 +44,11 @@ export default function AccountingPeriodList({ rows, loading, onEdit, onDelete }
           <Button variant="link" size="sm" icon={<IconEdit />} onClick={() => onEdit(row)}>
             Edit
           </Button>
+          {row.status !== 'Closed' && onClose && (
+            <Button variant="link" size="sm" onClick={() => onClose(row)}>
+              Close
+            </Button>
+          )}
           <Button
             variant="link"
             size="sm"

@@ -7,40 +7,49 @@ export const dashboardRoutes = Router();
 dashboardRoutes.post(
   '/summary',
   asyncHandler(async (req, res) => {
+    const { society_id, branch_id } = req.body ?? {};
+    const params = [society_id, branch_id];
+
     const [members, branches, products, savings, dps, schedules, fdr, expenses, journals, recentMembers, recentJournals] =
       await Promise.all([
         query(`
           SELECT count(*)::int AS total,
                  count(*) FILTER (WHERE status = 'Active')::int AS active
-            FROM c_members`),
-        query(`SELECT count(*)::int AS total FROM a_branches`),
+            FROM b_members
+           WHERE society_id = $1 AND branch_id = $2`, params),
+        query(`SELECT count(*)::int AS total FROM a_branches WHERE society_id = $1`, [society_id]),
         query(`
           SELECT coalesce(product_category, 'OTHER') AS category, count(*)::int AS total
-            FROM a_products
+            FROM b_products
+           WHERE society_id = $1
            GROUP BY 1
-           ORDER BY 1`),
+           ORDER BY 1`, [society_id]),
         query(`
           SELECT count(*)::int AS total,
                  count(*) FILTER (WHERE status = 'Active')::int AS active,
                  coalesce(sum(opening_deposit), 0) AS opening_deposits
-            FROM c_savings_accounts`),
+            FROM c_savings_accounts
+           WHERE society_id = $1 AND branch_id = $2`, params),
         query(`
           SELECT count(*)::int AS total,
                  count(*) FILTER (WHERE status = 'Active')::int AS active,
                  coalesce(sum(expected_maturity_amount), 0) AS expected_maturity
-            FROM c_dps_accounts`),
+            FROM c_dps_accounts
+           WHERE society_id = $1 AND branch_id = $2`, params),
         query(`
           SELECT coalesce(sum(paid_amount), 0) AS collected,
                  coalesce(sum(due_amount), 0) AS expected,
                  count(*) FILTER (
                    WHERE due_date < CURRENT_DATE AND status IN ('Pending', 'Partial')
                  )::int AS overdue
-            FROM c_dps_schedules`),
+            FROM e_dps_schedules
+           WHERE society_id = $1 AND branch_id = $2`, params),
         query(`
           SELECT count(*)::int AS total,
                  count(*) FILTER (WHERE status = 'Active')::int AS active,
                  coalesce(sum(principal_amount), 0) AS principal
-            FROM c_fdr_accounts`),
+            FROM c_fdr_accounts
+           WHERE society_id = $1 AND branch_id = $2`, params),
         query(`
           SELECT count(*)::int AS total,
                  count(*) FILTER (
@@ -50,28 +59,29 @@ dashboardRoutes.post(
                  coalesce(sum(total_debit) FILTER (
                    WHERE date_trunc('month', journal_date) = date_trunc('month', CURRENT_DATE)
                  ), 0) AS this_month_amount
-            FROM b_journal_entries
-           WHERE source_type = 'Expense'`),
+            FROM d_journal_entries
+           WHERE source_type = 'Expense' AND society_id = $1 AND branch_id = $2`, params),
         query(`
           SELECT count(*)::int AS total,
                  count(*) FILTER (
                    WHERE date_trunc('month', journal_date) = date_trunc('month', CURRENT_DATE)
                  )::int AS this_month
-            FROM b_journal_entries`),
+            FROM d_journal_entries
+           WHERE society_id = $1 AND branch_id = $2`, params),
         query(`
           SELECT m.id, m.member_no, m.name_en, m.status, m.joining_date,
                  b.name_en AS branch_name
-            FROM c_members m
+            FROM b_members m
             LEFT JOIN a_branches b ON b.id = m.branch_id
-           ORDER BY m.created_at DESC
-           LIMIT 5`),
+           WHERE m.society_id = $1 AND m.branch_id = $2
+           ORDER BY m.created_at DESC`, params),
         query(`
           SELECT j.id, j.journal_no, j.journal_date, j.journal_type, j.narration,
                  j.total_debit, b.name_en AS branch_name
-            FROM b_journal_entries j
+            FROM d_journal_entries j
             LEFT JOIN a_branches b ON b.id = j.branch_id
-           ORDER BY j.journal_date DESC, j.journal_no DESC
-           LIMIT 5`),
+           WHERE j.society_id = $1 AND j.branch_id = $2
+           ORDER BY j.journal_date DESC, j.journal_no DESC`, params),
       ]);
 
     res.json({

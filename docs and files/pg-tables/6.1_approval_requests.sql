@@ -4,7 +4,7 @@
 
 BEGIN;
 
-CREATE TABLE IF NOT EXISTS b_approval_requests (
+CREATE TABLE IF NOT EXISTS f_approval_requests (
   id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   society_id    UUID NOT NULL,
   branch_id     UUID,

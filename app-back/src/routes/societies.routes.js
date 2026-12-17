@@ -23,8 +23,10 @@ societiesRoutes.post(
   "/get-all",
   asyncHandler(async (req, res) => {
     const reqBody = req.body ?? {};
-    const params = [];
+    const { society_id } = reqBody;
+    const params = [society_id];
     const sql = `SELECT * FROM a_societies t
+    WHERE t.id = $1
     ORDER BY t.name_en ASC`;
     const result = await query(sql, params);
     res.json({

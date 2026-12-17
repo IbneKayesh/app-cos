@@ -20,6 +20,9 @@ export default function ExpenseCategoryForm({ values, onChange, ledgers }) {
           options={ledgers}
           value={values.account_id ?? ''}
           onChange={(event) => onChange('account_id', event.target.value)}
+          optionValue="id"
+          optionLabel="name_en"
+          optionGrid="account_code:No,name_en:Name"
         />
       </FormColumn>
 

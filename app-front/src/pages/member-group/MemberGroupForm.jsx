@@ -48,6 +48,9 @@ export default function MemberGroupForm({ values, onChange, branches, isEdit }) 
           options={branches}
           value={values.branch_id ?? ''}
           onChange={(event) => onChange('branch_id', event.target.value)}
+          optionValue="id"
+          optionLabel="name_en"
+          optionGrid="branch_code:No,name_en:Name"
         />
       </FormColumn>
 

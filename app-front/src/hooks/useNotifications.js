@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '@/api/client.js';
+import { useConfirm } from '@/context/ConfirmDialog.jsx';
 import { useToast } from '@/context/Toast.jsx';
 import { useAlert } from '@/context/AlertContext.jsx';
 
@@ -7,32 +8,53 @@ import { useAlert } from '@/context/AlertContext.jsx';
 export function useNotifications() {
   const toast = useToast();
   const alert = useAlert();
+  const confirm = useConfirm();
 
   const [listData, setListData] = useState([]);
+  const [formData, setFormData] = useState({});
   const [unreadCount, setUnreadCount] = useState(0);
   const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState('');
+  const [pgView, setPgView] = useState('list');
+  const [pgName, setPgName] = useState({
+    title: 'Notification List',
+    subtitle: 'System notifications',
+  });
 
   useEffect(() => {
     if (error) alert.danger(error);
     else alert.hide();
   }, [error, alert]);
 
-  const getAll = useCallback(async () => {
+  const handleGetNotifications = async () => {
     setIsBusy(true);
     setError('');
     try {
-      const [listPayload, countPayload] = await Promise.all([
-        api.post('/notifications/get-all', { limit: 200 }),
-        api.post('/notifications/unread-count'),
-      ]);
-      setListData(listPayload.data);
-      setUnreadCount(countPayload.data.count);
+      const resp = await api.post('/notifications/get-all');
+      setListData(resp.data);
     } catch (loadError) {
       setError(loadError.message);
     } finally {
       setIsBusy(false);
     }
+  };
+
+  const handleGetUnreadCount = async () => {
+    setIsBusy(true);
+    setError('');
+    try {
+      const resp = await api.post('/notifications/unread-count');
+      setUnreadCount(resp.data.count);
+    } catch (loadError) {
+      setError(loadError.message);
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
+  const getAll = useCallback(async () => {
+    await handleGetNotifications();
+    await handleGetUnreadCount();
   }, []);
 
   useEffect(() => {
@@ -68,10 +90,13 @@ export function useNotifications() {
   };
 
   return {
-    listData,
-    unreadCount,
+    pgView,
+    pgName,
     isBusy,
     error,
+    listData,
+    formData,
+    unreadCount,
     getAll,
     markRead,
     markAllRead,

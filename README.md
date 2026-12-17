@@ -82,7 +82,7 @@ supports `q` plus the table's filters. The generic `resources.js` registry and
 `/api/members/profile` returns the member plus their savings, DPS and FDR
 accounts, member groups and linked journals.
 
-Parties are sub-ledgers: every row in `b_parties` points at one
+Parties are sub-ledgers: every row in `c_parties` points at one
 chart-of-accounts ledger (`account_id`). Savings, DPS, FDR, loan and expense
 category records carry a required `party_id`, and every journal line must carry
 a `party_id`, so posting always lands on a sub-ledger.
@@ -101,7 +101,7 @@ random winner). Collect and draw alternate until every member has won once;
 the group is then marked `Completed`. Share value and member count are locked
 after the first collection.
 
-Audit trail: triggers on every business table write `b_audit_logs` rows with the
+Audit trail: triggers on every business table write `g_audit_logs` rows with the
 table, record, action (`INSERT`/`UPDATE`/`DELETE`), society, branch and both the
 old and new row as JSONB. Every route change is captured without extra code.
 
@@ -115,7 +115,7 @@ restart each day: `JV-11-12-26-0001`. Send the field empty (or omit it) and the
 server assigns the next value. These fields are read-only in the forms — the number is
 shown on edit and generated on create, and cannot be typed by the user.
 
-Login checks `c_members.member_no` + `login_password` directly and returns the
+Login checks `b_members.member_no` + `login_password` directly and returns the
 member record. There are no tokens, sessions or rate limiting.
 
 Journal creation validates that each line has either a debit or a credit and that

@@ -8,6 +8,7 @@ import {
   loadLedgerByCode,
   resolveClosureType,
 } from '../utils/closing.js';
+import { loadSavingsAccount } from '../utils/savings.js';
 
 /** Executes a savings account closing inside an existing transaction. */
 export async function executeSavingsClose(client, body) {
@@ -37,7 +38,7 @@ export async function executeSavingsClose(client, body) {
 
   const movement = await client.query(
     `SELECT COALESCE(sum(credit - debit), 0) AS net
-       FROM b_journal_lines
+       FROM d_journal_lines
       WHERE account_id = $1 AND party_id = $2`,
     [account.chart_of_accounts_id, account.sub_ledger_id],
   );
@@ -132,7 +133,7 @@ export async function executeDpsClose(client, body) {
 
   const paidResult = await client.query(
     `SELECT COALESCE(sum(paid_amount), 0) AS paid
-       FROM c_dps_schedules
+       FROM e_dps_schedules
       WHERE dps_account_id = $1`,
     [id],
   );
@@ -146,16 +147,13 @@ export async function executeDpsClose(client, body) {
   if (deposits > 0 && !account.sub_ledger_id) {
     throw new ApiError(400, 'DPS account has no sub-ledger party');
   }
+  if (!account.savings_id) {
+    throw new ApiError(400, 'DPS account has no linked savings account');
+  }
 
   let journalId = null;
   if (payout > 0) {
-    const cash = await loadCashAccount(client, cash_account_id);
-    const cashPartyId = await ledgerParty(client, cash, {
-      branchId: account.branch_id,
-      societyId: account.society_id,
-      date: closingDate,
-      sourceType: 'Cash',
-    });
+    const savings = await loadSavingsAccount(client, account.savings_id);
     const text =
       narration ||
       `DPS ${mature ? 'maturity' : 'premature'} closing — ${account.dps_account_no}`;
@@ -183,8 +181,8 @@ export async function executeDpsClose(client, body) {
       });
     }
     lines.push({
-      account_id: cash.id,
-      party_id: cashPartyId,
+      account_id: savings.ledger_account_id,
+      party_id: savings.party_id,
       description: text,
       credit: payout,
     });
@@ -192,7 +190,7 @@ export async function executeDpsClose(client, body) {
       societyId: account.society_id,
       branchId: account.branch_id,
       date: closingDate,
-      journalType: 'Payment',
+      journalType: 'Contra',
       sourceType: 'DPS',
       sourceId: account.id,
       narration: text,
@@ -255,19 +253,20 @@ export async function executeFdrClose(client, body) {
       Number(account.expected_maturity_amount) ||
       principal,
   );
-  const payout = mature ? Math.max(principal, maturityValue) : principal;
-  const profit = roundMoney(Math.max(0, payout - principal));
+  const rawPayout = mature ? Math.max(principal, maturityValue) : principal;
+  const penalty = mature
+    ? 0
+    : roundMoney(Math.min(rawPayout, Math.max(0, Number(body.penalty_amount || 0))));
+  const payout = roundMoney(rawPayout - penalty);
+  const profit = roundMoney(Math.max(0, rawPayout - principal));
   if (!account.sub_ledger_id) {
     throw new ApiError(400, 'FDR account has no sub-ledger party');
   }
+  if (!account.savings_id) {
+    throw new ApiError(400, 'FDR account has no linked savings account');
+  }
 
-  const cash = await loadCashAccount(client, cash_account_id);
-  const cashPartyId = await ledgerParty(client, cash, {
-    branchId: account.branch_id,
-    societyId: account.society_id,
-    date: closingDate,
-    sourceType: 'Cash',
-  });
+  const savings = await loadSavingsAccount(client, account.savings_id);
   const text =
     narration ||
     `FDR ${mature ? 'maturity' : 'premature'} closing — ${account.fdr_account_no}`;
@@ -279,23 +278,33 @@ export async function executeFdrClose(client, body) {
       debit: principal,
     },
   ];
-  if (profit > 0) {
+  if (profit > 0 || penalty > 0) {
     const income = await loadLedgerByCode(client, account.society_id, '4030', 'FDR Profit Income');
     const incomePartyId = await ledgerParty(client, income, {
       branchId: account.branch_id,
       societyId: account.society_id,
       date: closingDate,
     });
-    lines.push({
-      account_id: income.id,
-      party_id: incomePartyId,
-      description: text,
-      debit: profit,
-    });
+    if (profit > 0) {
+      lines.push({
+        account_id: income.id,
+        party_id: incomePartyId,
+        description: text,
+        debit: profit,
+      });
+    }
+    if (penalty > 0) {
+      lines.push({
+        account_id: income.id,
+        party_id: incomePartyId,
+        description: `Premature closing penalty — ${account.fdr_account_no}`,
+        credit: penalty,
+      });
+    }
   }
   lines.push({
-    account_id: cash.id,
-    party_id: cashPartyId,
+    account_id: savings.ledger_account_id,
+    party_id: savings.party_id,
     description: text,
     credit: payout,
   });
@@ -304,7 +313,7 @@ export async function executeFdrClose(client, body) {
     societyId: account.society_id,
     branchId: account.branch_id,
     date: closingDate,
-    journalType: 'Payment',
+    journalType: 'Contra',
     sourceType: 'FDR',
     sourceId: account.id,
     narration: text,
@@ -324,6 +333,7 @@ export async function executeFdrClose(client, body) {
     closureType,
     payout,
     profit,
+    penalty,
     principal,
     journalId: entry.id,
     memberId: account.member_id,

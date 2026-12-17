@@ -33,8 +33,8 @@ savingsAccountsRoutes.post(
     const sql = `SELECT t.*, b.name_en AS branch_name, m.name_en AS member_name, c.name_en AS chart_of_accounts_name
       FROM c_savings_accounts t
       LEFT JOIN a_branches b ON b.id = t.branch_id
-      LEFT JOIN c_members m ON m.id = t.member_id
-      LEFT JOIN a_chart_of_accounts c ON c.id = t.chart_of_accounts_id
+      LEFT JOIN b_members m ON m.id = t.member_id
+      LEFT JOIN b_chart_of_accounts c ON c.id = t.chart_of_accounts_id
      WHERE t.society_id = $1
      AND t.branch_id = $2
     ORDER BY t.savings_account_no ASC`;
@@ -171,7 +171,7 @@ savingsAccountsRoutes.post(
     );
 
     const result_party = await query(
-      `INSERT INTO b_parties (society_id, branch_id, chart_of_accounts_id, account_id, source_type, party_name,
+      `INSERT INTO c_parties (society_id, branch_id, chart_of_accounts_id, account_id, source_type, party_name,
             party_date, party_address, status, created_by, updated_by)
       VALUES ($1, $2, $3, $4, $5, $6,
         now(), $7, $8, $9, $10)
@@ -307,6 +307,7 @@ savingsAccountsRoutes.post(
         id,
       ],
     );
+    if (!result.rows[0]) throw new ApiError(404, "Record not found");
     res.json({
       data: { id: result.rows[0].id },
       meta: {

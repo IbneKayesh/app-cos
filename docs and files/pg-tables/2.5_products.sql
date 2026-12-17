@@ -5,7 +5,7 @@
 
 BEGIN;
 
-CREATE TABLE IF NOT EXISTS a_products (
+CREATE TABLE IF NOT EXISTS b_products (
   id                      UUID PRIMARY KEY DEFAULT gen_random_uuid(),                -- Product ID
   society_id              UUID NOT NULL,                                             -- Society
   chart_of_accounts_id    UUID NOT NULL,               --make it not null NOT NULL

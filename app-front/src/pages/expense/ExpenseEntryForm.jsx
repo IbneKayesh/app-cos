@@ -21,6 +21,9 @@ export default function ExpenseEntryForm({
           options={categories}
           value={values.expense_category_id ?? ''}
           onChange={(event) => onChange('expense_category_id', event.target.value)}
+          optionValue="id"
+          optionLabel="name_en"
+          optionGrid="code:No,name_en:Name"
         />
       </FormColumn>
 
@@ -31,6 +34,9 @@ export default function ExpenseEntryForm({
           options={branches}
           value={values.branch_id ?? ''}
           onChange={(event) => onChange('branch_id', event.target.value)}
+          optionValue="id"
+          optionLabel="name_en"
+          optionGrid="branch_code:No,name_en:Name"
         />
       </FormColumn>
 
@@ -41,6 +47,9 @@ export default function ExpenseEntryForm({
           options={cashAccounts}
           value={values.cash_account_id ?? ''}
           onChange={(event) => onChange('cash_account_id', event.target.value)}
+          optionValue="id"
+          optionLabel="name_en"
+          optionGrid="account_code:No,name_en:Name"
         />
       </FormColumn>
 

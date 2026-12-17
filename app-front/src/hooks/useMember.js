@@ -32,8 +32,8 @@ export function useMember() {
     setError("");
     setListData([]);
     try {
-      const payload = await api.post(`/members/get-all`);
-      setListData(payload.data);
+      const resp = await api.post(`/members/get-all`);
+      setListData(resp.data);
     } catch (loadError) {
       setError(loadError.message);
     } finally {
@@ -147,8 +147,8 @@ export function useMember() {
 
     setIsBusy(true);
     try {
-      const payload = await api.post("/members/profile", { id: row.id });
-      setListDataProfile(payload.data);
+      const resp = await api.post("/members/profile", { id: row.id });
+      setListDataProfile(resp.data);
     } catch (loadError) {
       setError(loadError.message);
     } finally {
@@ -198,9 +198,18 @@ function sumBy(rows, key) {
 
 /** Loads one member profile for the printable statement page. */
 export function useMemberProfile(id) {
+  const toast = useToast();
+  const alert = useAlert();
+  const confirm = useConfirm();
   const [listData, setListData] = useState(null);
+  const [formData, setFormData] = useState({});
   const [isBusy, setIsBusy] = useState(true);
   const [error, setError] = useState("");
+  const [pgView, setPgView] = useState("list");
+  const [pgName, setPgName] = useState({
+    title: "Member Profile",
+    subtitle: "Member details and accounts",
+  });
 
   const getAll = useCallback(async () => {
     if (!id) {
@@ -210,8 +219,8 @@ export function useMemberProfile(id) {
     setIsBusy(true);
     setError("");
     try {
-      const payload = await api.post("/members/profile", { id });
-      setListData(payload.data);
+      const resp = await api.post("/members/profile", { id });
+      setListData(resp.data);
     } catch (loadError) {
       setError(loadError.message);
     } finally {
@@ -231,9 +240,12 @@ export function useMemberProfile(id) {
   const journals = listData?.journals ?? [];
 
   return {
-    listData,
+    pgView,
+    pgName,
     isBusy,
     error,
+    listData,
+    formData,
     totals: {
       openingDeposit: sumBy(savings, "opening_deposit"),
       maturityAmount: sumBy(dps, "expected_maturity_amount"),

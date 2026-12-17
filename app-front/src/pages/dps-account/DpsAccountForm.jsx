@@ -5,11 +5,13 @@ import InputNumber from "@/components/InputNumber.jsx";
 import InputText from "@/components/InputText.jsx";
 
 const FREQUENCY_OPTIONS = [
-  // { value: "Daily", label: "Daily" },
-  // { value: "Weekly", label: "Weekly" },
+  { value: "Daily", label: "Daily" },
+  { value: "Weekly", label: "Weekly" },
+  { value: "Half-Monthly", label: "Half-Monthly" },
   { value: "Monthly", label: "Monthly" },
-  // { value: "Half-yearly", label: "Half-yearly" },
-  // { value: "Yearly", label: "Yearly" },
+  { value: "Quarterly", label: "Quarterly" },
+  { value: "Half-Yearly", label: "Half-Yearly" },
+  { value: "Yearly", label: "Yearly" },
 ];
 
 const DURATION_UNIT_OPTIONS = [

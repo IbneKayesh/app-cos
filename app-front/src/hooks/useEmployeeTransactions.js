@@ -35,11 +35,11 @@ export function useEmployeeTransactions() {
     setError("");
     setListData([]);
     try {
-      const payload = await api.post(`/journals/get-all-source`, {
+      const resp = await api.post(`/journals/get-all-source`, {
         source_type: "Employee",
       });
-      setListData(payload.data);
-      //console.log("payload.data",payload.data)
+      setListData(resp.data);
+      //console.log("resp.data",resp.data)
     } catch (loadError) {
       setError(loadError.message);
     } finally {
@@ -55,8 +55,8 @@ export function useEmployeeTransactions() {
     setIsBusy(true);
     setError("");
     try {
-      const payload = await api.post(`/parties/get-cash-bank`);
-      setParties_a(payload.data);
+      const resp = await api.post(`/parties/get-cash-bank`);
+      setParties_a(resp.data);
     } catch (loadError) {
       setError(loadError.message);
     } finally {
@@ -68,8 +68,8 @@ export function useEmployeeTransactions() {
     setIsBusy(true);
     setError("");
     try {
-      const payload = await api.post(`/parties/get-employees`);
-      setParties_b(payload.data);
+      const resp = await api.post(`/parties/get-employees`);
+      setParties_b(resp.data);
     } catch (loadError) {
       setError(loadError.message);
     } finally {
@@ -81,11 +81,11 @@ export function useEmployeeTransactions() {
     setIsBusy(true);
     setError("");
     try {
-      const payload = await api.post(`/journals/get-all-lines`, {
+      const resp = await api.post(`/journals/get-all-lines`, {
         journal_entry_id: id,
       });
-      setFormDataItems(payload.data);
-      //console.log("payload.data", payload.data);
+      setFormDataItems(resp.data);
+      //console.log("resp.data", resp.data);
     } catch (loadError) {
       setError(loadError.message);
     } finally {

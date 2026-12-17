@@ -5,7 +5,7 @@
 
 BEGIN;
 
-CREATE TABLE IF NOT EXISTS c_member_groups (
+CREATE TABLE IF NOT EXISTS h_member_groups (
   id                UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   society_id        UUID NOT NULL REFERENCES a_societies (id) ON DELETE RESTRICT,
   branch_id         UUID NOT NULL REFERENCES a_branches (id) ON DELETE RESTRICT,

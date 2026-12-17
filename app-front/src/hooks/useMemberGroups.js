@@ -15,6 +15,11 @@ export function useMemberGroups() {
   const [listData, setListData] = useState([]);
   const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState('');
+  const [pgView, setPgView] = useState('list');
+  const [pgName, setPgName] = useState({
+    title: 'Member Group List',
+    subtitle: 'Registered member groups',
+  });
   const [branchOptions, setBranchOptions] = useState([]);
 
   const [formData, setFormData] = useState({});
@@ -28,8 +33,8 @@ export function useMemberGroups() {
     setIsBusy(true);
     setError('');
     try {
-      const payload = await api.post(`/member-groups/get-all`, { limit: 200 });
-      setListData(payload.data);
+      const resp = await api.post(`/member-groups/get-all`);
+      setListData(resp.data);
     } catch (loadError) {
       setError(loadError.message);
     } finally {
@@ -41,29 +46,50 @@ export function useMemberGroups() {
     getAll();
   }, [getAll]);
 
-  useEffect(() => {
-    api
-      .post('/branches/get-all', { limit: 200 })
-      .then((payload) =>
-        setBranchOptions(payload.data.map((row) => ({ value: row.id, label: row.name_en }))),
-      )
-      .catch(() => {});
-  }, []);
-
-  const handleCreate = () => {
-    setFormData(toFormValues({}, memberGroups));
+  const handleGetBranches = async () => {
+    setIsBusy(true);
     setError('');
+    try {
+      const resp = await api.post('/branches/get-all');
+      setBranchOptions(resp.data);
+    } catch (loadError) {
+      setError(loadError.message);
+    } finally {
+      setIsBusy(false);
+    }
   };
 
-  const handleEdit = (row) => {
-    setFormData({ ...toFormValues(row, memberGroups), id: row.id });
+  const handleCreate = async () => {
+    setFormData(toFormValues({}, memberGroups));
+    setPgView('form');
+    setPgName({
+      title: 'New Member Group',
+      subtitle: 'Set the equal share value and the number of members',
+    });
     setError('');
+    await handleGetBranches();
+  };
+
+  const handleEdit = async (row) => {
+    setFormData({ ...toFormValues(row, memberGroups), id: row.id });
+    setPgView('form');
+    setPgName({
+      title: 'Edit Member Group',
+      subtitle: 'Set the equal share value and the number of members',
+    });
+    setError('');
+    await handleGetBranches();
   };
 
   const handleClose = () => {
     setIsBusy(false);
     setError('');
     setFormData(null);
+    setPgView('list');
+    setPgName({
+      title: 'Member Group List',
+      subtitle: 'Registered member groups',
+    });
   };
 
   const handleChange = (name, value) =>
@@ -118,16 +144,138 @@ export function useMemberGroups() {
   };
 
   return {
-    listData,
+    pgView,
+    pgName,
     isBusy,
     error,
-    branchOptions,
+    listData,
     formData,
+    branchOptions,
     handleCreate,
     handleEdit,
     handleClose,
     handleChange,
     handleSubmit,
     handleDelete,
+  };
+}
+
+/** Loads one group with its matrix and owns collect / draw / membership actions. */
+export function useMemberGroupDetail(id) {
+  const toast = useToast();
+  const alert = useAlert();
+  const confirm = useConfirm();
+
+  const [listData, setListData] = useState(null);
+  const [formData, setFormData] = useState({});
+  const [isBusy, setIsBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [pgView, setPgView] = useState('list');
+  const [pgName, setPgName] = useState({
+    title: 'Member Group Detail',
+    subtitle: 'Group members, deposits and winners',
+  });
+  const [allMembers, setAllMembers] = useState([]);
+
+  useEffect(() => {
+    if (error) alert.danger(error);
+    else alert.hide();
+  }, [error, alert]);
+
+  const handleGetAllMembers = async () => {
+    try {
+      const resp = await api.post('/members/get-all');
+      setAllMembers(resp.data);
+    } catch (loadError) {
+      setError(loadError.message);
+    }
+  };
+
+  const getAll = useCallback(async () => {
+    if (!id) return;
+    setIsBusy(true);
+    setError('');
+    try {
+      const resp = await api.post('/member-groups/detail', { id });
+      setListData(resp.data);
+      const header = resp.data?.group;
+      if (header) {
+        setPgName({
+          title: `${header.group_no} — ${header.group_name}`,
+          subtitle: `${header.branch_name || 'No branch'} · ${header.member_limit} members`,
+        });
+      }
+      await handleGetAllMembers();
+    } catch (loadError) {
+      setError(loadError.message);
+    } finally {
+      setIsBusy(false);
+    }
+  }, [id]);
+
+  useEffect(() => {
+    getAll();
+  }, [getAll]);
+
+  const act = async (path, body, message) => {
+    setIsBusy(true);
+    try {
+      const resp = await api.post(path, { group_id: id, ...body });
+      setListData(resp.data);
+      toast.success(message);
+      return resp.meta ?? null;
+    } catch (actionError) {
+      toast.error(actionError.message);
+      return null;
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
+  const addMember = (memberId) => {
+    if (!memberId) {
+      toast.error('Select a member first');
+      return null;
+    }
+    return act('/member-groups/add-member', { member_id: memberId }, 'Member added');
+  };
+
+  const removeMember = async (member) => {
+    const confirmed = await confirm({
+      title: 'Remove member',
+      message: `Remove "${member.name_en}" from this group?`,
+      confirmLabel: 'Remove',
+    });
+    if (!confirmed) return null;
+    return act(
+      '/member-groups/remove-member',
+      { member_id: member.member_id },
+      'Member removed',
+    );
+  };
+
+  const collect = () =>
+    act('/member-groups/collect', {}, 'Month collected from every member');
+
+  const draw = (winnerMemberId) =>
+    act(
+      '/member-groups/draw',
+      winnerMemberId ? { winner_member_id: winnerMemberId } : {},
+      'Winner drawn',
+    );
+
+  return {
+    pgView,
+    pgName,
+    isBusy,
+    error,
+    listData,
+    formData,
+    allMembers,
+    reload: getAll,
+    addMember,
+    removeMember,
+    collect,
+    draw,
   };
 }

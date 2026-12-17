@@ -23,8 +23,8 @@ accountingPeriodsRoutes.post(
     const params = [society_id];
 
     const sql = `SELECT t.*, f.year_name AS financial_year_name
-      FROM a_accounting_periods t
-      LEFT JOIN a_financial_years f ON f.id = t.financial_year_id
+      FROM b_accounting_periods t
+      LEFT JOIN b_financial_years f ON f.id = t.financial_year_id
       WHERE t.society_id = $1
       ORDER BY t.start_date DESC`;
     const result = await query(sql, params);
@@ -56,9 +56,9 @@ accountingPeriodsRoutes.post(
       user_id,
     } = reqBody;
 
-    //validate date range between a_financial_years.start_date and a_financial_years.end_date
+    //validate date range between b_financial_years.start_date and b_financial_years.end_date
     const result = await query(
-      `INSERT INTO a_accounting_periods (society_id, financial_year_id, period_name, start_date, end_date, status, created_by, updated_by)
+      `INSERT INTO b_accounting_periods (society_id, financial_year_id, period_name, start_date, end_date, status, created_by, updated_by)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
        RETURNING id`,
       [
@@ -102,9 +102,9 @@ accountingPeriodsRoutes.post(
       user_id,
     } = reqBody;
 
-    //validate date range between a_financial_years.start_date and a_financial_years.end_date
+    //validate date range between b_financial_years.start_date and b_financial_years.end_date
     const result = await query(
-      `UPDATE a_accounting_periods
+      `UPDATE b_accounting_periods
           SET society_id = $1,
               financial_year_id = $2,
               period_name = $3,
@@ -140,12 +140,36 @@ accountingPeriodsRoutes.post(
 );
 
 accountingPeriodsRoutes.post(
+  "/close",
+  asyncHandler(async (req, res) => {
+    const { id, user_id } = req.body ?? {};
+    if (!id) throw new ApiError(400, "id is required");
+    const result = await query(
+      `UPDATE b_accounting_periods
+          SET status = 'Closed', updated_by = $1, updated_at = now()
+        WHERE id = $2
+        RETURNING id, period_name, status`,
+      [user_id || env.systemUserId, id],
+    );
+    if (!result.rows[0]) throw new ApiError(404, "Record not found");
+    res.json({
+      data: result.rows[0],
+      meta: {
+        success: true,
+        message: `${result.rows[0].period_name} closed successfully`,
+        rows: 1,
+      },
+    });
+  }),
+);
+
+accountingPeriodsRoutes.post(
   "/delete",
   asyncHandler(async (req, res) => {
     const { id } = req.body ?? {};
     if (!id) throw new ApiError(400, "id is required");
     const result = await query(
-      `DELETE FROM a_accounting_periods WHERE id = $1`,
+      `DELETE FROM b_accounting_periods WHERE id = $1`,
       [id],
     );
     if (!result.rowCount) throw new ApiError(404, "Record not found");

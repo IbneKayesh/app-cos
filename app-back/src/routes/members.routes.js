@@ -28,7 +28,7 @@ membersRoutes.post(
     const params = [society_id, branch_id];
 
     const sql = `SELECT t.*, s.name_en AS society_name, b.name_en AS branch_name
-    FROM c_members t
+    FROM b_members t
     LEFT JOIN a_societies s ON s.id = t.society_id
     LEFT JOIN a_branches b ON b.id = t.branch_id
     WHERE s.id = $1
@@ -61,7 +61,7 @@ membersRoutes.post(
     const params = [society_id, branch_id, group_id];
 
     const sql = `SELECT t.*
-    FROM c_members t
+    FROM b_members t
     WHERE t.society_id = $1
     AND t.branch_id = $2
     AND t.member_group = $3
@@ -123,7 +123,7 @@ membersRoutes.post(
     let new_code;
     if (!member_no) {
       new_code = await nextNumber(query, {
-        table: "c_members",
+        table: "b_members",
         column: "member_no",
         prefix: member_group.substring(0, 3).toUpperCase(),
         pad: 5,
@@ -136,7 +136,7 @@ membersRoutes.post(
 
     const newData = await withTransaction(async (client) => {
       const inserted = await client.query(
-        `INSERT INTO c_members (society_id, branch_id, member_no, member_group, member_role, login_password,
+        `INSERT INTO b_members (society_id, branch_id, member_no, member_group, member_role, login_password,
             name_en, name_bn, father_name, mother_name, spouse_name, gender,
             date_of_birth, nid_number, birth_certificate_no, phone, email, occupation,
             present_address, permanent_address, photo_path, joining_date, share_count, status,
@@ -183,7 +183,7 @@ membersRoutes.post(
       );
 
       await client.query(
-        `INSERT INTO b_parties
+        `INSERT INTO c_parties
        (society_id, branch_id, chart_of_accounts_id, account_id, source_type,
         party_name, party_date, party_address, status, created_by, updated_by)
      VALUES ($1,$2,NULL,$3,$4,$5,$6,$7,$8,$9,$9)`,
@@ -275,7 +275,7 @@ membersRoutes.post(
     } = reqBody;
 
     const result = await query(
-      `UPDATE c_members
+      `UPDATE b_members
           SET member_role = $1,
               name_en = $2,
               name_bn = $3,
@@ -324,8 +324,10 @@ membersRoutes.post(
       ],
     );
 
+    if (!result.rows[0]) throw new ApiError(404, "Record not found");
+
     await query(
-      `UPDATE b_parties
+      `UPDATE c_parties
           SET party_name = $1,
               status = $2,
               updated_by = $3,
@@ -334,8 +336,6 @@ membersRoutes.post(
           AND source_type IN ('Member', 'Employees')`,
       [String(name_en).slice(0, 50), status, user_id, id],
     );
-
-    if (!result.rows[0]) throw new ApiError(404, "Record not found");
 
     res.json({
       data: { id: result.rows[0].id },
@@ -356,10 +356,11 @@ membersRoutes.post(
     if (!id) throw new ApiError(400, "id is required");
 
     const result = await query(
-      `DELETE FROM c_members
+      `DELETE FROM b_members
       WHERE id = $1`,
       [id],
     );
+    if (!result.rowCount) throw new ApiError(404, "Record not found");
     res.json({
       data: { id: id },
       meta: {
@@ -379,7 +380,7 @@ membersRoutes.post(
 
     const memberResult = await query(
       `SELECT m.*, b.name_en AS branch_name, s.name_en AS society_name, s.currency_code
-    FROM c_members m
+    FROM b_members m
     JOIN a_societies s ON s.id = m.society_id
     LEFT JOIN a_branches b ON b.id = m.branch_id
    WHERE m.id = $1`,
@@ -392,7 +393,7 @@ membersRoutes.post(
       query(
         `SELECT s.*, p.name_en AS product_name
     FROM c_savings_accounts s
- LEFT JOIN a_products p ON p.id = s.product_id
+ LEFT JOIN b_products p ON p.id = s.product_id
    WHERE s.member_id = $1
    ORDER BY s.savings_account_no`,
         [id],
@@ -400,8 +401,8 @@ membersRoutes.post(
       query(
         `SELECT d.*, d.dps_account_no, d.start_date, p.name_en AS product_name
     FROM c_dps_accounts d
-    JOIN c_members ma ON ma.id = d.member_id
- LEFT JOIN a_products p ON p.id = d.product_id
+    JOIN b_members ma ON ma.id = d.member_id
+ LEFT JOIN b_products p ON p.id = d.product_id
    WHERE d.member_id = $1
    ORDER BY d.dps_account_no`,
         [id],
@@ -409,8 +410,8 @@ membersRoutes.post(
       query(
         `SELECT f.*, f.fdr_account_no, f.start_date, p.name_en AS product_name
     FROM c_fdr_accounts f
-    JOIN c_members ma ON ma.id = f.member_id
- LEFT JOIN a_products p ON p.id = f.product_id
+    JOIN b_members ma ON ma.id = f.member_id
+ LEFT JOIN b_products p ON p.id = f.product_id
    WHERE f.member_id = $1
    ORDER BY f.fdr_account_no`,
         [id],
@@ -418,30 +419,42 @@ membersRoutes.post(
       query(
         `SELECT l.*, l.loan_account_no, p.name_en AS product_name
     FROM c_loan_accounts l
- LEFT JOIN a_products p ON p.id = l.product_id
+ LEFT JOIN b_products p ON p.id = l.product_id
    WHERE l.member_id = $1
    ORDER BY l.loan_account_no`,
         [id],
       ),
-      query(`SELECT id FROM c_members WHERE id = $1`, [id]),
+      query(`SELECT id FROM b_members WHERE id = $1`, [id]),
       query(
         `SELECT gm.id AS membership_id, gm.group_id, gm.joined_date,
          gm.status AS membership_status,
          g.group_no, g.group_name, g.share_value, g.member_limit,
          g.start_date, g.status AS group_status,
-         (SELECT count(*)::int FROM c_member_group_members x
-           WHERE x.group_id = g.id AND x.status = 'Active') AS member_count,
-         (SELECT count(DISTINCT d.cycle_month)::int
-            FROM c_member_group_deposits d WHERE d.group_id = g.id) AS collected_months,
-         (SELECT coalesce(sum(d.amount), 0)
-            FROM c_member_group_deposits d
-           WHERE d.group_id = g.id AND d.member_id = gm.member_id) AS total_deposited,
+         coalesce(mc.member_count, 0)::int AS member_count,
+         coalesce(cd.collected_months, 0)::int AS collected_months,
+         coalesce(md.total_deposited, 0) AS total_deposited,
          CASE WHEN p.cycle_month IS NULL THEN NULL
               ELSE 'M' || p.cycle_month END AS won_month
-    FROM c_member_group_members gm
-    JOIN c_member_groups g ON g.id = gm.group_id
- LEFT JOIN c_member_group_payouts p
+    FROM h_member_group_members gm
+    JOIN h_member_groups g ON g.id = gm.group_id
+ LEFT JOIN h_member_group_payouts p
          ON p.group_id = gm.group_id AND p.winner_member_id = gm.member_id
+ LEFT JOIN (
+   SELECT group_id, count(*) AS member_count
+     FROM h_member_group_members
+    WHERE status = 'Active'
+    GROUP BY group_id
+ ) mc ON mc.group_id = g.id
+ LEFT JOIN (
+   SELECT group_id, count(DISTINCT cycle_month) AS collected_months
+     FROM h_member_group_deposits
+    GROUP BY group_id
+ ) cd ON cd.group_id = g.id
+ LEFT JOIN (
+   SELECT group_id, member_id, sum(amount) AS total_deposited
+     FROM h_member_group_deposits
+    GROUP BY group_id, member_id
+ ) md ON md.group_id = g.id AND md.member_id = gm.member_id
    WHERE gm.member_id = $1
    ORDER BY g.group_no`,
         [id],
@@ -464,9 +477,9 @@ membersRoutes.post(
       SELECT DISTINCT j.id, j.journal_no, j.journal_date, j.journal_type,
              j.source_type, j.narration, j.total_debit, j.total_credit, j.status,
              b.name_en AS branch_name
-        FROM b_journal_entries j
-     LEFT JOIN b_journal_lines l ON l.journal_entry_id = j.id
-     LEFT JOIN b_parties p ON p.id = l.party_id
+        FROM d_journal_entries j
+     LEFT JOIN d_journal_lines l ON l.journal_entry_id = j.id
+     LEFT JOIN c_parties p ON p.id = l.party_id
      LEFT JOIN a_branches b ON b.id = j.branch_id
        WHERE j.society_id = $2
          AND (

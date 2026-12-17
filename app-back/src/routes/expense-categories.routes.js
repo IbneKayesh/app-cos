@@ -3,6 +3,7 @@ import { query } from '../config/db.js';
 import { env } from '../config/env.js';
 import { ApiError, asyncHandler } from '../utils/http.js';
 import { nextNumber } from '../utils/numbers.js';
+import { validateBody } from '../utils/validateBody.js';
 
 export const expenseCategoriesRoutes = Router();
 
@@ -13,85 +14,43 @@ const REQUIRED = [
   'status',
 ];
 
-function validateBody(body) {
-  const missing = REQUIRED.filter(
-    (column) =>
-      body[column] === undefined ||
-      body[column] === null ||
-      body[column] === '',
-  );
-  if (missing.length) return missing.join(', ');
-}
-
-const getAllHandler = asyncHandler(async (req, res) => {
-    const reqBody = req.body ?? {};
-
-    const page = Math.max(1, Number(reqBody.page) || 1);
-    const limit = Math.min(200, Math.max(1, Number(reqBody.limit) || 20));
-    const values = [];
-    const conditions = [];
-
-    if (reqBody.q) {
-      values.push(`%${reqBody.q}%`);
-      conditions.push(`(t.code ILIKE $${values.length} OR t.name_en ILIKE $${values.length})`);
-    }
-    if (reqBody.society_id !== undefined && reqBody.society_id !== null && reqBody.society_id !== '') {
-      values.push(reqBody.society_id);
-      conditions.push(`t.society_id = $${values.length}`);
-    }
-    if (reqBody.status !== undefined && reqBody.status !== null && reqBody.status !== '') {
-      values.push(reqBody.status);
-      conditions.push(`t.status = $${values.length}`);
-    }
-
-    const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
-    const result = await query(
-      `SELECT t.*, a.account_code, a.name_en AS account_name, p.party_name, count(*) OVER() AS __total
-         FROM a_expense_categories t
-              LEFT JOIN a_chart_of_accounts a ON a.id = t.account_id
-              LEFT JOIN b_parties p ON p.id = t.party_id ${where}
-        ORDER BY t.code ASC
-        LIMIT $${values.length + 1} OFFSET $${values.length + 2}`,
-      [...values, limit, (page - 1) * limit],
-    );
-    const total = Number(result.rows[0]?.__total ?? 0);
-    const rows = result.rows.map((row) => {
-      const clean = { ...row };
-      delete clean.__total;
-      return clean;
-    });
-
-    res.json({
-      data: rows,
-      meta: {
-        success: true,
-        message: 'Data retrieved successfully',
-        rows: rows.length,
-        page,
-        limit,
-        total,
-        pages: Math.ceil(total / limit) || 1,
-      },
-    });
-});
-
-expenseCategoriesRoutes.post('/get-all', getAllHandler);
-// Alias kept so existing frontend calls to /list keep working.
-expenseCategoriesRoutes.post('/list', getAllHandler);
-
 expenseCategoriesRoutes.post(
-  '/get',
+  '/get-all',
   asyncHandler(async (req, res) => {
-    const { id } = req.body ?? {};
-    if (!id) throw new ApiError(400, 'id is required');
-    const result = await query(`SELECT t.*, a.account_code, a.name_en AS account_name, p.party_name FROM a_expense_categories t
-              LEFT JOIN a_chart_of_accounts a ON a.id = t.account_id
-              LEFT JOIN b_parties p ON p.id = t.party_id WHERE t.id = $1`, [id]);
-    if (!result.rows[0]) throw new ApiError(404, 'Record not found');
-    res.json({
-      data: result.rows[0],
-      meta: { success: true, message: 'Data retrieved successfully', rows: 1 },
-    });
+      const reqBody = req.body ?? {};
+
+      const values = [reqBody.society_id];
+      const conditions = [];
+
+      if (reqBody.q) {
+        values.push(`%${reqBody.q}%`);
+        conditions.push(`(t.code ILIKE $${values.length} OR t.name_en ILIKE $${values.length})`);
+      }
+      if (reqBody.status !== undefined && reqBody.status !== null && reqBody.status !== '') {
+        values.push(reqBody.status);
+        conditions.push(`t.status = $${values.length}`);
+      }
+
+      const where = conditions.length ? `AND ${conditions.join(' AND ')}` : '';
+      const result = await query(
+        `SELECT t.*, a.account_code, a.name_en AS account_name, p.party_name
+           FROM b_expense_categories t
+                LEFT JOIN b_chart_of_accounts a ON a.id = t.account_id
+                LEFT JOIN c_parties p ON p.id = t.party_id
+          WHERE t.society_id = $1
+            ${where}
+          ORDER BY t.code ASC`,
+        values,
+      );
+
+      res.json({
+        data: result.rows,
+        meta: {
+          success: true,
+          message: 'Data retrieved successfully',
+          rows: result.rows.length,
+        },
+      });
   }),
 );
 
@@ -111,7 +70,7 @@ expenseCategoriesRoutes.post(
     if (!society_id) society_id = env.defaultSocietyId;
     if (!code) {
       code = await nextNumber(query, {
-        table: 'a_expense_categories',
+        table: 'b_expense_categories',
         column: 'code',
         prefix: 'EXP',
         pad: 3,
@@ -120,15 +79,12 @@ expenseCategoriesRoutes.post(
     }
 
     reqBody.code = code;
-    const missing = validateBody(reqBody);
-    if (missing !== undefined) {
-      throw new ApiError(400, missing + ' is missing');
-    }
+    validateBody(REQUIRED, reqBody);
 
-    const createdBy = reqBody.created_by || env.systemUserId;
+    const createdBy = reqBody.created_by || reqBody.user_id;
 
     if (party_id) {
-      const party = await query('SELECT account_id FROM b_parties WHERE id = $1', [party_id]);
+      const party = await query('SELECT account_id FROM c_parties WHERE id = $1', [party_id]);
       if (!party.rows[0]) throw new ApiError(404, 'Sub-ledger party not found');
       if (party.rows[0].account_id && party.rows[0].account_id !== account_id) {
         throw new ApiError(400, 'The party belongs to a different ledger account');
@@ -138,7 +94,7 @@ expenseCategoriesRoutes.post(
       let branchId = reqBody.branch_id;
       if (!branchId) {
         const branch = await query(
-          'SELECT id FROM a_branches WHERE society_id = $1 ORDER BY branch_code LIMIT 1',
+          'SELECT id FROM a_branches WHERE society_id = $1 ORDER BY branch_code',
           [society_id],
         );
         branchId = branch.rows[0]?.id;
@@ -146,7 +102,7 @@ expenseCategoriesRoutes.post(
       if (!branchId) throw new ApiError(400, 'branch_id is required to create the expense party');
 
       const party = await query(
-        `INSERT INTO b_parties
+        `INSERT INTO c_parties
            (society_id, branch_id, chart_of_accounts_id, account_id, source_type,
             party_name, party_date, party_address, status, created_by, updated_by)
          VALUES ($1,$2,$3,$4,'Expenses',$5,CURRENT_DATE,$6,'Active',$7,$7)
@@ -165,7 +121,7 @@ expenseCategoriesRoutes.post(
     }
 
     const inserted = await query(
-      `INSERT INTO a_expense_categories (society_id, account_id, party_id, code, name_en, description, status, created_by, updated_by)
+      `INSERT INTO b_expense_categories (society_id, account_id, party_id, code, name_en, description, status, created_by, updated_by)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
        RETURNING id`,
       [
@@ -180,9 +136,9 @@ expenseCategoriesRoutes.post(
         createdBy,
       ],
     );
-    const result = await query(`SELECT t.*, a.account_code, a.name_en AS account_name, p.party_name FROM a_expense_categories t
-              LEFT JOIN a_chart_of_accounts a ON a.id = t.account_id
-              LEFT JOIN b_parties p ON p.id = t.party_id WHERE t.id = $1`, [
+    const result = await query(`SELECT t.*, a.account_code, a.name_en AS account_name, p.party_name FROM b_expense_categories t
+              LEFT JOIN b_chart_of_accounts a ON a.id = t.account_id
+              LEFT JOIN c_parties p ON p.id = t.party_id WHERE t.id = $1`, [
       inserted.rows[0].id,
     ]);
     res.status(201).json({
@@ -224,13 +180,13 @@ expenseCategoriesRoutes.post(
 
     if (party_id || account_id) {
       const current = await query(
-        'SELECT account_id, party_id FROM a_expense_categories WHERE id = $1',
+        'SELECT account_id, party_id FROM b_expense_categories WHERE id = $1',
         [id],
       );
       if (!current.rows[0]) throw new ApiError(404, 'Record not found');
       const accountId = account_id ?? current.rows[0].account_id;
       const partyId = party_id ?? current.rows[0].party_id;
-      const party = await query('SELECT account_id FROM b_parties WHERE id = $1', [partyId]);
+      const party = await query('SELECT account_id FROM c_parties WHERE id = $1', [partyId]);
       if (!party.rows[0]) throw new ApiError(404, 'Sub-ledger party not found');
       if (party.rows[0].account_id && party.rows[0].account_id !== accountId) {
         throw new ApiError(400, 'The party belongs to a different ledger account');
@@ -238,15 +194,15 @@ expenseCategoriesRoutes.post(
     }
 
     const result = await query(
-      `UPDATE a_expense_categories
-          SET society_id = COALESCE($1, society_id),
-              account_id = COALESCE($2, account_id),
-              party_id = COALESCE($3, party_id),
-              code = COALESCE($4, code),
-              name_en = COALESCE($5, name_en),
-              description = COALESCE($6, description),
-              status = COALESCE($7, status),
-              updated_by = COALESCE($8, updated_by),
+      `UPDATE b_expense_categories
+          SET society_id = $1,
+              account_id = $2,
+              party_id = $3,
+              code = $4,
+              name_en = $5,
+              description = $6,
+              status = $7,
+              updated_by = $8,
               updated_at = now()
         WHERE id = $9
         RETURNING id`,
@@ -258,17 +214,14 @@ expenseCategoriesRoutes.post(
         name_en ?? null,
         description ?? null,
         status ?? null,
-        env.systemUserId,
+        reqBody.user_id ?? null,
         id ?? null,
       ],
     );
     if (!result.rows[0]) throw new ApiError(404, 'Record not found');
 
-    const updated = await query(`SELECT t.*, a.account_code, a.name_en AS account_name, p.party_name FROM a_expense_categories t
-              LEFT JOIN a_chart_of_accounts a ON a.id = t.account_id
-              LEFT JOIN b_parties p ON p.id = t.party_id WHERE t.id = $1`, [id]);
     res.json({
-      data: updated.rows[0],
+      data: { id: result.rows[0].id },
       meta: { success: true, message: 'Data updated successfully', rows: 1 },
     });
   }),
@@ -279,7 +232,7 @@ expenseCategoriesRoutes.post(
   asyncHandler(async (req, res) => {
     const { id } = req.body ?? {};
     if (!id) throw new ApiError(400, 'id is required');
-    const result = await query(`DELETE FROM a_expense_categories WHERE id = $1`, [id]);
+    const result = await query(`DELETE FROM b_expense_categories WHERE id = $1`, [id]);
     if (!result.rowCount) throw new ApiError(404, 'Record not found');
     res.json({
       data: { id },

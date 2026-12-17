@@ -4,7 +4,8 @@ import { env } from "../config/env.js";
 import { ApiError, asyncHandler } from "../utils/http.js";
 import { nextNumber } from "../utils/numbers.js";
 import { insertJournal, roundMoney } from "../utils/journal.js";
-import { assertValidDate, validateDateRange } from "../utils/dates.js";
+import { assertValidDate, validateDateRange, validateExtra } from "../utils/dates.js";
+import { validateBody } from "../utils/validateBody.js";
 import {
   ledgerParty,
   loadCashAccount,
@@ -12,6 +13,9 @@ import {
   resolveClosureType,
 } from "../utils/closing.js";
 import { createApprovalRequest } from "../utils/approvals.js";
+import { createNotification } from "../utils/notifications.js";
+import { ensureDpsSchedules } from "../services/dpsSchedules.js";
+import { assertSavingsDebit, loadSavingsAccount } from "../utils/savings.js";
 
 export const dpsAccountsRoutes = Router();
 
@@ -35,22 +39,6 @@ const REQUIRED = [
   "closing_maturity_amount",
   "status",
 ];
-
-function validateBody(body) {
-  const missing = REQUIRED.filter(
-    (column) =>
-      body[column] === undefined ||
-      body[column] === null ||
-      body[column] === "",
-  );
-  if (missing.length) return missing.join(", ");
-}
-
-function validateExtra(body) {
-  validateDateRange(body.start_date, body.maturity_date, {
-    endLabel: "maturity_date",
-  });
-}
 
 // const getAllHandler = asyncHandler(async (req, res) => {
 //   const reqBody = req.body ?? {};
@@ -132,13 +120,18 @@ dpsAccountsRoutes.post(
 
     const sql = `SELECT t.*, b.name_en AS branch_name, m.name_en AS member_name, c.name_en AS chart_of_accounts_name,
     p.name_en AS product_name, s.savings_account_no,
-    COALESCE((SELECT sum(ds.paid_amount) FROM c_dps_schedules ds WHERE ds.dps_account_id = t.id), 0) AS deposited_amount
+    COALESCE(ds.deposited_amount, 0) AS deposited_amount
       FROM c_dps_accounts t
       LEFT JOIN a_branches b ON b.id = t.branch_id
-      LEFT JOIN c_members m ON m.id = t.member_id
-      LEFT JOIN a_chart_of_accounts c ON c.id = t.chart_of_accounts_id
-      LEFT JOIN a_products p ON p.id = t.product_id
+      LEFT JOIN b_members m ON m.id = t.member_id
+      LEFT JOIN b_chart_of_accounts c ON c.id = t.chart_of_accounts_id
+      LEFT JOIN b_products p ON p.id = t.product_id
       LEFT JOIN c_savings_accounts s ON t.savings_id = s.id
+      LEFT JOIN (
+        SELECT dps_account_id, sum(paid_amount) AS deposited_amount
+          FROM e_dps_schedules
+         GROUP BY dps_account_id
+      ) ds ON ds.dps_account_id = t.id
      WHERE t.society_id = $1
      AND t.branch_id = $2
     ORDER BY t.dps_account_no ASC`;
@@ -158,18 +151,7 @@ dpsAccountsRoutes.post(
   "/create",
   asyncHandler(async (req, res) => {
     const reqBody = req.body ?? {};
-    const isValid = validateBody(reqBody);
-
-    if (isValid !== undefined) {
-      return res.json({
-        data: {},
-        meta: {
-          success: false,
-          message: isValid + " is missing",
-          rows: 0,
-        },
-      });
-    }
+    validateBody(REQUIRED, reqBody);
 
     validateExtra(reqBody);
 
@@ -223,101 +205,105 @@ dpsAccountsRoutes.post(
       );
     }
 
-    let new_code;
-    if (!dps_account_no) {
-      new_code = await nextNumber(query, {
-        table: "c_dps_accounts",
-        column: "dps_account_no",
-        prefix: "DPS",
-        pad: 6,
-        societyId: society_id,
-      });
-    }
-
-    const finalCode = dps_account_no || new_code;
     const pendingStatus = "Pending";
-    const result = await query(
-      `INSERT INTO c_dps_accounts (society_id, branch_id, member_id, product_id, chart_of_accounts_id, sub_ledger_id,
-            savings_id, dps_account_no, installment_amount, frequency, start_date, maturity_date,
-            duration, duration_unit, total_installments, profit_rate, calculation_method, expected_maturity_amount,
-            closing_maturity_amount, status, created_by, updated_by)
-       VALUES ($1, $2, $3, $4, $5, $6,
-          $7, $8, $9, $10, $11, $12,
-          $13, $14, $15, $16, $17, $18,
-          $19, $20, $21, $22)
-       RETURNING id`,
-      [
-        society_id,
-        branch_id,
-        member_id,
-        product_id,
-        chart_of_accounts_id,
-        sub_ledger_id ?? null,
-        savings_id,
-        finalCode,
-        installment_amount,
-        frequency,
-        start_date,
-        maturity_date,
-        duration,
-        duration_unit,
-        total_installments,
-        profit_rate,
-        calculation_method,
-        expected_maturity_amount,
-        closing_maturity_amount,
-        pendingStatus,
-        user_id,
-        user_id,
-      ],
-    );
+    const created = await withTransaction(async (client) => {
+      let new_code;
+      if (!dps_account_no) {
+        new_code = await nextNumber(client, {
+          table: "c_dps_accounts",
+          column: "dps_account_no",
+          prefix: "DPS",
+          pad: 6,
+          societyId: society_id,
+        });
+      }
 
-    const result_party = await query(
-      `INSERT INTO b_parties (society_id, branch_id, chart_of_accounts_id, account_id, source_type, party_name,
-            party_date, party_address, status, created_by, updated_by)
-      VALUES ($1, $2, $3, $4, $5, $6,
-        now(), $7, $8, $9, $10)
-        RETURNING id`,
-      [
-        society_id,
-        branch_id,
-        chart_of_accounts_id,
-        result.rows[0].id,
-        "DPS Account",
-        finalCode,
-        finalCode + " - " + "DPS Account",
-        pendingStatus,
-        user_id,
-        user_id,
-      ],
-    );
+      const finalCode = dps_account_no || new_code;
+      const result = await client.query(
+        `INSERT INTO c_dps_accounts (society_id, branch_id, member_id, product_id, chart_of_accounts_id, sub_ledger_id,
+              savings_id, dps_account_no, installment_amount, frequency, start_date, maturity_date,
+              duration, duration_unit, total_installments, profit_rate, calculation_method, expected_maturity_amount,
+              closing_maturity_amount, status, created_by, updated_by)
+         VALUES ($1, $2, $3, $4, $5, $6,
+            $7, $8, $9, $10, $11, $12,
+            $13, $14, $15, $16, $17, $18,
+            $19, $20, $21, $22)
+         RETURNING id`,
+        [
+          society_id,
+          branch_id,
+          member_id,
+          product_id,
+          chart_of_accounts_id,
+          sub_ledger_id ?? null,
+          savings_id,
+          finalCode,
+          installment_amount,
+          frequency,
+          start_date,
+          maturity_date,
+          duration,
+          duration_unit,
+          total_installments,
+          profit_rate,
+          calculation_method,
+          expected_maturity_amount,
+          closing_maturity_amount,
+          pendingStatus,
+          user_id,
+          user_id,
+        ],
+      );
 
-    await query(
-      `UPDATE c_dps_accounts
-          SET sub_ledger_id = $1,
-              updated_by = $2,
-              updated_at = now()
-        WHERE id = $3
-        RETURNING id`,
-      [result_party.rows[0].id, user_id, result.rows[0].id],
-    );
+      const result_party = await client.query(
+        `INSERT INTO c_parties (society_id, branch_id, chart_of_accounts_id, account_id, source_type, party_name,
+              party_date, party_address, status, created_by, updated_by)
+        VALUES ($1, $2, $3, $4, $5, $6,
+          now(), $7, $8, $9, $10)
+          RETURNING id`,
+        [
+          society_id,
+          branch_id,
+          chart_of_accounts_id,
+          result.rows[0].id,
+          "DPS Account",
+          finalCode,
+          finalCode + " - " + "DPS Account",
+          pendingStatus,
+          user_id,
+          user_id,
+        ],
+      );
 
-    const approval = await createApprovalRequest({ query }, {
-      societyId: society_id,
-      branchId: branch_id,
-      entityType: "DPS Account",
-      action: "Create",
-      entityId: result.rows[0].id,
-      title: `New DPS account: ${finalCode}`,
-      payload: { account_id: result.rows[0].id, dps_account_no: finalCode, member_id },
-      userId: user_id,
+      await client.query(
+        `UPDATE c_dps_accounts
+            SET sub_ledger_id = $1,
+                updated_by = $2,
+                updated_at = now()
+          WHERE id = $3
+          RETURNING id`,
+        [result_party.rows[0].id, user_id, result.rows[0].id],
+      );
+
+      const approval = await createApprovalRequest(client, {
+        societyId: society_id,
+        branchId: branch_id,
+        entityType: "DPS Account",
+        action: "Create",
+        entityId: result.rows[0].id,
+        title: `New DPS account: ${finalCode}`,
+        payload: { account_id: result.rows[0].id, dps_account_no: finalCode, member_id },
+        userId: user_id,
+      });
+
+      return { id: result.rows[0].id, approval };
     });
 
     res.json({
       data: {
-        id: result.rows[0].id,
-        approval_id: approval.id,
-        request_no: approval.request_no,
+        id: created.id,
+        approval_id: created.approval.id,
+        request_no: created.approval.request_no,
         status: pendingStatus,
       },
       meta: {
@@ -377,74 +363,66 @@ dpsAccountsRoutes.post(
       throw new ApiError(400, "installment_amount must be greater than zero");
     }
 
-    validateDateRange(reqBody.start_date, reqBody.maturity_date, {
-      endLabel: "maturity_date",
+    validateExtra(reqBody);
+
+    const updated = await withTransaction(async (client) => {
+      const result = await client.query(
+        `UPDATE c_dps_accounts
+            SET society_id = $1,
+                branch_id = $2,
+                member_id = $3,
+                product_id = $4,
+                chart_of_accounts_id = $5,
+                sub_ledger_id = $6,
+                savings_id = $7,
+                dps_account_no = $8,
+                installment_amount = $9,
+                frequency = $10,
+                start_date = $11,
+                maturity_date = $12,
+                duration = $13,
+                duration_unit = $14,
+                total_installments = $15,
+                profit_rate = $16,
+                calculation_method = $17,
+                expected_maturity_amount = $18,
+                closing_maturity_amount = $19,
+                status = $20,
+                updated_by = $21,
+                updated_at = now()
+          WHERE id = $22
+          RETURNING id`,
+        [
+          reqBody.society_id ?? null,
+          reqBody.branch_id ?? null,
+          reqBody.member_id ?? null,
+          reqBody.product_id ?? null,
+          reqBody.chart_of_accounts_id ?? null,
+          reqBody.sub_ledger_id ?? null,
+          reqBody.savings_id ?? null,
+          reqBody.dps_account_no ?? null,
+          reqBody.installment_amount ?? null,
+          reqBody.frequency ?? null,
+          reqBody.start_date ?? null,
+          reqBody.maturity_date ?? null,
+          reqBody.duration ?? null,
+          reqBody.duration_unit ?? null,
+          reqBody.total_installments ?? null,
+          reqBody.profit_rate ?? null,
+          reqBody.calculation_method ?? null,
+          reqBody.expected_maturity_amount ?? null,
+          reqBody.closing_maturity_amount ?? null,
+          reqBody.status ?? null,
+          reqBody.user_id ?? null,
+          id,
+        ],
+      );
+      if (!result.rows[0]) throw new ApiError(404, "Record not found");
+
+      return result.rows[0];
     });
-
-    const result = await query(
-      `UPDATE c_dps_accounts
-          SET society_id = COALESCE($1, society_id),
-              branch_id = COALESCE($2, branch_id),
-              member_id = COALESCE($3, member_id),
-              product_id = COALESCE($4, product_id),
-              chart_of_accounts_id = COALESCE($5, chart_of_accounts_id),
-              sub_ledger_id = COALESCE($6, sub_ledger_id),
-              savings_id = COALESCE($7, savings_id),
-              dps_account_no = COALESCE($8, dps_account_no),
-              installment_amount = COALESCE($9, installment_amount),
-              frequency = COALESCE($10, frequency),
-              start_date = COALESCE($11, start_date),
-              maturity_date = COALESCE($12, maturity_date),
-              duration = COALESCE($13, duration),
-              duration_unit = COALESCE($14, duration_unit),
-              total_installments = COALESCE($15, total_installments),
-              profit_rate = COALESCE($16, profit_rate),
-              calculation_method = COALESCE($17, calculation_method),
-              expected_maturity_amount = COALESCE($18, expected_maturity_amount),
-              closing_maturity_amount = COALESCE($19, closing_maturity_amount),
-              status = COALESCE($20, status),
-              updated_by = COALESCE($21, updated_by),
-              updated_at = now()
-        WHERE id = $22
-        RETURNING id`,
-      [
-        reqBody.society_id ?? null,
-        reqBody.branch_id ?? null,
-        reqBody.member_id ?? null,
-        reqBody.product_id ?? null,
-        reqBody.chart_of_accounts_id ?? null,
-        reqBody.sub_ledger_id ?? null,
-        reqBody.savings_id ?? null,
-        reqBody.dps_account_no ?? null,
-        reqBody.installment_amount ?? null,
-        reqBody.frequency ?? null,
-        reqBody.start_date ?? null,
-        reqBody.maturity_date ?? null,
-        reqBody.duration ?? null,
-        reqBody.duration_unit ?? null,
-        reqBody.total_installments ?? null,
-        reqBody.profit_rate ?? null,
-        reqBody.calculation_method ?? null,
-        reqBody.expected_maturity_amount ?? null,
-        reqBody.closing_maturity_amount ?? null,
-        reqBody.status ?? null,
-        env.systemUserId,
-        id,
-      ],
-    );
-    if (!result.rows[0]) throw new ApiError(404, "Record not found");
-
-    const updated = await query(
-      `SELECT t.*, t.dps_account_no AS account_no, m.name_en AS member_name,
-              b.name_en AS branch_name
-         FROM c_dps_accounts t
-         LEFT JOIN c_members m ON m.id = t.member_id
-         LEFT JOIN a_branches b ON b.id = t.branch_id
-        WHERE t.id = $1`,
-      [id],
-    );
     res.json({
-      data: updated.rows[0],
+      data: { id: updated.id },
       meta: { success: true, message: "Data updated successfully", rows: 1 },
     });
   }),
@@ -519,89 +497,53 @@ dpsAccountsRoutes.post(
   asyncHandler(async (req, res) => {
     const reqBody = req.body ?? {};
     const { society_id, branch_id, dps_id, user_id } = reqBody;
+    if (!dps_id) throw new ApiError(400, "dps_id is required");
 
-    const params = [society_id, branch_id, dps_id];
+    await withTransaction(async (client) => {
+      const dpsResult = await client.query(
+        `SELECT * FROM c_dps_accounts WHERE id = $1`,
+        [dps_id],
+      );
+      const dpsAccount = dpsResult.rows[0];
+      if (!dpsAccount) return;
+      await ensureDpsSchedules(client, dpsAccount, user_id);
+      await client.query(
+        `UPDATE e_dps_schedules
+            SET status = CASE
+                  WHEN paid_amount >= due_amount - 0.0001 THEN 'Paid'
+                  WHEN paid_amount > 0 THEN 'Partial'
+                  WHEN due_date < CURRENT_DATE THEN 'Overdue'
+                  ELSE 'Pending'
+                END,
+                updated_at = now()
+          WHERE dps_account_id = $1 AND status <> 'Paid'`,
+        [dps_id],
+      );
+    });
 
-    // Get existing schedules
-    const sql = `
-      SELECT t.*
-      FROM c_dps_schedules t
-      WHERE t.society_id = $1
-        AND t.branch_id = $2
-        AND t.dps_account_id = $3
-      ORDER BY t.installment_no ASC
-    `;
-
-    let result = await query(sql, params);
-
-    // Generate schedules if not already generated
-    if (result.rows.length === 0) {
-      const sql_dps = `
-        SELECT *
-        FROM c_dps_accounts
-        WHERE id = $1
-          AND society_id = $2
-          AND branch_id = $3
-      `;
-
-      const result_dps = await query(sql_dps, [dps_id, society_id, branch_id]);
-
-      const dpsAccount = result_dps.rows[0];
-
-      if (!dpsAccount) {
-        return res.status(404).json({
-          data: [],
-          meta: {
-            success: false,
-            message: "DPS account not found",
-          },
-        });
-      }
-
-      const totalInstallments = Number(dpsAccount.total_installments);
-
-      for (let i = 1; i <= totalInstallments; i++) {
-        const dueDate = new Date(dpsAccount.start_date);
-        dueDate.setMonth(dueDate.getMonth() + (i - 1));
-        // make sure date format is YYYY-MM-DD
-        const dueDateStr = dueDate.toISOString().split("T")[0];
-        await query(
-          `
-          INSERT INTO c_dps_schedules (
-            society_id,
-            branch_id,
-            dps_account_id,
-            installment_no,
-            due_date,
-            due_amount,
-            paid_amount,
-            paid_date,
-            status,
-            created_by,
-            updated_by
-          )
-          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
-          `,
-          [
-            society_id,
-            branch_id,
-            dps_id,
-            i,
-            dueDateStr,
-            dpsAccount.installment_amount,
-            0,
-            null,
-            "Active",
-            user_id,
-            user_id,
-          ],
-        );
-      }
-
-      // Fetch newly generated schedules
-      result = await query(sql, params);
+    const params = [];
+    const conditions = ["t.dps_account_id = $1"];
+    params.push(dps_id);
+    if (society_id) {
+      params.push(society_id);
+      conditions.push(`t.society_id = $${params.length}`);
     }
-
+    if (branch_id) {
+      params.push(branch_id);
+      conditions.push(`t.branch_id = $${params.length}`);
+    }
+    const result = await query(
+      `SELECT t.* FROM e_dps_schedules t
+        WHERE ${conditions.join(" AND ")}
+        ORDER BY t.installment_no ASC`,
+      params,
+    );
+    if (!result.rows.length) {
+      return res.status(404).json({
+        data: [],
+        meta: { success: false, message: "DPS account not found" },
+      });
+    }
     res.json({
       data: result.rows,
       meta: {
@@ -617,72 +559,74 @@ dpsAccountsRoutes.post(
   "/new-collections",
   asyncHandler(async (req, res) => {
     const reqBody = req.body ?? {};
-    const { society_id, branch_id, schedule_id, user_id } = reqBody;
+    const { schedule_id, user_id } = reqBody;
+    if (!schedule_id) throw new ApiError(400, "schedule_id is required");
+    const trn_date = reqBody.date || new Date().toISOString().split("T")[0];
 
-    const params = [society_id, branch_id, schedule_id];
+    const updated = await withTransaction(async (client) => {
+      const scheduleResult = await client.query(
+        `SELECT t.*, d.savings_id, d.member_id, d.dps_account_no,
+                d.sub_ledger_id AS dps_party_id,
+                d.chart_of_accounts_id AS dps_ledger_id,
+                d.society_id AS dps_society_id, d.branch_id AS dps_branch_id,
+                d.status AS dps_status
+           FROM e_dps_schedules t
+           JOIN c_dps_accounts d ON t.dps_account_id = d.id
+          WHERE t.id = $1
+          FOR UPDATE`,
+        [schedule_id],
+      );
+      const schedule = scheduleResult.rows[0];
+      if (!schedule) throw new ApiError(404, "Schedule not found");
+      if (!["Active", "Pending"].includes(schedule.dps_status)) {
+        throw new ApiError(400, "This DPS account is not Active");
+      }
+      const remaining = roundMoney(
+        Number(schedule.due_amount) - Number(schedule.paid_amount || 0),
+      );
+      if (remaining <= 0) throw new ApiError(400, "This installment is already paid");
 
-    // Get new schedule
-    const sql = `SELECT t.*,
-        d.sub_ledger_id AS dps_party_id,
-        d.chart_of_accounts_id AS dps_ledger_id,
-        c.sub_ledger_id AS savings_party_id,
-        c.chart_of_accounts_id AS savings_ledger_id
-      FROM c_dps_schedules t
-      JOIN c_dps_accounts d ON t.dps_account_id = d.id
-      LEFT JOIN c_savings_accounts c ON d.savings_id = c.id
-      WHERE t.society_id = $1
-        AND t.branch_id = $2
-        AND t.id = $3
-        AND t.paid_amount = 0
-    `;
+      const previous = await client.query(
+        `SELECT installment_no FROM e_dps_schedules
+          WHERE dps_account_id = $1 AND installment_no < $2
+            AND paid_amount < due_amount - 0.0001
+          ORDER BY installment_no LIMIT 1`,
+        [schedule.dps_account_id, schedule.installment_no],
+      );
+      if (previous.rows[0]) {
+        throw new ApiError(
+          400,
+          `Pay installment ${previous.rows[0].installment_no} first`,
+        );
+      }
 
-    let result = await query(sql, params);
-    const schedule = result.rows[0];
-    if (!schedule) {
-      return res.status(404).json({
-        data: [],
-        meta: {
-          success: false,
-          message: "Schedule not found",
-        },
-      });
-    }
+      const savings = await loadSavingsAccount(client, schedule.savings_id);
+      assertSavingsDebit(savings, remaining);
 
-    //TODO :: check any prev installments is pending or not
+      await client.query(
+        `UPDATE e_dps_schedules
+            SET paid_amount = due_amount, paid_date = $1, status = 'Paid',
+                updated_by = $2, updated_at = now()
+          WHERE id = $3`,
+        [trn_date, user_id, schedule_id],
+      );
 
-    //DPS installment new collection
-    const trn_date = new Date().toISOString().split("T")[0];
-    const sql_installment = `UPDATE c_dps_schedules
-      SET paid_amount = $1,
-      paid_date = $2,
-      updated_by = $3,
-      updated_at = now()
-      WHERE id = $4`;
-    let result_installment = await query(sql_installment, [
-      schedule.due_amount,
-      trn_date,
-      user_id,
-      schedule_id,
-    ]);
-
-    // Move one installment from the member's savings ledger to the DPS ledger.
-    await withTransaction((client) =>
-      insertJournal(client, {
-        societyId: society_id,
-        branchId: branch_id,
+      await insertJournal(client, {
+        societyId: schedule.dps_society_id,
+        branchId: schedule.dps_branch_id,
         date: trn_date,
         journalType: "Contra",
         sourceType: "DPS Installment",
         sourceId: schedule.dps_account_id,
-        narration: "DPS installment transfer",
+        narration: `DPS installment ${schedule.installment_no} — ${schedule.dps_account_no}`,
         prefix: "JV",
         userId: user_id,
         lines: [
           {
-            account_id: schedule.savings_ledger_id,
-            party_id: schedule.savings_party_id,
+            account_id: savings.ledger_account_id,
+            party_id: savings.party_id,
             description: "DPS Installment Payment",
-            debit: schedule.due_amount,
+            debit: remaining,
             credit: 0,
             line_no: 1,
           },
@@ -691,20 +635,33 @@ dpsAccountsRoutes.post(
             party_id: schedule.dps_party_id,
             description: "DPS Installment Receipt",
             debit: 0,
-            credit: schedule.due_amount,
+            credit: remaining,
             line_no: 2,
           },
         ],
-      }),
-    );
+      });
+
+      await createNotification(client, {
+        societyId: schedule.dps_society_id,
+        branchId: schedule.dps_branch_id,
+        userId: schedule.member_id,
+        title: "DPS installment paid",
+        message: `Installment ${schedule.installment_no} of ${schedule.dps_account_no} was collected from savings ${savings.savings_account_no}.`,
+        category: "DPS",
+        entityType: "DPS Account",
+        entityId: schedule.dps_account_id,
+        createdBy: user_id,
+      });
+
+      const fresh = await client.query(`SELECT * FROM e_dps_schedules WHERE id = $1`, [
+        schedule_id,
+      ]);
+      return fresh.rows[0];
+    });
 
     res.json({
-      data: result.rows,
-      meta: {
-        success: true,
-        message: "Data retrieved successfully",
-        rows: result.rows.length,
-      },
+      data: updated,
+      meta: { success: true, message: "DPS installment collected", rows: 1 },
     });
   }),
 );

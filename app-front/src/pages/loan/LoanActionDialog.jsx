@@ -1,6 +1,5 @@
 import Button from '@/components/Button.jsx';
 import Modal from '@/components/Modal.jsx';
-import Dropdown from '@/components/Dropdown.jsx';
 import InputCalendar from '@/components/InputCalendar.jsx';
 import InputNumber from '@/components/InputNumber.jsx';
 import InputText from '@/components/InputText.jsx';
@@ -72,12 +71,11 @@ export default function LoanActionDialog({
 
         {type !== 'penalty' && (
           <FormColumn span={6}>
-            <Dropdown
-              label="Cash / Bank Ledger"
+            <InputText
+              label="Linked Savings Account"
               required
-              options={cashAccounts}
-              value={values.cash_account_id ?? ''}
-              onChange={(event) => onChange('cash_account_id', event.target.value)}
+              value={row.savings_account_no ?? ''}
+              disabled
             />
           </FormColumn>
         )}

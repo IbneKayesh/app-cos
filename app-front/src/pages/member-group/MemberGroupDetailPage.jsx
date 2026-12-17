@@ -7,7 +7,7 @@ import Modal from '@/components/Modal.jsx';
 import PageCard, { PageCardBody, PageCardHeader } from '@/components/PageCard.jsx';
 import StatCard from '@/components/StatCard.jsx';
 import { IconArrowLeft, IconCheck, IconMoney, IconPlus, IconSend, IconUsers } from '@/icons/index.jsx';
-import { useMemberGroupDetail } from '@/hooks/useMemberGroupDetail.js';
+import { useMemberGroupDetail } from '@/hooks/useMemberGroups.js';
 import { formatMoney, statusClass } from '@/lib/format.js';
 
 const PAYOUT_COLUMNS = [
@@ -23,6 +23,7 @@ export default function MemberGroupDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const group = useMemberGroupDetail(id);
+  const { pgView, pgName, isBusy, error, listData, formData } = group;
 
   const [addOpen, setAddOpen] = useState(false);
   const [memberToAdd, setMemberToAdd] = useState('');
@@ -75,10 +76,8 @@ export default function MemberGroupDetailPage() {
     <section className="page">
       <PageCard>
         <PageCardHeader
-          title={`${header.group_no} — ${header.group_name}`}
-          subtitle={`${header.branch_name || 'No branch'} · share ${formatMoney(
-            header.share_value,
-          )} × ${header.member_limit} members = ${formatMoney(header.payout_amount)} full payout`}
+          title={pgName.title}
+          subtitle={pgName.subtitle}
           actions={
             <Button
               variant="secondary"
@@ -91,6 +90,9 @@ export default function MemberGroupDetailPage() {
           }
         />
 
+        {pgView === "form" ? (
+          <PageCardBody />
+        ) : (
         <PageCardBody>
           <div className="stat-grid">
             <StatCard
@@ -177,6 +179,7 @@ export default function MemberGroupDetailPage() {
             </p>
           )}
         </PageCardBody>
+        )}
       </PageCard>
 
       <PageCard>

@@ -1,11 +1,11 @@
 -- 1.8 expense_categories
 -- Group 1
 -- Expense categories post to a chart-of-accounts ledger through a sub-ledger
--- party (b_parties), so every category carries both account_id and party_id.
+-- party (c_parties), so every category carries both account_id and party_id.
 
 BEGIN;
 
-CREATE TABLE IF NOT EXISTS a_expense_categories (
+CREATE TABLE IF NOT EXISTS b_expense_categories (
   id                UUID PRIMARY KEY DEFAULT gen_random_uuid(),                -- Expense category ID
   society_id        UUID NOT NULL,                                             -- Society
   account_id        UUID NOT NULL,                                             -- Expense ledger account

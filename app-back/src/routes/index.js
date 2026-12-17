@@ -1,9 +1,9 @@
 import { Router } from 'express';
 import { authRoutes, loginHandler } from './auth.routes.js';
+import { memberLoginRoutes } from './member-login.routes.js';
 import { journalsRoutes } from './journals.routes.js';
 import { dashboardRoutes } from './dashboard.routes.js';
 import { reportsRoutes } from './reports.routes.js';
-import { transactionsRoutes } from './transactions.routes.js';
 
 // One router per table: POST /{path}/{get-all|get|create|update|delete}.
 import { societiesRoutes } from './societies.routes.js';
@@ -23,21 +23,24 @@ import { accountingPeriodsRoutes } from './accounting-periods.routes.js';
 import { expenseCategoriesRoutes } from './expense-categories.routes.js';
 import { fdrAccountsRoutes } from './fdr-accounts.routes.js';
 import { auditLogsRoutes } from './audit-logs.routes.js';
-import { memberLoginRoutes } from './member-login.routes.js';
 import { memberGroupsRoutes } from './member-groups.routes.js';
-import { loansRoutes } from './loans.routes.js';
+import { loansAccountsRoutes } from './loans-accounts.routes.js';
 import { approvalsRoutes } from './approvals.routes.js';
 import { notificationsRoutes } from './notifications.routes.js';
+import { permissionGuard } from '../utils/permissionGuard.js';
 
 export const apiRouter = Router();
 
 // Auth, dashboard, journals, reports and transaction helpers.
 apiRouter.use('/auth', authRoutes);
 apiRouter.post('/login', loginHandler);
+
+// All routes below require an active user and a role that allows the action.
+apiRouter.use(permissionGuard);
+
 apiRouter.use('/dashboard', dashboardRoutes);
 apiRouter.use('/journals', journalsRoutes);
 apiRouter.use('/reports', reportsRoutes);
-apiRouter.use('/transactions', transactionsRoutes);
 
 // Table routes.
 apiRouter.use('/societies', societiesRoutes);
@@ -57,8 +60,8 @@ apiRouter.use('/accounting-periods', accountingPeriodsRoutes);
 apiRouter.use('/expense-categories', expenseCategoriesRoutes);
 apiRouter.use('/fdr-accounts', fdrAccountsRoutes);
 apiRouter.use('/audit-logs', auditLogsRoutes);
-apiRouter.use('/member-login', memberLoginRoutes);
 apiRouter.use('/member-groups', memberGroupsRoutes);
-apiRouter.use('/loans', loansRoutes);
+apiRouter.use('/loans', loansAccountsRoutes);
 apiRouter.use('/approvals', approvalsRoutes);
 apiRouter.use('/notifications', notificationsRoutes);
+apiRouter.use('/member-login', memberLoginRoutes);

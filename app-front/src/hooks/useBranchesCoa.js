@@ -35,8 +35,8 @@ export function useBranchesCoa() {
     setError("");
     setListData([]);
     try {
-      const payload = await api.post(`/branch-ledgers/get-all`);
-      setListData(payload.data);
+      const resp = await api.post(`/branch-ledgers/get-all`);
+      setListData(resp.data);
     } catch (loadError) {
       setError(loadError.message);
     } finally {
@@ -52,10 +52,10 @@ export function useBranchesCoa() {
     setIsBusy(true);
     setError("");
     try {
-      const payload = await api.post(
+      const resp = await api.post(
         `/chart-of-accounts/get-all-chart-of-accounts`,
       );
-      setLedgerOptions(payload.data);
+      setLedgerOptions(resp.data);
     } catch (loadError) {
       setError(loadError.message);
     } finally {
@@ -67,8 +67,8 @@ export function useBranchesCoa() {
     setIsBusy(true);
     setError("");
     try {
-      const payload = await api.post(`/branches/get-all`);
-      setBranchOptions(payload.data);
+      const resp = await api.post(`/branches/get-all`);
+      setBranchOptions(resp.data);
     } catch (loadError) {
       setError(loadError.message);
     } finally {

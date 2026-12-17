@@ -4,6 +4,7 @@ import { env } from '../config/env.js';
 import { ApiError, asyncHandler } from '../utils/http.js';
 import { nextNumber } from '../utils/numbers.js';
 import { assertValidDate, validateDateRange } from '../utils/dates.js';
+import { validateBody } from '../utils/validateBody.js';
 import {
   findOrCreateParty,
   insertJournal,
@@ -13,8 +14,9 @@ import {
 } from '../utils/journal.js';
 import { createApprovalRequest } from '../utils/approvals.js';
 import { createNotification } from '../utils/notifications.js';
+import { assertSavingsDebit, loadSavingsAccount } from '../utils/savings.js';
 
-export const loansRoutes = Router();
+export const loansAccountsRoutes = Router();
 
 const STATUSES = ['Applied', 'Approved', 'Active', 'Closed', 'Rejected', 'Defaulted'];
 const UNITS = ['Days', 'Months', 'Years'];
@@ -28,14 +30,14 @@ const SELECT_LOAN = `
          s.savings_account_no,
          COALESCE((
            SELECT sum(pen.amount - pen.paid_amount)
-             FROM c_loan_penalties pen
+             FROM e_loan_penalties pen
             WHERE pen.loan_account_id = l.id AND pen.status IN ('Pending', 'Partial')
          ), 0) AS penalty_due
     FROM c_loan_accounts l
-    LEFT JOIN c_members m ON m.id = l.member_id
+    LEFT JOIN b_members m ON m.id = l.member_id
     LEFT JOIN a_branches b ON b.id = l.branch_id
-    LEFT JOIN b_parties p ON p.id = l.sub_ledger_id
-    LEFT JOIN a_products pr ON pr.id = l.product_id
+    LEFT JOIN c_parties p ON p.id = l.sub_ledger_id
+    LEFT JOIN b_products pr ON pr.id = l.product_id
     LEFT JOIN c_savings_accounts s ON s.id = l.savings_id`;
 
 function normalizeUnit(value, label = 'duration_unit') {
@@ -43,13 +45,6 @@ function normalizeUnit(value, label = 'duration_unit') {
   const unit = UNITS.find((item) => item.toLowerCase() === text);
   if (!unit) throw new ApiError(400, `${label} must be one of ${UNITS.join(', ')}`);
   return unit;
-}
-
-function requireFields(body, fields) {
-  const missing = fields.filter(
-    (column) => body[column] === undefined || body[column] === null || body[column] === '',
-  );
-  if (missing.length) throw new ApiError(400, `Missing required fields: ${missing.join(', ')}`);
 }
 
 function validateNumbers(body) {
@@ -86,13 +81,13 @@ async function loadLoanDetail(id) {
   const loan = await loadLoanRow(id);
   const [schedules, penalties] = await Promise.all([
     query(
-      `SELECT * FROM c_loan_schedules
+      `SELECT * FROM e_loan_schedules
         WHERE loan_account_id = $1
         ORDER BY installment_no`,
       [id],
     ),
     query(
-      `SELECT * FROM c_loan_penalties
+      `SELECT * FROM e_loan_penalties
         WHERE loan_account_id = $1
         ORDER BY penalty_date DESC, created_at DESC`,
       [id],
@@ -103,7 +98,7 @@ async function loadLoanDetail(id) {
 
 async function refreshOverdueSchedules(loanId) {
   await query(
-    `UPDATE c_loan_schedules
+    `UPDATE e_loan_schedules
         SET status = 'Overdue', updated_at = now()
       WHERE loan_account_id = $1
         AND status IN ('Pending', 'Partial')
@@ -124,7 +119,7 @@ async function validateLoanReferences(body, { current = null } = {}) {
   if (!branch.rows[0]) throw new ApiError(404, 'Branch not found');
 
   const member = await query(
-    `SELECT id, name_en, status FROM c_members WHERE id = $1 AND society_id = $2`,
+    `SELECT id, name_en, status FROM b_members WHERE id = $1 AND society_id = $2`,
     [body.member_id, societyId],
   );
   if (!member.rows[0]) throw new ApiError(404, 'Member not found');
@@ -134,7 +129,7 @@ async function validateLoanReferences(body, { current = null } = {}) {
 
   const product = await query(
     `SELECT id, name_en, chart_of_accounts_id, product_category, status
-       FROM a_products
+       FROM b_products
       WHERE id = $1 AND society_id = $2`,
     [body.product_id, societyId],
   );
@@ -149,15 +144,16 @@ async function validateLoanReferences(body, { current = null } = {}) {
     throw new ApiError(400, 'Loan product has no receivable ledger');
   }
 
-  if (body.savings_id) {
-    const savings = await query(
-      `SELECT id, member_id FROM c_savings_accounts WHERE id = $1 AND society_id = $2`,
-      [body.savings_id, societyId],
-    );
-    if (!savings.rows[0]) throw new ApiError(404, 'Savings account not found');
-    if (savings.rows[0].member_id !== body.member_id) {
-      throw new ApiError(400, 'Savings account does not belong to this member');
-    }
+  if (!body.savings_id) {
+    throw new ApiError(400, 'savings_id is required');
+  }
+  const savings = await query(
+    `SELECT id, member_id, status FROM c_savings_accounts WHERE id = $1 AND society_id = $2`,
+    [body.savings_id, societyId],
+  );
+  if (!savings.rows[0]) throw new ApiError(404, 'Savings account not found');
+  if (savings.rows[0].member_id !== body.member_id) {
+    throw new ApiError(400, 'Savings account does not belong to this member');
   }
 
   return { societyId, branchId, member: member.rows[0], product: product.rows[0] };
@@ -165,9 +161,9 @@ async function validateLoanReferences(body, { current = null } = {}) {
 
 async function findOrCreateMemberParty(client, member, { branchId, societyId, date }) {
   const existing = await client.query(
-    `SELECT id FROM b_parties
+    `SELECT id FROM c_parties
       WHERE account_id = $1 AND source_type IN ('Member Accounts', 'Employees')
-      ORDER BY created_at LIMIT 1`,
+      ORDER BY created_at`,
     [member.id],
   );
   if (existing.rows[0]) return existing.rows[0].id;
@@ -179,15 +175,16 @@ async function findOrCreateMemberParty(client, member, { branchId, societyId, da
     date,
     sourceType: 'Member Accounts',
     accountId: member.id,
+    chartOfAccountsId: null,
   });
 }
 
 async function loadIncomeAccount(client, societyId) {
   const result = await client.query(
     `SELECT id, name_en, account_code
-       FROM a_chart_of_accounts
+       FROM b_chart_of_accounts
       WHERE society_id = $1 AND account_code = $2
-      ORDER BY created_at LIMIT 1`,
+      ORDER BY created_at`,
     [societyId, INCOME_ACCOUNT_CODE],
   );
   if (!result.rows[0]) {
@@ -199,7 +196,7 @@ async function loadIncomeAccount(client, societyId) {
 async function loadCashAccount(client, id) {
   const result = await client.query(
     `SELECT id, name_en, account_code
-       FROM a_chart_of_accounts
+       FROM b_chart_of_accounts
       WHERE id = $1 AND account_type = 'ASSET' AND status = 'Active'`,
     [id],
   );
@@ -276,80 +273,58 @@ function buildSchedule(loan, startDate) {
   return rows;
 }
 
-const getAllHandler = asyncHandler(async (req, res) => {
-  const body = req.body ?? {};
-  const page = Math.max(1, Number(body.page) || 1);
-  const limit = Math.min(200, Math.max(1, Number(body.limit) || 20));
-  const values = [];
-  const conditions = [];
+loansAccountsRoutes.post(
+  '/get-all',
+  asyncHandler(async (req, res) => {
+    const body = req.body ?? {};
+    const values = [];
+    const conditions = [];
 
-  if (body.q) {
-    values.push(`%${body.q}%`);
-    const index = values.length;
-    conditions.push(
-      `(l.loan_account_no ILIKE $${index} OR m.name_en ILIKE $${index} OR m.member_no ILIKE $${index} OR pr.name_en ILIKE $${index})`,
-    );
-  }
-  if (body.society_id) {
+    if (body.q) {
+      values.push(`%${body.q}%`);
+      const index = values.length;
+      conditions.push(
+        `(l.loan_account_no ILIKE $${index} OR m.name_en ILIKE $${index} OR m.member_no ILIKE $${index} OR pr.name_en ILIKE $${index})`,
+      );
+    }
     values.push(body.society_id);
     conditions.push(`l.society_id = $${values.length}`);
-  }
-  if (body.branch_id) {
     values.push(body.branch_id);
     conditions.push(`l.branch_id = $${values.length}`);
-  }
-  if (body.member_id) {
-    values.push(body.member_id);
-    conditions.push(`l.member_id = $${values.length}`);
-  }
-  if (body.status) {
-    if (!STATUSES.includes(body.status)) throw new ApiError(400, 'Invalid loan status');
-    values.push(body.status);
-    conditions.push(`l.status = $${values.length}`);
-  }
+    if (body.member_id) {
+      values.push(body.member_id);
+      conditions.push(`l.member_id = $${values.length}`);
+    }
+    if (body.status) {
+      if (!STATUSES.includes(body.status)) throw new ApiError(400, 'Invalid loan status');
+      values.push(body.status);
+      conditions.push(`l.status = $${values.length}`);
+    }
 
-  const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
-  const result = await query(
-    `${SELECT_LOAN} ${where}
-      ORDER BY l.application_date DESC, l.created_at DESC
-      LIMIT $${values.length + 1} OFFSET $${values.length + 2}`,
-    [...values, limit, (page - 1) * limit],
-  );
+    const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
+    const result = await query(
+      `${SELECT_LOAN} ${where}
+        ORDER BY l.application_date DESC, l.created_at DESC`,
+      values,
+    );
 
-  res.json({
-    data: result.rows,
-    meta: {
-      success: true,
-      message: 'Data retrieved successfully',
-      rows: result.rows.length,
-      page,
-      limit,
-      pages: 1,
-    },
-  });
-});
-
-loansRoutes.post('/get-all', getAllHandler);
-loansRoutes.post('/list', getAllHandler);
-
-loansRoutes.post(
-  '/get',
-  asyncHandler(async (req, res) => {
-    const { id } = req.body ?? {};
-    if (!id) throw new ApiError(400, 'id is required');
     res.json({
-      data: await loadLoanDetail(id),
-      meta: { success: true, message: 'Data retrieved successfully', rows: 1 },
+      data: result.rows,
+      meta: {
+        success: true,
+        message: 'Data retrieved successfully',
+        rows: result.rows.length,
+      },
     });
   }),
 );
 
-loansRoutes.post(
+loansAccountsRoutes.post(
   '/create',
   asyncHandler(async (req, res) => {
     const body = req.body ?? {};
     if (!body.society_id) body.society_id = env.defaultSocietyId;
-    requireFields(body, [
+    validateBody([
       'branch_id',
       'member_id',
       'product_id',
@@ -360,13 +335,13 @@ loansRoutes.post(
       'duration',
       'duration_unit',
       'total_installments',
-    ]);
+    ], body);
     validateNumbers(body);
 
     const applicationDate = assertValidDate(body.application_date, 'application_date');
     const unit = normalizeUnit(body.duration_unit);
     const refs = await validateLoanReferences(body);
-    const actor = body.user_id || body.created_by || env.systemUserId;
+    const actor = body.user_id || body.created_by;
 
     const newLoan = await withTransaction(async (client) => {
       const loanAccountNo = await nextNumber(client, {
@@ -435,7 +410,7 @@ loansRoutes.post(
   }),
 );
 
-loansRoutes.post(
+loansAccountsRoutes.post(
   '/update',
   asyncHandler(async (req, res) => {
     const body = req.body ?? {};
@@ -451,7 +426,7 @@ loansRoutes.post(
       ...body,
     };
     if (!merged.society_id) merged.society_id = env.defaultSocietyId;
-    requireFields(merged, [
+    validateBody([
       'branch_id',
       'member_id',
       'product_id',
@@ -462,7 +437,7 @@ loansRoutes.post(
       'duration',
       'duration_unit',
       'total_installments',
-    ]);
+    ], merged);
     validateNumbers(merged);
     const applicationDate = assertValidDate(merged.application_date, 'application_date');
     validateDateRange(applicationDate, merged.approval_date, {
@@ -482,7 +457,7 @@ loansRoutes.post(
           })
         : current.sub_ledger_id;
 
-      await client.query(
+      const result = await client.query(
         `UPDATE c_loan_accounts
             SET branch_id = $1,
                 member_id = $2,
@@ -499,7 +474,8 @@ loansRoutes.post(
                 total_installments = $13,
                 updated_by = $14,
                 updated_at = now()
-          WHERE id = $15`,
+          WHERE id = $15
+          RETURNING id`,
         [
           refs.branchId,
           merged.member_id,
@@ -514,20 +490,21 @@ loansRoutes.post(
           Number(merged.duration),
           unit,
           Number(merged.total_installments),
-          body.user_id || body.updated_by || env.systemUserId,
+          body.user_id || body.updated_by,
           body.id,
         ],
       );
+      if (!result.rows[0]) throw new ApiError(404, 'Record not found');
     });
 
     res.json({
-      data: await loadLoanDetail(body.id),
+      data: { id: body.id },
       meta: { success: true, message: 'Loan updated', rows: 1 },
     });
   }),
 );
 
-loansRoutes.post(
+loansAccountsRoutes.post(
   '/delete',
   asyncHandler(async (req, res) => {
     const { id } = req.body ?? {};
@@ -540,7 +517,7 @@ loansRoutes.post(
       `DELETE FROM c_loan_accounts WHERE id = $1 AND status IN ('Applied', 'Approved')`,
       [id],
     );
-    if (!result.rowCount) throw new ApiError(400, 'Loan could not be deleted');
+    if (!result.rowCount) throw new ApiError(404, 'Record not found');
     res.json({
       data: { id },
       meta: { success: true, message: 'Loan deleted', rows: result.rowCount },
@@ -548,7 +525,7 @@ loansRoutes.post(
   }),
 );
 
-loansRoutes.post(
+loansAccountsRoutes.post(
   '/approve',
   asyncHandler(async (req, res) => {
     const body = req.body ?? {};
@@ -562,7 +539,7 @@ loansRoutes.post(
       startLabel: 'application_date',
       endLabel: 'approval_date',
     });
-    const reviewerId = body.user_id || env.systemUserId;
+    const reviewerId = body.user_id;
     await query(
       `UPDATE c_loan_accounts
           SET status = 'Approved', approval_date = $1,
@@ -571,7 +548,7 @@ loansRoutes.post(
       [approvalDate, reviewerId, body.id],
     );
     await query(
-      `UPDATE b_approval_requests
+      `UPDATE f_approval_requests
           SET status = 'Approved', reviewed_by = $1, reviewed_at = now(),
               updated_by = $1, updated_at = now()
         WHERE entity_type = 'Loan' AND entity_id = $2 AND status = 'Pending'`,
@@ -595,7 +572,7 @@ loansRoutes.post(
   }),
 );
 
-loansRoutes.post(
+loansAccountsRoutes.post(
   '/reject',
   asyncHandler(async (req, res) => {
     const body = req.body ?? {};
@@ -604,7 +581,7 @@ loansRoutes.post(
     if (!['Applied', 'Approved'].includes(current.status)) {
       throw new ApiError(400, `A ${current.status.toLowerCase()} loan cannot be rejected`);
     }
-    const reviewerId = body.user_id || env.systemUserId;
+    const reviewerId = body.user_id;
     await query(
       `UPDATE c_loan_accounts
           SET status = 'Rejected', updated_by = $1, updated_at = now()
@@ -612,7 +589,7 @@ loansRoutes.post(
       [reviewerId, body.id],
     );
     await query(
-      `UPDATE b_approval_requests
+      `UPDATE f_approval_requests
           SET status = 'Rejected', reviewed_by = $1, reviewed_at = now(),
               updated_by = $1, updated_at = now()
         WHERE entity_type = 'Loan' AND entity_id = $2 AND status = 'Pending'`,
@@ -636,12 +613,11 @@ loansRoutes.post(
   }),
 );
 
-loansRoutes.post(
+loansAccountsRoutes.post(
   '/disburse',
   asyncHandler(async (req, res) => {
     const body = req.body ?? {};
     if (!body.id) throw new ApiError(400, 'id is required');
-    if (!body.cash_account_id) throw new ApiError(400, 'cash_account_id is required');
     const date = assertValidDate(body.date || today(), 'date');
 
     await withTransaction(async (client) => {
@@ -653,12 +629,15 @@ loansRoutes.post(
         startLabel: 'application_date',
         endLabel: 'disbursement_date',
       });
-      const cash = await loadCashAccount(client, body.cash_account_id);
+      if (!current.savings_id) {
+        throw new ApiError(400, 'Link a savings account before loan disbursement');
+      }
+      const savings = await loadSavingsAccount(client, current.savings_id);
       if (!current.chart_of_accounts_id) {
         throw new ApiError(400, 'Loan product has no receivable ledger');
       }
       const receivableAccount = await client.query(
-        `SELECT id, name_en FROM a_chart_of_accounts WHERE id = $1`,
+        `SELECT id, name_en FROM b_chart_of_accounts WHERE id = $1`,
         [current.chart_of_accounts_id],
       );
       if (!receivableAccount.rows[0]) {
@@ -668,7 +647,7 @@ loansRoutes.post(
       const schedules = buildSchedule(current, date);
       for (const row of schedules) {
         await client.query(
-          `INSERT INTO c_loan_schedules
+          `INSERT INTO e_loan_schedules
              (society_id, branch_id, loan_account_id, installment_no, due_date,
               principal_due, profit_due, total_due, principal_paid, profit_paid,
               status, created_by, updated_by)
@@ -682,24 +661,18 @@ loansRoutes.post(
             row.principal_due,
             row.profit_due,
             row.total_due,
-            env.systemUserId,
+            body.user_id ?? null,
           ],
         );
       }
 
-      const cashPartyId = await ledgerParty(client, cash, {
-        branchId: current.branch_id,
-        societyId: current.society_id,
-        date,
-        sourceType: 'Cash',
-      });
       const principal = roundMoney(current.principal_amount);
       const narration = body.narration || `Loan disbursement — ${current.loan_account_no}`;
       await insertJournal(client, {
         societyId: current.society_id,
         branchId: current.branch_id,
         date,
-        journalType: 'Payment',
+        journalType: 'Contra',
         sourceType: 'Loan',
         sourceId: current.id,
         narration,
@@ -712,12 +685,23 @@ loansRoutes.post(
             debit: principal,
           },
           {
-            account_id: cash.id,
-            party_id: cashPartyId,
+            account_id: savings.ledger_account_id,
+            party_id: savings.party_id,
             description: narration,
             credit: principal,
           },
         ],
+      });
+      await createNotification(client, {
+        societyId: current.society_id,
+        branchId: current.branch_id,
+        userId: current.member_id,
+        title: 'Loan disbursed',
+        message: `${principal} was credited to savings account ${savings.savings_account_no} for loan ${current.loan_account_no}.`,
+        category: 'Loan',
+        entityType: 'Loan',
+        entityId: current.id,
+        createdBy: body.user_id,
       });
 
       await client.query(
@@ -728,7 +712,7 @@ loansRoutes.post(
                 updated_by = $3,
                 updated_at = now()
           WHERE id = $4`,
-        [date, principal, env.systemUserId, current.id],
+        [date, principal, body.user_id ?? null, current.id],
       );
     });
 
@@ -739,7 +723,7 @@ loansRoutes.post(
   }),
 );
 
-loansRoutes.post(
+loansAccountsRoutes.post(
   '/schedules',
   asyncHandler(async (req, res) => {
     const body = req.body ?? {};
@@ -748,7 +732,7 @@ loansRoutes.post(
     await loadLoanRow(loanId);
     await refreshOverdueSchedules(loanId);
     const result = await query(
-      `SELECT * FROM c_loan_schedules
+      `SELECT * FROM e_loan_schedules
         WHERE loan_account_id = $1
         ORDER BY installment_no`,
       [loanId],
@@ -760,12 +744,11 @@ loansRoutes.post(
   }),
 );
 
-loansRoutes.post(
+loansAccountsRoutes.post(
   '/collect',
   asyncHandler(async (req, res) => {
     const body = req.body ?? {};
     if (!body.id) throw new ApiError(400, 'id is required');
-    if (!body.cash_account_id) throw new ApiError(400, 'cash_account_id is required');
     const amount = toAmount(body.amount, 'amount');
     const date = assertValidDate(body.date || today(), 'date');
 
@@ -774,8 +757,12 @@ loansRoutes.post(
       if (current.status !== 'Active') {
         throw new ApiError(400, 'Only an Active loan can collect payments');
       }
+      if (!current.savings_id) {
+        throw new ApiError(400, 'Link a savings account before loan collection');
+      }
+      const savings = await loadSavingsAccount(client, current.savings_id);
       const schedulesResult = await client.query(
-        `SELECT * FROM c_loan_schedules
+        `SELECT * FROM e_loan_schedules
           WHERE loan_account_id = $1
           ORDER BY installment_no
           FOR UPDATE`,
@@ -797,6 +784,7 @@ loansRoutes.post(
           `Payment exceeds remaining amount due (${roundMoney(remaining)})`,
         );
       }
+      assertSavingsDebit(savings, amount, { label: 'Loan-linked savings account' });
 
       let left = amount;
       let principalTotal = 0;
@@ -828,7 +816,7 @@ loansRoutes.post(
         const status = fullyPaid ? 'Paid' : overdue ? 'Overdue' : 'Partial';
 
         await client.query(
-          `UPDATE c_loan_schedules
+          `UPDATE e_loan_schedules
               SET principal_paid = $1, profit_paid = $2, paid_date = $3,
                   status = $4, updated_by = $5, updated_at = now()
             WHERE id = $6`,
@@ -837,7 +825,7 @@ loansRoutes.post(
             profitPaid,
             date,
             status,
-            body.user_id || env.systemUserId,
+            body.user_id,
             schedule.id,
           ],
         );
@@ -852,14 +840,7 @@ loansRoutes.post(
         throw new ApiError(400, 'No installment was paid');
       }
 
-      const cash = await loadCashAccount(client, body.cash_account_id);
       const income = await loadIncomeAccount(client, current.society_id);
-      const cashPartyId = await ledgerParty(client, cash, {
-        branchId: current.branch_id,
-        societyId: current.society_id,
-        date,
-        sourceType: 'Cash',
-      });
       const incomePartyId = await ledgerParty(client, income, {
         branchId: current.branch_id,
         societyId: current.society_id,
@@ -868,8 +849,8 @@ loansRoutes.post(
       const narration = body.narration || `Loan collection — ${current.loan_account_no}`;
       const lines = [
         {
-          account_id: cash.id,
-          party_id: cashPartyId,
+          account_id: savings.ledger_account_id,
+          party_id: savings.party_id,
           description: narration,
           debit: amount,
         },
@@ -907,7 +888,7 @@ loansRoutes.post(
         Math.max(0, Number(current.outstanding_principal) - principalTotal),
       );
       const unpaid = await client.query(
-        `SELECT count(*)::int AS n FROM c_loan_schedules
+        `SELECT count(*)::int AS n FROM e_loan_schedules
           WHERE loan_account_id = $1
             AND (principal_paid < principal_due - 0.0001 OR profit_paid < profit_due - 0.0001)`,
         [current.id],
@@ -923,10 +904,21 @@ loansRoutes.post(
         [
           closed ? 0 : outstanding,
           closed ? 'Closed' : 'Active',
-          body.user_id || env.systemUserId,
+          body.user_id,
           current.id,
         ],
       );
+      await createNotification(client, {
+        societyId: current.society_id,
+        branchId: current.branch_id,
+        userId: current.member_id,
+        title: 'Loan payment collected',
+        message: `${amount} was collected from savings account ${savings.savings_account_no} for loan ${current.loan_account_no}.`,
+        category: 'Loan',
+        entityType: 'Loan',
+        entityId: current.id,
+        createdBy: body.user_id,
+      });
     });
 
     res.json({
@@ -936,7 +928,7 @@ loansRoutes.post(
   }),
 );
 
-loansRoutes.post(
+loansAccountsRoutes.post(
   '/penalty',
   asyncHandler(async (req, res) => {
     const body = req.body ?? {};
@@ -959,7 +951,7 @@ loansRoutes.post(
         body.reason || `Late payment penalty — ${current.loan_account_no}`;
 
       const inserted = await client.query(
-        `INSERT INTO c_loan_penalties
+        `INSERT INTO e_loan_penalties
            (society_id, branch_id, loan_account_id, penalty_date, amount,
             paid_amount, reason, status, created_by, updated_by)
          VALUES ($1,$2,$3,$4,$5,0,$6,'Pending',$7,$7)
@@ -971,7 +963,7 @@ loansRoutes.post(
           penaltyDate,
           amount,
           body.reason || null,
-          body.user_id || env.systemUserId,
+          body.user_id,
         ],
       );
       const penaltyId = inserted.rows[0].id;
@@ -1002,7 +994,7 @@ loansRoutes.post(
       });
 
       await client.query(
-        `UPDATE c_loan_penalties
+        `UPDATE e_loan_penalties
             SET journal_entry_id = $1, updated_at = now()
           WHERE id = $2`,
         [entry.id, penaltyId],
@@ -1017,7 +1009,7 @@ loansRoutes.post(
   }),
 );
 
-loansRoutes.post(
+loansAccountsRoutes.post(
   '/penalty-pay',
   asyncHandler(async (req, res) => {
     const body = req.body ?? {};
@@ -1027,7 +1019,7 @@ loansRoutes.post(
 
     const loanId = await withTransaction(async (client) => {
       const result = await client.query(
-        `SELECT * FROM c_loan_penalties WHERE id = $1 FOR UPDATE`,
+        `SELECT * FROM e_loan_penalties WHERE id = $1 FOR UPDATE`,
         [body.penalty_id],
       );
       const penalty = result.rows[0];
@@ -1077,13 +1069,13 @@ loansRoutes.post(
 
       const paid = roundMoney(Number(penalty.paid_amount) + amount);
       await client.query(
-        `UPDATE c_loan_penalties
+        `UPDATE e_loan_penalties
             SET paid_amount = $1,
                 status = $2,
                 updated_by = $3,
                 updated_at = now()
           WHERE id = $4`,
-        [paid, paid >= Number(penalty.amount) - 0.0001 ? 'Paid' : 'Partial', body.user_id || env.systemUserId, penalty.id],
+        [paid, paid >= Number(penalty.amount) - 0.0001 ? 'Paid' : 'Partial', body.user_id, penalty.id],
       );
       return loan.id;
     });

@@ -55,10 +55,10 @@ export default function Login() {
       <aside className="login-aside">
         <div className="login-aside-top">
           <div className="brand brand-light">
-            <span className="brand-mark">S</span>
+            <span className="brand-mark">C</span>
             <span className="brand-text">
-              <strong>Samriddhi</strong>
-              <small>Co-operative Society</small>
+              <strong>Co-operative Society</strong>
+              <small>Management System</small>
             </span>
           </div>
           <span className="login-aside-badge">Society management</span>
@@ -82,16 +82,16 @@ export default function Login() {
           </ul>
         </div>
 
-        <p className="login-foot">© 2026 Samriddhi Co-operative Society</p>
+        <p className="login-foot">© 2026 Co-operative Society</p>
       </aside>
 
       <main className="login-panel">
         <form className="login-card" onSubmit={handleSubmit} noValidate>
           <div className="login-card-brand">
-            <span className="brand-mark">S</span>
+            <span className="brand-mark">C</span>
             <span className="brand-text">
-              <strong>Samriddhi</strong>
-              <small>Co-operative Society</small>
+              <strong>Co-operative Society</strong>
+              <small>Management System</small>
             </span>
           </div>
 

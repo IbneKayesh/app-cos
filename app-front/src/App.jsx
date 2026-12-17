@@ -15,8 +15,6 @@ import FdrAccountPage from '@/pages/fdr-account/FdrAccountPage.jsx';
 
 import JournalPage from '@/pages/journal/JournalPage.jsx';
 import ReportsPage from '@/pages/reports/ReportsPage.jsx';
-import FdrTransactionsPage from '@/pages/fdr-account/FdrTransactionsPage.jsx';
-import TransferPage from '@/pages/transactions/TransferPage.jsx';
 import MemberTransferPage from '@/pages/transactions/members/MemberTransferPage.jsx';
 import BranchPage from '@/pages/branch/BranchPage.jsx';
 import SocietyPage from '@/pages/society/SocietyPage.jsx';
@@ -41,8 +39,6 @@ import ApprovalPage from '@/pages/approval/ApprovalPage.jsx';
 import NotificationsPage from '@/pages/notifications/NotificationsPage.jsx';
 import { useAuth } from '@/context/AuthContext.jsx';
 
-const APP_NAME = 'Samriddhi Co-operative Society';
-
 const PAGE_TITLES = {
   '/': 'Dashboard',
   '/members': 'Members',
@@ -51,9 +47,7 @@ const PAGE_TITLES = {
   '/dps': 'DPS',
   '/employee/transactions': 'Employee Entries',
   '/fdr': 'FDR',
-  '/fdr/transactions': 'FDR Entries',
   '/loans': 'Loans',
-  '/transfers': 'Transfers',
   '/transfers/member': 'Member Transfers',
   '/groups': 'Member Groups',
   '/journals': 'Journals',
@@ -91,9 +85,10 @@ export default function App() {
   const { pathname } = useLocation();
 
   useEffect(() => {
+    const appName = member?.society_name || 'Co-operative Society';
     const title = pageTitle(pathname);
-    document.title = title ? `${title} · ${APP_NAME}` : APP_NAME;
-  }, [pathname]);
+    document.title = title ? `${title} · ${appName}` : appName;
+  }, [pathname, member]);
 
   if (!member) return <Login />;
 
@@ -120,9 +115,7 @@ export default function App() {
         <Route path="/financial-years" element={<FinancialYearPage />} />
         <Route path="/accounting-periods" element={<AccountingPeriodPage />} />
         <Route path="/fdr" element={<FdrAccountPage />} />
-        <Route path="/fdr/transactions" element={<FdrTransactionsPage />} />
         <Route path="/loans" element={<LoanPage />} />
-        <Route path="/transfers" element={<TransferPage />} />
         <Route path="/transfers/member" element={<MemberTransferPage />} />
         <Route path="/expenses" element={<ExpenseEntryPage />} />
         <Route path="/expense-categories" element={<ExpenseCategoryPage />} />

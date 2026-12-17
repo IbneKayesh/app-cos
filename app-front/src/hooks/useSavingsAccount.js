@@ -32,10 +32,10 @@ export function useSavingsAccount() {
 
   useEffect(() => {
     api
-      .post("/chart-of-accounts/get-all", { limit: 200 })
-      .then((payload) =>
+      .post("/chart-of-accounts/get-all")
+      .then((resp) =>
         setCashAccounts(
-          payload.data
+          resp.data
             .filter(
               (row) => row.account_type === "ASSET" && row.status === "Active",
             )

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '@/api/client.js';
+import { useConfirm } from '@/context/ConfirmDialog.jsx';
 import { useToast } from '@/context/Toast.jsx';
 import { useAlert } from '@/context/AlertContext.jsx';
 
@@ -9,6 +10,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 export function useExpenseEntry() {
   const toast = useToast();
   const alert = useAlert();
+  const confirm = useConfirm();
 
   const [listData, setListData] = useState([]);
   const [isBusy, setIsBusy] = useState(false);
@@ -33,10 +35,10 @@ export function useExpenseEntry() {
     setIsBusy(true);
     setError('');
     try {
-      const payload = await api.post('/journals/get-all-source', {
+      const resp = await api.post('/journals/get-all-source', {
         source_type: 'Expense',
       });
-      setListData(payload.data);
+      setListData(resp.data);
     } catch (loadError) {
       setError(loadError.message);
     } finally {
@@ -48,54 +50,58 @@ export function useExpenseEntry() {
     getAll();
   }, [getAll]);
 
-  useEffect(() => {
-    api
-      .post('/expense-categories/get-all', { limit: 200 })
-      .then((payload) =>
-        setCategories(
-          payload.data.map((row) => ({
-            value: row.id,
-            label: `${row.code} — ${row.name_en}`,
-          })),
-        ),
-      )
-      .catch(() => {});
+  const handleGetCategories = async () => {
+    setIsBusy(true);
+    setError('');
+    try {
+      const resp = await api.post('/expense-categories/get-all');
+      setCategories(resp.data);
+    } catch (loadError) {
+      setError(loadError.message);
+    } finally {
+      setIsBusy(false);
+    }
+  };
 
-    api
-      .post('/branches/get-all', { limit: 200 })
-      .then((payload) =>
-        setBranches(payload.data.map((row) => ({ value: row.id, label: row.name_en }))),
-      )
-      .catch(() => {});
+  const handleGetBranches = async () => {
+    setIsBusy(true);
+    setError('');
+    try {
+      const resp = await api.post('/branches/get-all');
+      setBranches(resp.data);
+    } catch (loadError) {
+      setError(loadError.message);
+    } finally {
+      setIsBusy(false);
+    }
+  };
 
-    api
-      .post('/chart-of-accounts/get-all', { limit: 200 })
-      .then((payload) =>
-        setCashAccounts(
-          payload.data
-            .filter((row) => row.account_type === 'ASSET')
-            .map((row) => ({
-              value: row.id,
-              label: `${row.account_code} — ${row.name_en ?? ''}`,
-            })),
-        ),
-      )
-      .catch(() => {});
-  }, []);
+  const handleGetCashAccounts = async () => {
+    setIsBusy(true);
+    setError('');
+    try {
+      const resp = await api.post('/chart-of-accounts/get-all');
+      setCashAccounts(resp.data.filter((row) => row.account_type === 'ASSET'));
+    } catch (loadError) {
+      setError(loadError.message);
+    } finally {
+      setIsBusy(false);
+    }
+  };
 
   const handleGetJournalLines = async (id) => {
     setError('');
     try {
-      const payload = await api.post('/journals/get-all-lines', {
+      const resp = await api.post('/journals/get-all-lines', {
         journal_entry_id: id,
       });
-      setFormDataItems(payload.data);
+      setFormDataItems(resp.data);
     } catch (loadError) {
       setError(loadError.message);
     }
   };
 
-  const openEntry = () => {
+  const handleCreate = async () => {
     setError('');
     setFormData({
       expense_category_id: '',
@@ -107,6 +113,9 @@ export function useExpenseEntry() {
     });
     setPgView('form');
     setPgName({ title: 'New Expense Entry', subtitle: 'Post an expense to its ledger and sub-ledger party' });
+    await handleGetCategories();
+    await handleGetBranches();
+    await handleGetCashAccounts();
   };
 
   const handleView = async (row) => {
@@ -117,7 +126,7 @@ export function useExpenseEntry() {
     await handleGetJournalLines(row.id);
   };
 
-  const closeEntry = () => {
+  const handleClose = () => {
     setIsBusy(false);
     setFormData(null);
     setFormDataItems([]);
@@ -151,7 +160,7 @@ export function useExpenseEntry() {
       });
       toast.success('Expense posted');
       setIsBusy(false);
-      closeEntry();
+      handleClose();
       await getAll();
     } catch (saveError) {
       setError(saveError.message);
@@ -163,16 +172,17 @@ export function useExpenseEntry() {
   return {
     pgView,
     pgName,
-    listData,
     isBusy,
+    error,
+    listData,
+    formData,
     categories,
     branches,
     cashAccounts,
-    formData,
     formDataItems,
-    openEntry,
+    handleCreate,
     handleView,
-    closeEntry,
+    handleClose,
     handleChange,
     handleSubmit,
   };

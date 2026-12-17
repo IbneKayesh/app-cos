@@ -1,3 +1,4 @@
+create all fk constrains-
 file name               table name              foreign keys
 1.1_societies           a_societies
 1.2_branches            a_branches              society_id

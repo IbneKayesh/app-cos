@@ -9,7 +9,7 @@ export async function loadCashAccount(client, id) {
   if (!id) throw new ApiError(400, 'cash_account_id is required');
   const result = await client.query(
     `SELECT id, name_en, account_code
-       FROM a_chart_of_accounts
+       FROM b_chart_of_accounts
       WHERE id = $1 AND account_type = 'ASSET' AND status = 'Active'`,
     [id],
   );
@@ -21,9 +21,9 @@ export async function loadCashAccount(client, id) {
 export async function loadLedgerByCode(client, societyId, code, label) {
   const result = await client.query(
     `SELECT id, name_en, account_code
-       FROM a_chart_of_accounts
+       FROM b_chart_of_accounts
       WHERE society_id = $1 AND account_code = $2
-      ORDER BY created_at LIMIT 1`,
+      ORDER BY created_at`,
     [societyId, code],
   );
   if (!result.rows[0]) throw new ApiError(400, `${label} ledger (${code}) not found`);

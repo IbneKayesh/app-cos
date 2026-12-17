@@ -8,7 +8,7 @@ import config from '@/models/fdr-accounts.json';
 const STATUS_FILTER = (config.filters || []).find((filter) => filter.name === 'status');
 
 /** Table view of FDR accounts; data and actions come from the page. */
-export default function FdrAccountList({ rows, loading, onEdit, onDelete, onClose }) {
+export default function FdrAccountList({ rows, loading, onEdit, onDelete, onClose, onProfit }) {
   const [status, setStatus] = useState('');
   const closable = (row) =>
     ['active', 'inactive'].includes(String(row.status || '').toLowerCase());
@@ -33,6 +33,11 @@ export default function FdrAccountList({ rows, loading, onEdit, onDelete, onClos
           <Button variant="link" size="sm" icon={<IconEdit />} onClick={() => onEdit(row)}>
             Edit
           </Button>
+          {String(row.status || '').toLowerCase() === 'active' && onProfit && (
+            <Button variant="link" size="sm" onClick={() => onProfit(row)}>
+              Profit
+            </Button>
+          )}
           {closable(row) && (
             <Button variant="link" size="sm" onClick={() => onClose(row)}>
               Close

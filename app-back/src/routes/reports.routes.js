@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { query } from '../config/db.js';
 import { ApiError, asyncHandler } from '../utils/http.js';
+import { validateDateRange } from '../utils/dates.js';
 
 export const reportsRoutes = Router();
 
@@ -9,8 +10,9 @@ function journalFilters(params, values, alias = {}) {
   const entry = alias.entry || 'j';
   const line = alias.line || 'l';
   const conditions = [`${entry}.status = 'Active'`, `${line}.status = 'Active'`];
+  validateDateRange(params.from, params.to, { startLabel: 'from', endLabel: 'to' });
 
-    if (params.from) {
+  if (params.from) {
     values.push(params.from);
     conditions.push(`${entry}.journal_date >= $${values.length}`);
   }
@@ -18,10 +20,10 @@ function journalFilters(params, values, alias = {}) {
     values.push(params.to);
     conditions.push(`${entry}.journal_date <= $${values.length}`);
   }
-  if (params.branch_id) {
-    values.push(params.branch_id);
-    conditions.push(`${entry}.branch_id = $${values.length}`);
-  }
+  values.push(params.society_id);
+  conditions.push(`${entry}.society_id = $${values.length}`);
+  values.push(params.branch_id);
+  conditions.push(`${entry}.branch_id = $${values.length}`);
 
   return conditions.join(' AND ');
 }
@@ -46,9 +48,9 @@ reportsRoutes.post(
               coalesce(sum(l.debit), 0) AS debit,
               coalesce(sum(l.credit), 0) AS credit,
               ${BALANCE_EXPR} AS balance
-         FROM b_journal_lines l
-         JOIN b_journal_entries j ON j.id = l.journal_entry_id
-         JOIN a_chart_of_accounts a ON a.id = l.account_id
+         FROM d_journal_lines l
+         JOIN d_journal_entries j ON j.id = l.journal_entry_id
+         JOIN b_chart_of_accounts a ON a.id = l.account_id
         WHERE ${where}
           AND a.account_type IN ('INCOME', 'EXPENSE')
         GROUP BY a.id, a.account_code, a.name_en, a.account_type, a.normal_balance
@@ -95,9 +97,9 @@ reportsRoutes.post(
               coalesce(sum(l.debit), 0) AS debit,
               coalesce(sum(l.credit), 0) AS credit,
               ${BALANCE_EXPR} AS balance
-         FROM b_journal_lines l
-         JOIN b_journal_entries j ON j.id = l.journal_entry_id
-         JOIN a_chart_of_accounts a ON a.id = l.account_id
+         FROM d_journal_lines l
+         JOIN d_journal_entries j ON j.id = l.journal_entry_id
+         JOIN b_chart_of_accounts a ON a.id = l.account_id
         WHERE ${where}
           AND a.account_type = $1
         GROUP BY a.id, a.account_code, a.name_en, a.normal_balance
@@ -127,7 +129,7 @@ reportsRoutes.post(
 
     const accountResult = await query(
       `SELECT id, account_code, name_en, normal_balance
-         FROM a_chart_of_accounts WHERE id = $1`,
+         FROM b_chart_of_accounts WHERE id = $1`,
       [params.account_id],
     );
     const account = accountResult.rows[0];
@@ -142,10 +144,10 @@ reportsRoutes.post(
         `l.account_id = $1`,
         `j.journal_date < $2`,
       ];
-      if (params.branch_id) {
-        openingValues.push(params.branch_id);
-        openingConditions.push(`j.branch_id = $${openingValues.length}`);
-      }
+      openingValues.push(params.society_id);
+      openingConditions.push(`j.society_id = $${openingValues.length}`);
+      openingValues.push(params.branch_id);
+      openingConditions.push(`j.branch_id = $${openingValues.length}`);
       if (params.party_id) {
         openingValues.push(params.party_id);
         openingConditions.push(`l.party_id = $${openingValues.length}`);
@@ -153,8 +155,8 @@ reportsRoutes.post(
 
       const openingResult = await query(
         `SELECT coalesce(sum(l.debit - l.credit), 0) AS net
-           FROM b_journal_lines l
-           JOIN b_journal_entries j ON j.id = l.journal_entry_id
+           FROM d_journal_lines l
+           JOIN d_journal_entries j ON j.id = l.journal_entry_id
           WHERE ${openingConditions.join(' AND ')}`,
         openingValues,
       );
@@ -172,9 +174,9 @@ reportsRoutes.post(
       `SELECT j.id AS journal_entry_id, j.journal_date, j.journal_no,
               l.description, l.debit, l.credit, l.line_no,
               pt.party_name
-         FROM b_journal_lines l
-         JOIN b_journal_entries j ON j.id = l.journal_entry_id
-         JOIN b_parties pt ON pt.id = l.party_id
+         FROM d_journal_lines l
+         JOIN d_journal_entries j ON j.id = l.journal_entry_id
+         JOIN c_parties pt ON pt.id = l.party_id
         WHERE ${where}
           AND l.account_id = $1${partyCondition}
         ORDER BY j.journal_date, j.journal_no, l.line_no`,
@@ -224,10 +226,10 @@ reportsRoutes.post(
                    THEN coalesce(sum(l.debit - l.credit), 0)
                    ELSE coalesce(sum(l.credit - l.debit), 0)
               END AS balance
-         FROM b_journal_lines l
-         JOIN b_journal_entries j ON j.id = l.journal_entry_id
-         JOIN a_chart_of_accounts a ON a.id = l.account_id
-         JOIN b_parties pt ON pt.id = l.party_id
+         FROM d_journal_lines l
+         JOIN d_journal_entries j ON j.id = l.journal_entry_id
+         JOIN b_chart_of_accounts a ON a.id = l.account_id
+         JOIN c_parties pt ON pt.id = l.party_id
         WHERE ${where}${accountCondition}
         GROUP BY a.id, a.account_code, a.name_en, a.account_type,
                  a.normal_balance, pt.id, pt.party_name
@@ -262,11 +264,12 @@ reportsRoutes.post(
     const params = req.body ?? {};
     const values = [];
     const conditions = [];
+    validateDateRange(params.from, params.to, { startLabel: 'from', endLabel: 'to' });
 
-    if (params.branch_id) {
-      values.push(params.branch_id);
-      conditions.push(`g.branch_id = $${values.length}`);
-    }
+    values.push(params.society_id);
+    conditions.push(`g.society_id = $${values.length}`);
+    values.push(params.branch_id);
+    conditions.push(`g.branch_id = $${values.length}`);
     if (params.from) {
       values.push(params.from);
       conditions.push(`d.deposit_date >= $${values.length}`);
@@ -285,19 +288,19 @@ reportsRoutes.post(
               d.cycle_month, d.paid_members, d.collected, d.deposit_date,
               w.member_no AS winner_member_no, w.name_en AS winner_name,
               p.amount AS payout, p.payout_date
-         FROM c_member_groups g
+         FROM h_member_groups g
     LEFT JOIN a_branches b ON b.id = g.branch_id
     LEFT JOIN LATERAL (
               SELECT dep.cycle_month, count(*)::int AS paid_members,
                      sum(dep.amount) AS collected,
                      min(dep.deposit_date) AS deposit_date
-                FROM c_member_group_deposits dep
+                FROM h_member_group_deposits dep
                WHERE dep.group_id = g.id
                GROUP BY dep.cycle_month
             ) d ON true
-    LEFT JOIN c_member_group_payouts p
+    LEFT JOIN h_member_group_payouts p
            ON p.group_id = g.id AND p.cycle_month = d.cycle_month
-    LEFT JOIN c_members w ON w.id = p.winner_member_id
+    LEFT JOIN b_members w ON w.id = p.winner_member_id
         ${where}
         ORDER BY g.group_no, d.cycle_month`,
       values,
@@ -334,7 +337,7 @@ reportsRoutes.post(
 
     const accountResult = await query(
       `SELECT id, account_code, name_en, normal_balance
-         FROM a_chart_of_accounts WHERE id = $1`,
+         FROM b_chart_of_accounts WHERE id = $1`,
       [params.account_id],
     );
     const account = accountResult.rows[0];
@@ -354,9 +357,9 @@ reportsRoutes.post(
                    THEN coalesce(sum(l.debit - l.credit), 0)
                    ELSE coalesce(sum(l.credit - l.debit), 0)
               END AS balance
-         FROM b_journal_lines l
-         JOIN b_journal_entries j ON j.id = l.journal_entry_id
-         JOIN b_parties pt ON pt.id = l.party_id
+         FROM d_journal_lines l
+         JOIN d_journal_entries j ON j.id = l.journal_entry_id
+         JOIN c_parties pt ON pt.id = l.party_id
         WHERE ${where}
           AND l.account_id = $1${partyCondition}
         GROUP BY pt.id, pt.party_name
@@ -399,8 +402,8 @@ reportsRoutes.post(
       `SELECT p.id, p.party_name, p.source_type, p.party_date, p.status,
               p.chart_of_accounts_id, a.account_code, a.name_en AS account_name,
               a.account_type, a.normal_balance
-         FROM b_parties p
-         LEFT JOIN a_chart_of_accounts a ON a.id = p.chart_of_accounts_id
+         FROM c_parties p
+         LEFT JOIN b_chart_of_accounts a ON a.id = p.chart_of_accounts_id
         WHERE p.id = $1`,
       [params.party_id],
     );
@@ -421,17 +424,17 @@ reportsRoutes.post(
       openingConditions.push('false');
       openingValues.push(null);
     }
-    if (params.branch_id) {
-      openingValues.push(params.branch_id);
-      openingConditions.push(`j.branch_id = $${openingValues.length}`);
-    }
+    openingValues.push(params.society_id);
+    openingConditions.push(`j.society_id = $${openingValues.length}`);
+    openingValues.push(params.branch_id);
+    openingConditions.push(`j.branch_id = $${openingValues.length}`);
 
     let opening = 0;
     if (params.from) {
       const openingResult = await query(
         `SELECT coalesce(sum(l.debit - l.credit), 0) AS net
-           FROM b_journal_lines l
-           JOIN b_journal_entries j ON j.id = l.journal_entry_id
+           FROM d_journal_lines l
+           JOIN d_journal_entries j ON j.id = l.journal_entry_id
           WHERE ${openingConditions.join(' AND ')}`,
         openingValues,
       );
@@ -452,19 +455,19 @@ reportsRoutes.post(
       values.push(params.to);
       conditions.push(`j.journal_date <= $${values.length}`);
     }
-    if (params.branch_id) {
-      values.push(params.branch_id);
-      conditions.push(`j.branch_id = $${values.length}`);
-    }
+    values.push(params.society_id);
+    conditions.push(`j.society_id = $${values.length}`);
+    values.push(params.branch_id);
+    conditions.push(`j.branch_id = $${values.length}`);
 
     const result = await query(
       `SELECT j.id AS journal_entry_id, j.journal_no, j.journal_date,
               j.journal_type, l.line_no, l.description,
               l.account_id, a.account_code, a.name_en AS account_name,
               l.debit, l.credit
-         FROM b_journal_lines l
-         JOIN b_journal_entries j ON j.id = l.journal_entry_id
-         JOIN a_chart_of_accounts a ON a.id = l.account_id
+         FROM d_journal_lines l
+         JOIN d_journal_entries j ON j.id = l.journal_entry_id
+         JOIN b_chart_of_accounts a ON a.id = l.account_id
         WHERE ${conditions.join(' AND ')}
         ORDER BY j.journal_date, j.journal_no, l.line_no`,
       values,
@@ -503,9 +506,9 @@ reportsRoutes.post(
 
     const sql = `SELECT c.account_type, c.name_en AS chart_of_accounts_name, p.party_name AS sub_gl_name, SUM(jl.debit) AS debit_amt, SUM(jl.credit) AS credit_amt,
     SUM(jl.debit) - SUM(jl.credit) AS balance_amt
-FROM b_journal_lines jl
-JOIN b_parties p on jl.party_id = p.id
-JOIN a_chart_of_accounts c on p.chart_of_accounts_id = c.id
+FROM d_journal_lines jl
+JOIN c_parties p on jl.party_id = p.id
+JOIN b_chart_of_accounts c on p.chart_of_accounts_id = c.id
 WHERE jl.society_id = $1
     AND jl.branch_id = $2
 GROUP BY c.account_type, c.name_en, p.party_name
