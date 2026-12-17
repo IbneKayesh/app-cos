@@ -9,7 +9,7 @@ CREATE TABLE IF NOT EXISTS a_expense_categories (
   id                UUID PRIMARY KEY DEFAULT gen_random_uuid(),                -- Expense category ID
   society_id        UUID NOT NULL,                                             -- Society
   account_id        UUID NOT NULL,                                             -- Expense ledger account
-  party_id          UUID NOT NULL,                                             -- Sub-ledger party under that ledger
+  party_id          UUID,                                                      -- Sub-ledger party under that ledger
   code              VARCHAR(30) NOT NULL,                                      -- Category code
   name_en           VARCHAR(150) NOT NULL,                                     -- Category name
   description       TEXT,                                                      -- Category description

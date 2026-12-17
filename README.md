@@ -68,32 +68,7 @@ Other routes:
 
 ```
 POST /api/login              { member_no, login_password }
-POST /api/dashboard/summary  {}
-POST /api/members/profile    { id }
-POST /api/journals/list      { page, limit, q, from, to, ... }
-POST /api/journals/get       { id }
-POST /api/journals/create    { ..., lines: [{ account_id, party_id, debit, credit, ... }] }
-POST /api/transactions/fdr    { account_id, transaction_type, amount, date, cash_account_id }
-POST /api/transactions/transfer       { from_type, from_account_id, to_type, to_account_id, amount, date }
-POST /api/transactions/member-transfer { from_savings_account_id, to_savings_account_id, amount, date }
-POST /api/transactions/expense        { expense_category_id, branch_id, cash_account_id, amount, date }
-POST /api/loans/approve       { id, approval_date }
-POST /api/loans/disburse      { id, cash_account_id, date }
-POST /api/loans/collect       { id, cash_account_id, amount, date }
-POST /api/loans/penalty       { id, cash_account_id, amount, penalty_date, reason }
-POST /api/reports/profit-loss { from, to, branch_id }
-POST /api/reports/balances    { account_type: "ASSET"|"LIABILITY", from, to, branch_id }
-POST /api/reports/ledger      { account_id, party_id?, from, to, branch_id }
-POST /api/reports/sub-ledger  { account_id, party_id?, from, to, branch_id }
-POST /api/reports/party-trial-balance { from, to, branch_id, account_id? }
-POST /api/reports/member-groups { from, to, branch_id }
-POST /api/audit-logs/list     { page, limit, q, table_name, action, branch_id, from, to }
-POST /api/audit-logs/get      { id }
-POST /api/member-groups/detail { id }
-POST /api/member-groups/add-member    { group_id, member_id, joined_date? }
-POST /api/member-groups/remove-member { group_id, member_id }
-POST /api/member-groups/collect       { group_id, deposit_date? }
-POST /api/member-groups/draw          { group_id, winner_member_id?, payout_date? }
+ as required
 POST /health
 ```
 
