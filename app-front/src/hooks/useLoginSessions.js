@@ -29,7 +29,7 @@ export function useLoginSessions() {
     setIsBusy(true);
     setError('');
     try {
-      const resp = await api.post('/member-login/get-all');
+      const resp = await api.post('/members/get-all-logins');
       setListData(resp.data);
     } catch (loadError) {
       setError(loadError.message);

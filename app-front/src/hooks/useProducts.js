@@ -112,7 +112,7 @@ export function useProducts() {
       const isEdit = Boolean(formData.id);
       const payload = {
         ...(isEdit && { id: formData.id }),
-        ...toPayload(societies, formData),
+        ...toPayload(products, formData),
       };
       const endpoint = isEdit ? "/products/update" : "/products/create";
       const resp = await api.post(endpoint, payload);
@@ -136,7 +136,7 @@ export function useProducts() {
     if (!confirmed) return;
 
     try {
-      await api.post(`/products/delete`, { id: row.id });
+      const resp = await api.post(`/products/delete`, { id: row.id });
       toast.success(resp.meta.message);
       await getAll();
     } catch (deleteError) {

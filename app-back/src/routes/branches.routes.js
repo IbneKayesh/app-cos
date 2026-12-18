@@ -2,7 +2,7 @@ import { Router } from "express";
 import { query } from "../config/db.js";
 import { ApiError, asyncHandler } from "../utils/http.js";
 import { nextNumber } from "../utils/numbers.js";
-import { validateBody } from "../utils/validateBody.js";
+import { validateBody, validateBodyId } from "../utils/validateBody.js";
 
 export const branchesRoutes = Router();
 
@@ -36,7 +36,7 @@ branchesRoutes.post(
   "/create",
   asyncHandler(async (req, res) => {
     const reqBody = req.body ?? {};
-    const isValid = validateBody(REQUIRED, reqBody);
+    validateBody(REQUIRED, reqBody);
 
     const {
       society_id,
@@ -103,11 +103,11 @@ branchesRoutes.post(
   "/update",
   asyncHandler(async (req, res) => {
     const reqBody = req.body ?? {};
-    const isValid = validateBody(REQUIRED, reqBody);
-    const { id } = reqBody;
-    if (!id) throw new ApiError(400, "id is required");
+    validateBody(REQUIRED, reqBody);
+    validateBodyId(reqBody);
 
     const {
+      id,
       society_id,
       branch_code,
       name_en,
@@ -171,9 +171,8 @@ branchesRoutes.post(
 branchesRoutes.post(
   "/delete",
   asyncHandler(async (req, res) => {
-    const reqBody = req.body ?? {};
-    const { id } = reqBody;
-    if (!id) throw new ApiError(400, "id is required");
+    const { id } = req.body ?? {};
+    validateBodyId(req.body);
 
     const result = await query(
       `DELETE FROM a_branches

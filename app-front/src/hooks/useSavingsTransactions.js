@@ -162,12 +162,12 @@ export function useSavingsTransactions() {
     if (!formData.trn_narration) return setError("Write narrations");
 
     const errors = validateFields(savingsTransction, formData);
+    console.log("errors", formData);
 
     if (errors.length) {
       setError(errors[0]);
       return;
     }
-
     const payload = toPayload(savingsTransction, formData);
 
     const confirmed = await confirm({

@@ -1,0 +1,14 @@
+{
+  "bank_name": {
+    "type": "string",
+    "label": "Name",
+    "required": true,
+    "maxLength": 50
+  },
+  "status": {
+    "type": "string",
+    "label": "Status",
+    "required": true,
+    "default": "Active"
+  }
+}

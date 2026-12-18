@@ -1,0 +1,5 @@
+id
+journal_no
+journal_date
+dr_amount
+cr_amount

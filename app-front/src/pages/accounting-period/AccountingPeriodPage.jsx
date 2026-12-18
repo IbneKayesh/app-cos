@@ -6,7 +6,6 @@ import PageCard, {
   PageCardHeader,
 } from "@/components/PageCard.jsx";
 import { useAccountingPeriod } from "@/hooks/useAccountingPeriod.js";
-import config from "@/models/accounting-periods.json";
 import AccountingPeriodForm from "./AccountingPeriodForm.jsx";
 import AccountingPeriodList from "./AccountingPeriodList.jsx";
 

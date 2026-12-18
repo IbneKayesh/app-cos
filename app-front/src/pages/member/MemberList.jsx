@@ -18,12 +18,7 @@ export default function MemberList({
       body: (row) => <strong>{row.member_no}</strong>,
       footer: (rows) => `${rows.length} member(s)`,
     },
-    { key: "name_en", label: "Name" },
-    { key: "member_group", label: "Group" },
-    { key: "member_role", label: "Role" },
-    { key: "branch_name", label: "Branch" },
-    { key: "society_name", label: "Society" },
-    { key: "phone", label: "Phone" },
+    { key: "member_name", label: "Name" },
     { key: "status", label: "Status", badge: true },
     {
       key: "#",
@@ -66,9 +61,8 @@ export default function MemberList({
       columns={tbColumns}
       rows={rows}
       loading={loading}
-      emptyText="No members found"
-      searchPlaceholder={"Search here..."}
-      exportFileName="members"
+      emptyText="No data found"
+      exportFileName="export-data"
     />
   );
 }

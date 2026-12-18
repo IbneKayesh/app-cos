@@ -8,8 +8,8 @@ async function post(path, body = {}) {
   const requestBody = {
     ...body,
     user_id: user_info.id ?? null,
-    branch_id: user_info.branch_id ?? null,
-    society_id: user_info.society_id ?? null,
+    // branch_id: user_info.branch_id ?? null,
+    // society_id: user_info.society_id ?? null,
   };
 
   const response = await fetch(`/api${path}`, {

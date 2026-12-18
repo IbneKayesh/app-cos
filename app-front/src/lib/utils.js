@@ -2,6 +2,7 @@ const STATUS_OPTIONS = [
   { value: "Active", label: "Active" },
   { value: "Inactive", label: "Inactive" },
   { value: "Stopped", label: "Stopped" },
+  { value: "Closed", label: "Closed" },
 ];
 
 const MONTH_OPTIONS = [

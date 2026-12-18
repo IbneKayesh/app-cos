@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { query } from "../config/db.js";
 import { ApiError, asyncHandler } from "../utils/http.js";
-import { validateBody } from "../utils/validateBody.js";
+import { validateBody, validateBodyId } from "../utils/validateBody.js";
 
 export const societiesRoutes = Router();
 
@@ -44,7 +44,7 @@ societiesRoutes.post(
   "/create",
   asyncHandler(async (req, res) => {
     const reqBody = req.body ?? {};
-    const isValid = validateBody(REQUIRED, reqBody);
+    validateBody(REQUIRED, reqBody);
 
     const {
       society_code,
@@ -109,10 +109,10 @@ societiesRoutes.post(
   "/update",
   asyncHandler(async (req, res) => {
     const reqBody = req.body ?? {};
-    const isValid = validateBody(REQUIRED, reqBody);
-    const { id } = reqBody;
-    if (!id) throw new ApiError(400, "id is required");
+    validateBody(REQUIRED, reqBody);
+    validateBodyId(reqBody);
     const {
+      id,
       society_code,
       name_en,
       name_bn,
@@ -187,9 +187,9 @@ societiesRoutes.post(
 societiesRoutes.post(
   "/delete",
   asyncHandler(async (req, res) => {
-    const reqBody = req.body ?? {};
-    const { id } = reqBody;
-    if (!id) throw new ApiError(400, "id is required");
+    const { id } = req.body ?? {};
+    validateBodyId(req.body);
+
     const result = await query(
       `DELETE FROM a_societies
       WHERE id = $1`,

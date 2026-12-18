@@ -1,19 +1,36 @@
 create all fk constrains-
-file name               table name              foreign keys
-1.1_societies           a_societies
-1.2_branches            a_branches              society_id
+file name
+    - table name
+        - foreign keys
+1.1_societies
+    - a_societies
+1.2_branches
+    - a_branches
+        - society_id
 
-2.1_financial_years     b_financial_years       society_id
-2.2_accounting_periods  b_accounting_periods    society_id, financial_year_id
-2.3_chart_of_accounts   b_chart_of_accounts     society_id
-2.4_branches_coa        b_branches_coa          branch_id, chart_of_accounts_id
-2.5_products            b_products              society_id, chart_of_accounts_id
-2.6_expense_categories  b_expense_categories    society_id
-2.8_members             b_members               society_id, branch_id
-2.9_member_login        b_member_login          society_id, branch_id, member_id
+2.1_financial_years
+    - b_financial_years
+        - society_id
+2.2_accounting_periods
+    - b_accounting_periods
+        - society_id, financial_year_id
+2.3_chart_of_accounts
+    - b_chart_of_accounts
+        - society_id
+[x] 2.4_branches_coa        b_branches_coa          branch_id, chart_of_accounts_id
+2.5_products
+    - b_products
+        - society_id, chart_of_accounts_id
+[x] 2.6_expense_categories  b_expense_categories    society_id
+2.8_members
+    - b_members
+        - society_id, branch_id
+[x] 2.9_member_login        b_member_login          society_id, branch_id, member_id
 
-3.1_expense_cat_branch  c_expense_cat_branch    society_id, branch_id, category_id, chart_of_accounts_id, party_id (nullable)
-3.2_savings_accounts    c_savings_accounts      society_id, branch_id, member_id, product_id, chart_of_accounts_id, party_id (nullable)
+[x] 3.1_expense_cat_branch  c_expense_cat_branch    society_id, branch_id, category_id, chart_of_accounts_id, party_id (nullable)
+3.2_savings_accounts
+    - c_savings_accounts
+        - society_id, branch_id, member_id, product_id, chart_of_accounts_id, party_id (nullable)
 3.3_dps_accounts        c_dps_accounts          society_id, branch_id, member_id, product_id, chart_of_accounts_id, party_id (nullable), savings_id
 3.5_fdr_accounts        c_fdr_accounts          society_id, branch_id, member_id, product_id, chart_of_accounts_id, party_id (nullable), savings_id
 3.6_loan_accounts       c_loan_accounts         society_id, branch_id, member_id, product_id, chart_of_accounts_id, party_id (nullable), savings_id

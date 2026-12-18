@@ -110,7 +110,7 @@ async function seed() {
       [ID.cash, '1010', 'Cash in Hand', 'ASSET', 'DEBIT'],
       [ID.bank, '1020', 'Bank', 'ASSET', 'DEBIT'],
       [ID.loanReceivable, '1030', 'Loan Receivable', 'ASSET', 'DEBIT'],
-      [ID.cashTransit, '1040', 'Cash Transit', 'ASSET', 'DEBIT'],
+      [ID.cashTransit, '1040', 'Cash Transit (Employee IOU)', 'ASSET', 'DEBIT'],
       [ID.savingsPayable, '2010', 'Savings Payable', 'LIABILITY', 'CREDIT'],
       [ID.dpsPayable, '2020', 'DPS Payable', 'LIABILITY', 'CREDIT'],
       [ID.fdrPayable, '2030', 'FDR Payable', 'LIABILITY', 'CREDIT'],

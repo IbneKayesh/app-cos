@@ -118,8 +118,8 @@ export function useFinancialYear() {
     if (!confirmed) return;
 
     try {
-      await api.post(`/financial-years/delete`, { id: row.id });
-      toast.success("Financial year deleted");
+      const resp = await api.post(`/financial-years/delete`, { id: row.id });
+      toast.success(resp?.meta?.message || "Financial year deleted");
       await getAll();
     } catch (deleteError) {
       setError(deleteError.message);

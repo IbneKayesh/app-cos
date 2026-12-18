@@ -4,10 +4,10 @@ import { useConfirm } from "@/context/ConfirmDialog.jsx";
 import { useToast } from "@/context/Toast.jsx";
 import { useAlert } from "@/context/AlertContext.jsx";
 import { toFormValues, validateFields, toPayload } from "@/models/validate.js";
-import branches from "@/models/branches.json";
+import banks from "@/models/banks.json";
 
 /** State and actions for the Branch page (list, create, edit and delete). */
-export function useBranch() {
+export function useBanks() {
   const toast = useToast();
   const alert = useAlert();
   const confirm = useConfirm();
@@ -18,8 +18,8 @@ export function useBranch() {
   const [error, setError] = useState("");
   const [pgView, setPgView] = useState("list");
   const [pgName, setPgName] = useState({
-    title: "Branch List",
-    subtitle: "Registered branch profile and settings",
+    title: "Bank List",
+    subtitle: "Registered bank profile",
   });
 
   useEffect(() => {
@@ -32,7 +32,7 @@ export function useBranch() {
     setError("");
     setListData([]);
     try {
-      const resp = await api.post(`/branches/get-all`);
+      const resp = await api.post(`/banks/get-all`);
       setListData(resp.data);
     } catch (loadError) {
       setError(loadError.message);
@@ -47,11 +47,11 @@ export function useBranch() {
 
   const handleCreate = () => {
     setError("");
-    setFormData(toFormValues({}, branches));
+    setFormData(toFormValues({}, banks));
     setPgView("form");
     setPgName({
-      title: "New Branch",
-      subtitle: "Create new branch profile",
+      title: "New Bank",
+      subtitle: "Create new bank profile",
     });
   };
 
@@ -60,8 +60,8 @@ export function useBranch() {
     setFormData(row);
     setPgView("form");
     setPgName({
-      title: "Edit Branch",
-      subtitle: "Update the branch profile and settings",
+      title: "Edit Bank",
+      subtitle: "Update the bank profile",
     });
   };
 
@@ -71,8 +71,8 @@ export function useBranch() {
     setFormData(null);
     setPgView("list");
     setPgName({
-      title: "Branch List",
-      subtitle: "Registered branch profile and settings",
+      title: "Bank List",
+      subtitle: "Registered bank profile",
     });
   };
 
@@ -83,7 +83,7 @@ export function useBranch() {
   const handleSubmit = async (event) => {
     event?.preventDefault();
     setError("");
-    const errors = validateFields(branches, formData);
+    const errors = validateFields(banks, formData);
     if (errors.length) {
       setError(errors[0]);
       return;
@@ -93,9 +93,9 @@ export function useBranch() {
       const isEdit = Boolean(formData.id);
       const payload = {
         ...(isEdit && { id: formData.id }),
-        ...toPayload(branches, formData),
+        ...toPayload(banks, formData),
       };
-      const endpoint = isEdit ? "/branches/update" : "/branches/create";
+      const endpoint = isEdit ? "/banks/update" : "/banks/create";
       const resp = await api.post(endpoint, payload);
       toast.success(resp?.meta?.message || "Submitted successfully!");
       handleClose();
@@ -110,14 +110,14 @@ export function useBranch() {
 
   const handleDelete = async (row) => {
     const confirmed = await confirm({
-      title: "Delete branch",
-      message: `Delete "${row.name_en || "this branch"}"? This cannot be undone.`,
+      title: "Delete bank",
+      message: `Delete "${row.name_en || "this bank"}"? This cannot be undone.`,
       confirmLabel: "Delete",
     });
     if (!confirmed) return;
 
     try {
-      const resp = await api.post(`/branches/delete`, { id: row.id });
+      const resp = await api.post(`/banks/delete`, { id: row.id });
       toast.success(resp.meta.message);
       await getAll();
     } catch (deleteError) {

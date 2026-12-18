@@ -133,8 +133,8 @@ export function useAccountingPeriod() {
     if (!confirmed) return;
 
     try {
-      await api.post(`/accounting-periods/delete`, { id: row.id });
-      toast.success("Accounting period deleted");
+      const resp = await api.post(`/accounting-periods/delete`, { id: row.id });
+      toast.success(resp?.meta?.message || "Accounting period deleted");
       await getAll();
     } catch (deleteError) {
       setError(deleteError.message);

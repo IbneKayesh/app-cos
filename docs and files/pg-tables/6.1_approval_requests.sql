@@ -22,8 +22,8 @@ CREATE TABLE IF NOT EXISTS f_approval_requests (
   created_by    UUID,
   updated_by    UUID,
   created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
-  updated_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
-  CONSTRAINT uq_approval_requests_no UNIQUE (society_id, request_no)
+  updated_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+  --CONSTRAINT uq_approval_requests_no UNIQUE (society_id, request_no)
 );
 
 COMMIT;

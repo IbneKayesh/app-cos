@@ -1,6 +1,5 @@
 import { Router } from "express";
 import { query } from "../config/db.js";
-import { env } from "../config/env.js";
 import { ApiError, asyncHandler } from "../utils/http.js";
 import { validateBody } from "../utils/validateBody.js";
 

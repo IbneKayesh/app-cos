@@ -1,9 +1,8 @@
 import { Router } from "express";
 import { query } from "../config/db.js";
-import { env } from "../config/env.js";
 import { ApiError, asyncHandler } from "../utils/http.js";
 import { assertDateWithinRange, validateDateRange } from "../utils/dates.js";
-import { validateBody } from "../utils/validateBody.js";
+import { validateBody, validateBodyId } from "../utils/validateBody.js";
 
 export const accountingPeriodsRoutes = Router();
 
@@ -39,11 +38,14 @@ accountingPeriodsRoutes.post(
   }),
 );
 
+//TODO :: check start_date and end_date between financial year start_date and end_date
+//ACTION :: checking before CREATE AND UPDATE
+
 accountingPeriodsRoutes.post(
   "/create",
   asyncHandler(async (req, res) => {
     const reqBody = req.body ?? {};
-    const isValid = validateBody(REQUIRED, reqBody);
+    validateBody(REQUIRED, reqBody);
     await validateDateRange(reqBody.start_date, reqBody.end_date);
 
     const {
@@ -56,7 +58,6 @@ accountingPeriodsRoutes.post(
       user_id,
     } = reqBody;
 
-    //validate date range between b_financial_years.start_date and b_financial_years.end_date
     const result = await query(
       `INSERT INTO b_accounting_periods (society_id, financial_year_id, period_name, start_date, end_date, status, created_by, updated_by)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
@@ -87,12 +88,12 @@ accountingPeriodsRoutes.post(
   "/update",
   asyncHandler(async (req, res) => {
     const reqBody = req.body ?? {};
-    const isValid = validateBody(REQUIRED, reqBody);
+    validateBody(REQUIRED, reqBody);
     await validateDateRange(reqBody.start_date, reqBody.end_date);
-    const { id } = reqBody;
-    if (!id) throw new ApiError(400, "id is required");
+    validateBodyId(reqBody);
 
     const {
+      id,
       society_id,
       financial_year_id,
       period_name,
@@ -102,7 +103,6 @@ accountingPeriodsRoutes.post(
       user_id,
     } = reqBody;
 
-    //validate date range between b_financial_years.start_date and b_financial_years.end_date
     const result = await query(
       `UPDATE b_accounting_periods
           SET society_id = $1,
@@ -143,13 +143,13 @@ accountingPeriodsRoutes.post(
   "/close",
   asyncHandler(async (req, res) => {
     const { id, user_id } = req.body ?? {};
-    if (!id) throw new ApiError(400, "id is required");
+    validateBodyId(req.body);
     const result = await query(
       `UPDATE b_accounting_periods
           SET status = 'Closed', updated_by = $1, updated_at = now()
         WHERE id = $2
         RETURNING id, period_name, status`,
-      [user_id || env.systemUserId, id],
+      [user_id, id],
     );
     if (!result.rows[0]) throw new ApiError(404, "Record not found");
     res.json({
@@ -167,7 +167,7 @@ accountingPeriodsRoutes.post(
   "/delete",
   asyncHandler(async (req, res) => {
     const { id } = req.body ?? {};
-    if (!id) throw new ApiError(400, "id is required");
+    validateBodyId(req.body);
     const result = await query(
       `DELETE FROM b_accounting_periods WHERE id = $1`,
       [id],

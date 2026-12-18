@@ -1,16 +1,16 @@
-import { Router } from 'express';
-import { query, withTransaction } from '../config/db.js';
-import { env } from '../config/env.js';
-import { ApiError, asyncHandler } from '../utils/http.js';
-import { createNotification } from '../utils/notifications.js';
-import { insertJournal, roundMoney, today } from '../utils/journal.js';
-import { ensureDpsSchedules } from '../services/dpsSchedules.js';
-import { assertSavingsDebit, loadSavingsAccount } from '../utils/savings.js';
+import { Router } from "express";
+import { query, withTransaction } from "../config/db.js";
+import { env } from "../config/env.js";
+import { ApiError, asyncHandler } from "../utils/http.js";
+import { createNotification } from "../utils/notifications.js";
+import { insertJournal, roundMoney, today } from "../utils/journal.js";
+import { ensureDpsSchedules } from "../services/dpsSchedules.js";
+import { assertSavingsDebit, loadSavingsAccount } from "../utils/savings.js";
 import {
   executeDpsClose,
   executeFdrClose,
   executeSavingsClose,
-} from '../services/accountClosing.js';
+} from "../services/accountClosing.js";
 
 export const approvalsRoutes = Router();
 
@@ -25,7 +25,7 @@ const FROM_REQUEST = `
 const SELECT_REQUEST = `SELECT ${SELECT_COLUMNS} ${FROM_REQUEST}`;
 
 approvalsRoutes.post(
-  '/get-all',
+  "/get-all",
   asyncHandler(async (req, res) => {
     const params = req.body ?? {};
     const values = [params.society_id, params.branch_id];
@@ -46,7 +46,7 @@ approvalsRoutes.post(
       conditions.push(`r.entity_type = $${values.length}`);
     }
 
-    const where = conditions.length ? `AND ${conditions.join(' AND ')}` : '';
+    const where = conditions.length ? `AND ${conditions.join(" AND ")}` : "";
     const result = await query(
       `SELECT ${SELECT_COLUMNS}
        ${FROM_REQUEST}
@@ -62,7 +62,7 @@ approvalsRoutes.post(
       data: result.rows,
       meta: {
         success: true,
-        message: 'Data retrieved successfully',
+        message: "Data retrieved successfully",
         rows: result.rows.length,
       },
     });
@@ -76,21 +76,25 @@ async function applyApprovedRequest(client, request, reviewerId) {
   const action = request.action;
   const payload = { ...(request.payload || {}), user_id: reviewerId };
 
-  if (action === 'Create' && ['Member', 'Employee', 'Cash', 'Bank'].includes(type)) {
-    if (type === 'Member') {
-      const savings = await client.query(
-        `SELECT id FROM c_savings_accounts
-          WHERE member_id = $1 AND status IN ('Active', 'Pending')
-          LIMIT 1`,
-        [entityId],
-      );
-      if (!savings.rows[0]) {
-        throw new ApiError(
-          400,
-          'At least one savings account is required before member approval',
-        );
-      }
-    }
+  if (
+    action === "Create" &&
+    ["Member", "Employee", "Cash", "Bank"].includes(type)
+  ) {
+    //NOTE :: stopped temporary
+    // if (type === 'Member') {
+    //   const savings = await client.query(
+    //     `SELECT id FROM c_savings_accounts
+    //       WHERE member_id = $1 AND status IN ('Active', 'Pending')
+    //       LIMIT 1`,
+    //     [entityId],
+    //   );
+    //   if (!savings.rows[0]) {
+    //     throw new ApiError(
+    //       400,
+    //       'At least one savings account is required before member approval',
+    //     );
+    //   }
+    // }
     const updated = await client.query(
       `UPDATE b_members
           SET status = 'Active', updated_by = $1, updated_at = now()
@@ -98,13 +102,13 @@ async function applyApprovedRequest(client, request, reviewerId) {
         RETURNING id, name_en, member_group, society_id, branch_id`,
       [reviewerId, entityId],
     );
-    if (!updated.rows[0]) throw new ApiError(404, 'Member record not found');
-    await client.query(
-      `UPDATE c_parties
-          SET status = 'Active', updated_by = $1, updated_at = now()
-        WHERE account_id = $2 AND source_type IN ('Member', 'Employee')`,
-      [reviewerId, entityId],
-    );
+    if (!updated.rows[0]) throw new ApiError(404, "Member record not found");
+    // await client.query(
+    //   `UPDATE c_parties
+    //       SET status = 'Active', updated_by = $1, updated_at = now()
+    //     WHERE account_id = $2 AND source_type IN ('Member', 'Employee')`,
+    //   [reviewerId, entityId],
+    // );
     const row = updated.rows[0];
     return {
       message: `${type} approved and activated`,
@@ -116,7 +120,7 @@ async function applyApprovedRequest(client, request, reviewerId) {
     };
   }
 
-  if (action === 'Create' && type === 'Savings') {
+  if (action === "Create" && type === "Savings") {
     const updated = await client.query(
       `UPDATE c_savings_accounts
           SET status = 'Active', updated_by = $1, updated_at = now()
@@ -124,7 +128,7 @@ async function applyApprovedRequest(client, request, reviewerId) {
         RETURNING id, member_id, savings_account_no`,
       [reviewerId, entityId],
     );
-    if (!updated.rows[0]) throw new ApiError(404, 'Savings account not found');
+    if (!updated.rows[0]) throw new ApiError(404, "Savings account not found");
     await client.query(
       `UPDATE c_parties
           SET status = 'Active', updated_by = $1, updated_at = now()
@@ -133,16 +137,16 @@ async function applyApprovedRequest(client, request, reviewerId) {
     );
     const row = updated.rows[0];
     return {
-      message: 'Savings account approved and activated',
+      message: "Savings account approved and activated",
       notification: {
         userId: row.member_id,
-        title: 'Savings account approved',
+        title: "Savings account approved",
         message: `Savings account ${row.savings_account_no} is now active.`,
       },
     };
   }
 
-  if (action === 'Create' && type === 'DPS Account') {
+  if (action === "Create" && type === "DPS Account") {
     const updated = await client.query(
       `UPDATE c_dps_accounts
           SET status = 'Active', updated_by = $1, updated_at = now()
@@ -151,7 +155,7 @@ async function applyApprovedRequest(client, request, reviewerId) {
                   total_installments, frequency, start_date, installment_amount`,
       [reviewerId, entityId],
     );
-    if (!updated.rows[0]) throw new ApiError(404, 'DPS account not found');
+    if (!updated.rows[0]) throw new ApiError(404, "DPS account not found");
     await client.query(
       `UPDATE c_parties
           SET status = 'Active', updated_by = $1, updated_at = now()
@@ -161,16 +165,16 @@ async function applyApprovedRequest(client, request, reviewerId) {
     const row = updated.rows[0];
     await ensureDpsSchedules(client, row, reviewerId);
     return {
-      message: 'DPS account approved and activated',
+      message: "DPS account approved and activated",
       notification: {
         userId: row.member_id,
-        title: 'DPS account approved',
+        title: "DPS account approved",
         message: `DPS account ${row.dps_account_no} is now active.`,
       },
     };
   }
 
-  if (action === 'Create' && type === 'FDR Account') {
+  if (action === "Create" && type === "FDR Account") {
     const updated = await client.query(
       `UPDATE c_fdr_accounts
           SET status = 'Active', updated_by = $1, updated_at = now()
@@ -179,7 +183,7 @@ async function applyApprovedRequest(client, request, reviewerId) {
                   chart_of_accounts_id, sub_ledger_id, principal_amount, start_date`,
       [reviewerId, entityId],
     );
-    if (!updated.rows[0]) throw new ApiError(404, 'FDR account not found');
+    if (!updated.rows[0]) throw new ApiError(404, "FDR account not found");
     await client.query(
       `UPDATE c_parties
           SET status = 'Active', updated_by = $1, updated_at = now()
@@ -189,17 +193,17 @@ async function applyApprovedRequest(client, request, reviewerId) {
     const row = updated.rows[0];
     const savings = await loadSavingsAccount(client, row.savings_id);
     const principal = roundMoney(row.principal_amount);
-    assertSavingsDebit(savings, principal, { label: 'Sender savings account' });
+    assertSavingsDebit(savings, principal, { label: "Sender savings account" });
     const text = `FDR opening deposit — ${row.fdr_account_no}`;
     await insertJournal(client, {
       societyId: row.society_id,
       branchId: row.branch_id,
       date: row.start_date || today(),
-      journalType: 'Contra',
-      sourceType: 'FDR',
+      journalType: "Contra",
+      sourceType: "FDR",
       sourceId: row.id,
       narration: text,
-      prefix: 'FDR',
+      prefix: "FDR",
       userId: reviewerId,
       lines: [
         {
@@ -217,24 +221,24 @@ async function applyApprovedRequest(client, request, reviewerId) {
       ],
     });
     return {
-      message: 'FDR account approved and activated',
+      message: "FDR account approved and activated",
       notification: {
         userId: row.member_id,
-        title: 'FDR account approved',
+        title: "FDR account approved",
         message: `FDR account ${row.fdr_account_no} is now active.`,
       },
     };
   }
 
-  if (type === 'Loan' && action === 'Approve') {
+  if (type === "Loan" && action === "Approve") {
     const current = await client.query(
       `SELECT id, status, member_id, loan_account_no
          FROM c_loan_accounts WHERE id = $1 FOR UPDATE`,
       [entityId],
     );
-    if (!current.rows[0]) throw new ApiError(404, 'Loan account not found');
-    if (current.rows[0].status !== 'Applied') {
-      throw new ApiError(400, 'Only an Applied loan can be approved');
+    if (!current.rows[0]) throw new ApiError(404, "Loan account not found");
+    if (current.rows[0].status !== "Applied") {
+      throw new ApiError(400, "Only an Applied loan can be approved");
     }
     await client.query(
       `UPDATE c_loan_accounts
@@ -244,25 +248,28 @@ async function applyApprovedRequest(client, request, reviewerId) {
       [today(), reviewerId, entityId],
     );
     return {
-      message: 'Loan approved',
+      message: "Loan approved",
       notification: {
         userId: current.rows[0].member_id,
-        title: 'Loan approved',
+        title: "Loan approved",
         message: `Loan ${current.rows[0].loan_account_no} is approved.`,
       },
     };
   }
 
-  if (action === 'Create' && type === 'Member Transfer') {
-    const entry = await insertJournal(client, { ...payload, userId: reviewerId });
+  if (action === "Create" && type === "Member Transfer") {
+    const entry = await insertJournal(client, {
+      ...payload,
+      userId: reviewerId,
+    });
     return {
-      message: 'Member transfer approved',
+      message: "Member transfer approved",
       data: { id: entry.id, journal_no: entry.journalNo },
       notifications: payload.to_member_id
         ? [
             {
               userId: payload.to_member_id,
-              title: 'Member transfer received',
+              title: "Member transfer received",
               message: `Received ${payload.amount} into your savings account.`,
             },
           ]
@@ -270,40 +277,40 @@ async function applyApprovedRequest(client, request, reviewerId) {
     };
   }
 
-  if (action === 'Close' && type === 'Savings Account') {
+  if (action === "Close" && type === "Savings Account") {
     const result = await executeSavingsClose(client, payload);
     return {
-      message: 'Savings account closed',
+      message: "Savings account closed",
       data: result,
       notification: {
         userId: result.memberId,
-        title: 'Savings account closed',
+        title: "Savings account closed",
         message: `Savings account ${result.accountNo} is closed. Payout: ${result.payout}.`,
       },
     };
   }
 
-  if (action === 'Close' && type === 'DPS Account') {
+  if (action === "Close" && type === "DPS Account") {
     const result = await executeDpsClose(client, payload);
     return {
-      message: 'DPS account closed',
+      message: "DPS account closed",
       data: result,
       notification: {
         userId: result.memberId,
-        title: 'DPS account closed',
+        title: "DPS account closed",
         message: `DPS account ${result.accountNo} is closed. Payout: ${result.payout}.`,
       },
     };
   }
 
-  if (action === 'Close' && type === 'FDR Account') {
+  if (action === "Close" && type === "FDR Account") {
     const result = await executeFdrClose(client, payload);
     return {
-      message: 'FDR account closed',
+      message: "FDR account closed",
       data: result,
       notification: {
         userId: result.memberId,
-        title: 'FDR account closed',
+        title: "FDR account closed",
         message: `FDR account ${result.accountNo} is closed. Payout: ${result.payout}.`,
       },
     };
@@ -317,7 +324,7 @@ async function rejectEntity(client, request, reviewerId) {
   const entityId = request.entity_id;
   const type = request.entity_type;
   const action = request.action;
-  if (action === 'Create' && ['Member', 'Employee'].includes(type)) {
+  if (action === "Create" && ["Member", "Employee"].includes(type)) {
     const row = await client.query(
       `UPDATE b_members SET status = 'Rejected', updated_by = $1, updated_at = now()
         WHERE id = $2 RETURNING id, name_en`,
@@ -338,7 +345,7 @@ async function rejectEntity(client, request, reviewerId) {
     return null;
   }
 
-  if (action === 'Create' && type === 'Savings Account') {
+  if (action === "Create" && type === "Savings Account") {
     const row = await client.query(
       `UPDATE c_savings_accounts SET status = 'Rejected', updated_by = $1, updated_at = now()
         WHERE id = $2 RETURNING id, member_id, savings_account_no`,
@@ -352,14 +359,14 @@ async function rejectEntity(client, request, reviewerId) {
       );
       return {
         userId: row.rows[0].member_id,
-        title: 'Savings account rejected',
+        title: "Savings account rejected",
         message: `Savings account ${row.rows[0].savings_account_no} was rejected.`,
       };
     }
     return null;
   }
 
-  if (action === 'Create' && type === 'DPS Account') {
+  if (action === "Create" && type === "DPS Account") {
     const row = await client.query(
       `UPDATE c_dps_accounts SET status = 'Rejected', updated_by = $1, updated_at = now()
         WHERE id = $2 RETURNING id, member_id, dps_account_no`,
@@ -373,14 +380,14 @@ async function rejectEntity(client, request, reviewerId) {
       );
       return {
         userId: row.rows[0].member_id,
-        title: 'DPS account rejected',
+        title: "DPS account rejected",
         message: `DPS account ${row.rows[0].dps_account_no} was rejected.`,
       };
     }
     return null;
   }
 
-  if (action === 'Create' && type === 'FDR Account') {
+  if (action === "Create" && type === "FDR Account") {
     const row = await client.query(
       `UPDATE c_fdr_accounts SET status = 'Rejected', updated_by = $1, updated_at = now()
         WHERE id = $2 RETURNING id, member_id, fdr_account_no`,
@@ -394,14 +401,14 @@ async function rejectEntity(client, request, reviewerId) {
       );
       return {
         userId: row.rows[0].member_id,
-        title: 'FDR account rejected',
+        title: "FDR account rejected",
         message: `FDR account ${row.rows[0].fdr_account_no} was rejected.`,
       };
     }
     return null;
   }
 
-  if (type === 'Loan' && action === 'Approve') {
+  if (type === "Loan" && action === "Approve") {
     const row = await client.query(
       `UPDATE c_loan_accounts SET status = 'Rejected', updated_by = $1, updated_at = now()
         WHERE id = $2 RETURNING id, member_id, loan_account_no`,
@@ -410,7 +417,7 @@ async function rejectEntity(client, request, reviewerId) {
     if (row.rows[0]) {
       return {
         userId: row.rows[0].member_id,
-        title: 'Loan rejected',
+        title: "Loan rejected",
         message: `Loan ${row.rows[0].loan_account_no} was rejected.`,
       };
     }
@@ -419,10 +426,10 @@ async function rejectEntity(client, request, reviewerId) {
 }
 
 approvalsRoutes.post(
-  '/approve',
+  "/approve",
   asyncHandler(async (req, res) => {
     const body = req.body ?? {};
-    if (!body.id) throw new ApiError(400, 'id is required');
+    if (!body.id) throw new ApiError(400, "id is required");
     const reviewerId = body.reviewed_by || body.user_id;
 
     const result = await withTransaction(async (client) => {
@@ -431,9 +438,12 @@ approvalsRoutes.post(
         [body.id],
       );
       const request = found.rows[0];
-      if (!request) throw new ApiError(404, 'Approval request not found');
-      if (request.status !== 'Pending') {
-        throw new ApiError(400, `This request is already ${request.status.toLowerCase()}`);
+      if (!request) throw new ApiError(404, "Approval request not found");
+      if (request.status !== "Pending") {
+        throw new ApiError(
+          400,
+          `This request is already ${request.status.toLowerCase()}`,
+        );
       }
 
       const outcome = await applyApprovedRequest(client, request, reviewerId);
@@ -452,8 +462,8 @@ approvalsRoutes.post(
           userId: request.requested_by,
           title: `Approval approved: ${request.title}`,
           message: `Request ${request.request_no} was approved. ${outcome.message}.`,
-          category: 'Approval',
-          entityType: 'Approval',
+          category: "Approval",
+          entityType: "Approval",
           entityId: request.id,
           createdBy: reviewerId,
         });
@@ -465,7 +475,7 @@ approvalsRoutes.post(
           userId: outcome.notification.userId,
           title: outcome.notification.title,
           message: outcome.notification.message,
-          category: 'Account',
+          category: "Account",
           entityType: request.entity_type,
           entityId: request.entity_id,
           createdBy: reviewerId,
@@ -478,7 +488,7 @@ approvalsRoutes.post(
           userId: item.userId,
           title: item.title,
           message: item.message,
-          category: 'Transfer',
+          category: "Transfer",
           entityType: request.entity_type,
           entityId: request.entity_id,
           createdBy: reviewerId,
@@ -490,7 +500,7 @@ approvalsRoutes.post(
     res.json({
       data: {
         id: body.id,
-        status: 'Approved',
+        status: "Approved",
         message: result.message,
         result: result.data ?? null,
       },
@@ -500,10 +510,10 @@ approvalsRoutes.post(
 );
 
 approvalsRoutes.post(
-  '/reject',
+  "/reject",
   asyncHandler(async (req, res) => {
     const body = req.body ?? {};
-    if (!body.id) throw new ApiError(400, 'id is required');
+    if (!body.id) throw new ApiError(400, "id is required");
     const reviewerId = body.reviewed_by || body.user_id;
 
     await withTransaction(async (client) => {
@@ -512,9 +522,12 @@ approvalsRoutes.post(
         [body.id],
       );
       const request = found.rows[0];
-      if (!request) throw new ApiError(404, 'Approval request not found');
-      if (request.status !== 'Pending') {
-        throw new ApiError(400, `This request is already ${request.status.toLowerCase()}`);
+      if (!request) throw new ApiError(404, "Approval request not found");
+      if (request.status !== "Pending") {
+        throw new ApiError(
+          400,
+          `This request is already ${request.status.toLowerCase()}`,
+        );
       }
 
       const notification = await rejectEntity(client, request, reviewerId);
@@ -531,9 +544,9 @@ approvalsRoutes.post(
           branchId: request.branch_id,
           userId: request.requested_by,
           title: `Approval rejected: ${request.title}`,
-          message: `Request ${request.request_no} was rejected.${body.note ? ` Note: ${body.note}` : ''}`,
-          category: 'Approval',
-          entityType: 'Approval',
+          message: `Request ${request.request_no} was rejected.${body.note ? ` Note: ${body.note}` : ""}`,
+          category: "Approval",
+          entityType: "Approval",
           entityId: request.id,
           createdBy: reviewerId,
         });
@@ -545,7 +558,7 @@ approvalsRoutes.post(
           userId: notification.userId,
           title: notification.title,
           message: notification.message,
-          category: 'Approval',
+          category: "Approval",
           entityType: request.entity_type,
           entityId: request.entity_id,
           createdBy: reviewerId,
@@ -554,8 +567,8 @@ approvalsRoutes.post(
     });
 
     res.json({
-      data: { id: body.id, status: 'Rejected' },
-      meta: { success: true, message: 'Approval request rejected', rows: 1 },
+      data: { id: body.id, status: "Rejected" },
+      meta: { success: true, message: "Approval request rejected", rows: 1 },
     });
   }),
 );

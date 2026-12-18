@@ -5,11 +5,11 @@ import PageCard, {
   PageCardFooter,
   PageCardHeader,
 } from "@/components/PageCard.jsx";
-import { useBranch } from "@/hooks/useBranch.js";
-import BranchForm from "./BranchForm.jsx";
-import BranchList from "./BranchList.jsx";
+import { useChartAccount } from "@/hooks/useChartAccount.js";
+import ChartAccountForm from "./ChartAccountForm.jsx";
+import ChartAccountList from "./ChartAccountList.jsx";
 
-export default function BranchPage() {
+export default function ChartAccountPage() {
   const {
     pgView,
     pgName,
@@ -23,7 +23,7 @@ export default function BranchPage() {
     handleChange,
     handleSubmit,
     handleDelete,
-  } = useBranch();
+  } = useChartAccount();
 
   return (
     <PageCard>
@@ -50,9 +50,9 @@ export default function BranchPage() {
 
       <PageCardBody>
         {pgView === "form" ? (
-          <BranchForm values={formData} onChange={handleChange} />
+          <ChartAccountForm values={formData} onChange={handleChange} />
         ) : (
-          <BranchList
+          <ChartAccountList
             rows={listData}
             loading={isBusy}
             onEdit={handleEdit}

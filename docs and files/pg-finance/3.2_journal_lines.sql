@@ -1,0 +1,7 @@
+id
+journal_entry_id
+chart_account_id
+bank_account_id
+narrations
+dr_amount
+cr_amount

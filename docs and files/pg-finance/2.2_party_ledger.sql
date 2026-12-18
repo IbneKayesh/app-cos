@@ -1,0 +1,4 @@
+id
+chart_account_id
+bank_account_id
+ledger_name

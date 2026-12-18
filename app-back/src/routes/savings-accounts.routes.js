@@ -1,11 +1,10 @@
 import { Router } from "express";
 import { query, withTransaction } from "../config/db.js";
-import { env } from "../config/env.js";
 import { ApiError, asyncHandler } from "../utils/http.js";
 import { nextNumber } from "../utils/numbers.js";
 import { assertValidDate, validateDateRange } from "../utils/dates.js";
 import { createApprovalRequest } from "../utils/approvals.js";
-import { validateBody } from "../utils/validateBody.js";
+import { validateBody, validateBodyId } from "../utils/validateBody.js";
 
 export const savingsAccountsRoutes = Router();
 
@@ -75,11 +74,14 @@ savingsAccountsRoutes.post(
   }),
 );
 
+//TODO :: check same member can not have multiple one more
+//ACTION :: checking before CREATE AND UPDATE
+
 savingsAccountsRoutes.post(
   "/create",
   asyncHandler(async (req, res) => {
     const reqBody = req.body ?? {};
-    const isValid = validateBody(REQUIRED, reqBody);
+    validateBody(REQUIRED, reqBody);
     const {
       society_id,
       branch_id,
@@ -116,7 +118,7 @@ savingsAccountsRoutes.post(
         throw new ApiError(400, `${column} cannot be negative`);
     }
 
-    //allow 1 savings account per member
+    //ACTION :: allow 1 savings account per member
     const sql = `SELECT *
         FROM c_savings_accounts c
         WHERE c.society_id = $1
@@ -238,11 +240,11 @@ savingsAccountsRoutes.post(
   "/update",
   asyncHandler(async (req, res) => {
     const reqBody = req.body ?? {};
-    const isValid = validateBody(REQUIRED, reqBody);
-    const { id } = reqBody;
-    if (!id) throw new ApiError(400, "id is required");
+    validateBody(REQUIRED, reqBody);
+    validateBodyId(reqBody);
 
     const {
+      id,
       society_id,
       branch_id,
       member_id,
@@ -322,9 +324,8 @@ savingsAccountsRoutes.post(
 savingsAccountsRoutes.post(
   "/close",
   asyncHandler(async (req, res) => {
-    const body = req.body ?? {};
-    const { id } = body;
-    if (!id) throw new ApiError(400, "id is required");
+    const { id } = req.body ?? {};
+    validateBodyId(req.body);
     const closingDate = assertValidDate(
       body.closing_date || new Date().toISOString().slice(0, 10),
       "closing_date",
@@ -374,9 +375,8 @@ savingsAccountsRoutes.post(
 savingsAccountsRoutes.post(
   "/delete",
   asyncHandler(async (req, res) => {
-    const reqBody = req.body ?? {};
-    const { id } = reqBody;
-    if (!id) throw new ApiError(400, "id is required");
+    const { id } = req.body ?? {};
+    validateBodyId(req.body);
 
     const result = await query(
       `DELETE FROM c_savings_accounts

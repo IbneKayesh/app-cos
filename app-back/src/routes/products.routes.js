@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { query } from "../config/db.js";
 import { ApiError, asyncHandler } from "../utils/http.js";
-import { validateBody } from "../utils/validateBody.js";
+import { validateBody, validateBodyId } from "../utils/validateBody.js";
 import { CATEGORY_PREFIX, nextNumber } from "../utils/numbers.js";
 
 export const productsRoutes = Router();
@@ -191,7 +191,7 @@ productsRoutes.post(
       ],
     );
     res.json({
-      data: { id: result.rows[0].id },
+      data: { id: result.rows[0].id, product_code: product_code || new_code },
       meta: {
         success: true,
         message: "Data insert successfully",
@@ -206,6 +206,7 @@ productsRoutes.post(
   asyncHandler(async (req, res) => {
     const reqBody = req.body ?? {};
     validateBody(REQUIRED, reqBody);
+    validateBodyId(reqBody);
 
     const {
       id,
@@ -219,7 +220,6 @@ productsRoutes.post(
       status,
       user_id,
     } = reqBody;
-    if (!id) throw new ApiError(400, "id is required");
 
     const categories = ["SAVINGS", "DPS", "FDR", "LOAN"];
     if (
@@ -279,9 +279,8 @@ productsRoutes.post(
 productsRoutes.post(
   "/delete",
   asyncHandler(async (req, res) => {
-    const reqBody = req.body ?? {};
-    const { id } = reqBody;
-    if (!id) throw new ApiError(400, "id is required");
+    const { id } = req.body ?? {};
+    validateBodyId(req.body);
 
     const result = await query(
       `DELETE FROM b_products

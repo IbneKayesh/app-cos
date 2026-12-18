@@ -25,7 +25,9 @@ export const NAV_GROUPS = [
   {
     label: "Members & Accounts",
     items: [
+      { to: "/banks", label: "Banks" },
       { to: "/members", label: "Members" },
+      { to: "/chart-accounts", label: "Chart Accounts" },
       { to: "/savings", label: "Savings", end: true },
       { to: "/savings/transactions", label: "Savings Entries" },
       { to: "/dps", label: "DPS", end: true },
@@ -43,14 +45,12 @@ export const NAV_GROUPS = [
       { to: "/reports", label: "Reports", end: true },
       { to: "/reports/sub-ledger", label: "Sub-Ledger Balance" },
       { to: "/reports/party-subledger", label: "Party Sub-Ledger" },
-      { to: "/parties", label: "Parties" },
-      { to: "/financial-years", label: "Financial Years" },
-      { to: "/accounting-periods", label: "Accounting Periods" },
       { to: "/expenses", label: "Expenses" },
       { to: "/expense-categories", label: "Expense Categories" },
+      { to: "/financial-years", label: "Financial Years" },
+      { to: "/accounting-periods", label: "Accounting Periods" },
       { to: "/chart-of-accounts", label: "Chart of Accounts" },
       { to: "/branches-coa", label: "Branch COA" },
-      { to: "/audit-logs", label: "Audit Logs" },
     ],
   },
   {
@@ -60,6 +60,7 @@ export const NAV_GROUPS = [
       { to: "/branches", label: "Branches" },
       { to: "/products", label: "Products" },
       { to: "/login-sessions", label: "Login Sessions" },
+      { to: "/audit-logs", label: "Audit Logs" },
     ],
   },
 ];
@@ -70,7 +71,7 @@ export default function Sidebar({ hidden, menuOpen, onCloseMenu }) {
   const location = useLocation();
   const [openGroups, setOpenGroups] = useState(() => ({
     ...Object.fromEntries(NAV_GROUPS.map((group) => [group.label, true])),
-    ...getItem('openGroups', {}),
+    ...getItem("openGroups", {}),
   }));
   const [query, setQuery] = useState("");
 
@@ -90,7 +91,7 @@ export default function Sidebar({ hidden, menuOpen, onCloseMenu }) {
     : [];
 
   useEffect(() => {
-    setItem('openGroups', openGroups);
+    setItem("openGroups", openGroups);
   }, [openGroups]);
 
   // Make sure the group holding the current page is expanded.
@@ -169,48 +170,50 @@ export default function Sidebar({ hidden, menuOpen, onCloseMenu }) {
                 ))}
               </div>
             ) : (
-              <p className="nav-search-empty">No menu matches “{query.trim()}”.</p>
+              <p className="nav-search-empty">
+                No menu matches “{query.trim()}”.
+              </p>
             )
           ) : (
             groups.map((group) => (
-            <div className="nav-group" key={group.label}>
-              <button
-                type="button"
-                className={`nav-group-toggle ${openGroups[group.label] ? "is-open" : ""}`}
-                aria-expanded={Boolean(openGroups[group.label])}
-                aria-controls={`nav-group-${group.label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
-                onClick={() => toggleGroup(group.label)}
-              >
-                {openGroups[group.label] ? (
-                  <IconFolderOpen size={15} />
-                ) : (
-                  <IconFolderClosed size={15} />
-                )}
-                <span className="nav-group-label">{group.label}</span>
-              </button>
+              <div className="nav-group" key={group.label}>
+                <button
+                  type="button"
+                  className={`nav-group-toggle ${openGroups[group.label] ? "is-open" : ""}`}
+                  aria-expanded={Boolean(openGroups[group.label])}
+                  aria-controls={`nav-group-${group.label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
+                  onClick={() => toggleGroup(group.label)}
+                >
+                  {openGroups[group.label] ? (
+                    <IconFolderOpen size={15} />
+                  ) : (
+                    <IconFolderClosed size={15} />
+                  )}
+                  <span className="nav-group-label">{group.label}</span>
+                </button>
 
-              <div
-                id={`nav-group-${group.label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
-                className="nav-items"
-                hidden={!openGroups[group.label]}
-              >
-                {group.items.map((item) => (
-                  <NavLink
-                    key={item.to}
-                    to={item.to}
-                    end={item.end}
-                    title={item.label}
-                    className={({ isActive }) =>
-                      `nav-link ${isActive ? "active" : ""}`
-                    }
-                    onClick={onCloseMenu}
-                  >
-                    <IconFile size={14} />
-                    <span className="nav-label">{item.label}</span>
-                  </NavLink>
-                ))}
+                <div
+                  id={`nav-group-${group.label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
+                  className="nav-items"
+                  hidden={!openGroups[group.label]}
+                >
+                  {group.items.map((item) => (
+                    <NavLink
+                      key={item.to}
+                      to={item.to}
+                      end={item.end}
+                      title={item.label}
+                      className={({ isActive }) =>
+                        `nav-link ${isActive ? "active" : ""}`
+                      }
+                      onClick={onCloseMenu}
+                    >
+                      <IconFile size={14} />
+                      <span className="nav-label">{item.label}</span>
+                    </NavLink>
+                  ))}
+                </div>
               </div>
-            </div>
             ))
           )}
         </nav>

@@ -47,6 +47,9 @@ partiesRoutes.post(
   }),
 );
 
+//TODO :: send to approval queue
+//ACTION :: send after CREATE AND UPDATE
+
 partiesRoutes.post(
   "/create",
   asyncHandler(async (req, res) => {
@@ -82,9 +85,7 @@ partiesRoutes.post(
       account_id,
       source_type,
     ]);
-    //console.log("partyResult", partyResult);
-    //console.log("partyResult.rws", partyResult.rows);
-    //return;
+
     if (partyResult.rows[0]) throw new ApiError(404, "Record already exists");
 
     const result = await query(
@@ -173,7 +174,7 @@ partiesRoutes.post(
     LEFT JOIN b_chart_of_accounts c on t.chart_of_accounts_id = c.id
     WHERE t.society_id = $1
     AND t.branch_id = $2
-    AND t.source_type IN ('Employees')
+    AND t.source_type IN ('Employee')
     AND t.status = 'Active'
     ORDER BY t.party_name ASC`;
     const result = await query(sql, params);
@@ -214,12 +215,6 @@ partiesRoutes.post(
     AND t.status = 'Active'
     ORDER BY t.party_name ASC`;
     const result = await query(sql, params);
-
-    // const rows = result.rows.map((row) => {
-    //   const clean = { ...row };
-    //   delete clean.login_password;
-    //   return clean;
-    // });
 
     res.json({
       data: result.rows,

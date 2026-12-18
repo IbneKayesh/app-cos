@@ -43,31 +43,31 @@ savingsTransactionsRoutes.post(
     const journalType = isCollection ? "Receipt" : "Payment";
 
     const entry = await withTransaction(async (client) => {
-      const savings = await loadSavingsAccountByParty(client, party_id_a);
-      if (account_id_a !== savings.ledger_account_id) {
-        throw new ApiError(400, "Savings account ledger does not match the selected account");
-      }
-      if (!isCollection) {
-        assertWithdrawalLimit(savings, amount);
-        assertSavingsDebit(savings, amount);
-      }
-      const employee = await client.query(
-        `SELECT id, chart_of_accounts_id, status FROM c_parties
-          WHERE id = $1 AND source_type = 'Employees'`,
-        [party_id_b],
-      );
-      if (!employee.rows[0]) {
-        throw new ApiError(400, "Select an active employee account");
-      }
-      if (employee.rows[0].status !== "Active") {
-        throw new ApiError(400, "Selected employee account is not Active");
-      }
-      if (account_id_b !== employee.rows[0].chart_of_accounts_id) {
-        throw new ApiError(400, "Employee account ledger does not match the selected account");
-      }
+      // const savings = await loadSavingsAccountByParty(client, party_id_a);
+      // if (account_id_a !== savings.ledger_account_id) {
+      //   throw new ApiError(400, "Savings account ledger does not match the selected account");
+      // }
+      // if (!isCollection) {
+      //   assertWithdrawalLimit(savings, amount);
+      //   assertSavingsDebit(savings, amount);
+      // }
+      // const employee = await client.query(
+      //   `SELECT id, chart_of_accounts_id, status FROM c_parties
+      //     WHERE id = $1 AND source_type = 'Employees'`,
+      //   [party_id_b],
+      // );
+      // if (!employee.rows[0]) {
+      //   throw new ApiError(400, "Select an active employee account");
+      // }
+      // if (employee.rows[0].status !== "Active") {
+      //   throw new ApiError(400, "Selected employee account is not Active");
+      // }
+      // if (account_id_b !== employee.rows[0].chart_of_accounts_id) {
+      //   throw new ApiError(400, "Employee account ledger does not match the selected account");
+      // }
       const journal = await insertJournal(client, {
-        societyId: savings.society_id || society_id || env.defaultSocietyId,
-        branchId: savings.branch_id || branch_id,
+        societyId: society_id,
+        branchId: branch_id,
         date: trn_date,
         journalType,
         sourceType: "Savings",
@@ -95,14 +95,14 @@ savingsTransactionsRoutes.post(
         ],
       });
       await createNotification(client, {
-        societyId: savings.society_id,
-        branchId: savings.branch_id,
-        userId: savings.member_id,
+        societyId: society_id,
+        branchId: branch_id,
+        userId: user_id,
         title: `Savings ${isCollection ? "deposit" : "withdrawal"}`,
-        message: `${isCollection ? "Deposited" : "Withdrew"} ${amount} on savings account ${savings.savings_account_no}.`,
+        message: `${isCollection ? "Deposited" : "Withdrew"} ${amount} on savings account.`,
         category: "Savings",
         entityType: "Savings",
-        entityId: savings.id,
+        entityId: party_id_a,
         createdBy: user_id,
       });
       return journal;
@@ -134,11 +134,17 @@ savingsTransactionsRoutes.post(
     const date = assertValidDate(body.date || today(), "date");
 
     const result = await withTransaction(async (client) => {
-      const from = await loadSavingsAccount(client, body.from_savings_account_id);
+      const from = await loadSavingsAccount(
+        client,
+        body.from_savings_account_id,
+      );
       const to = await loadSavingsAccount(client, body.to_savings_account_id);
 
       if (from.society_id !== to.society_id) {
-        throw new ApiError(400, "Both savings accounts must belong to the same society");
+        throw new ApiError(
+          400,
+          "Both savings accounts must belong to the same society",
+        );
       }
       if (from.member_id === to.member_id) {
         throw new ApiError(400, "Member transfer needs two different members");
@@ -156,7 +162,10 @@ savingsTransactionsRoutes.post(
         [from.id, to.id, amount],
       );
       if (pendingDuplicate.rows[0]) {
-        throw new ApiError(400, "A transfer with the same details is already pending approval");
+        throw new ApiError(
+          400,
+          "A transfer with the same details is already pending approval",
+        );
       }
       const existingDuplicate = await client.query(
         `SELECT id FROM d_journal_entries
@@ -166,12 +175,16 @@ savingsTransactionsRoutes.post(
         [from.id, date, amount],
       );
       if (existingDuplicate.rows[0]) {
-        throw new ApiError(400, "A transfer with the same details already exists on this date");
+        throw new ApiError(
+          400,
+          "A transfer with the same details already exists on this date",
+        );
       }
 
       const societyId = from.society_id || env.defaultSocietyId;
       const narration =
-        body.narration || `Member transfer — ${from.member_name} to ${to.member_name}`;
+        body.narration ||
+        `Member transfer — ${from.member_name} to ${to.member_name}`;
       const entryPayload = {
         societyId,
         branchId: from.branch_id,
@@ -218,7 +231,10 @@ savingsTransactionsRoutes.post(
         return { approval };
       }
 
-      const entry = await insertJournal(client, { ...entryPayload, userId: body.user_id });
+      const entry = await insertJournal(client, {
+        ...entryPayload,
+        userId: body.user_id,
+      });
       await createNotification(client, {
         societyId,
         branchId: from.branch_id,

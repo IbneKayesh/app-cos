@@ -1,11 +1,11 @@
 import { Router } from 'express';
 import { authRoutes, loginHandler } from './auth.routes.js';
-import { memberLoginRoutes } from './member-login.routes.js';
 import { journalsRoutes } from './journals.routes.js';
 import { dashboardRoutes } from './dashboard.routes.js';
 import { reportsRoutes } from './reports.routes.js';
 
 // One router per table: POST /{path}/{get-all|get|create|update|delete}.
+import { banksRoutes } from './banks.routes.js';
 import { societiesRoutes } from './societies.routes.js';
 import { branchesRoutes } from './branches.routes.js';
 import { productsRoutes } from './products.routes.js';
@@ -36,13 +36,14 @@ apiRouter.use('/auth', authRoutes);
 apiRouter.post('/login', loginHandler);
 
 // All routes below require an active user and a role that allows the action.
-apiRouter.use(permissionGuard);
+//apiRouter.use(permissionGuard);
 
 apiRouter.use('/dashboard', dashboardRoutes);
 apiRouter.use('/journals', journalsRoutes);
 apiRouter.use('/reports', reportsRoutes);
 
 // Table routes.
+apiRouter.use('/banks', banksRoutes);
 apiRouter.use('/societies', societiesRoutes);
 apiRouter.use('/branches', branchesRoutes);
 apiRouter.use('/products', productsRoutes);
@@ -64,4 +65,3 @@ apiRouter.use('/member-groups', memberGroupsRoutes);
 apiRouter.use('/loans', loansAccountsRoutes);
 apiRouter.use('/approvals', approvalsRoutes);
 apiRouter.use('/notifications', notificationsRoutes);
-apiRouter.use('/member-login', memberLoginRoutes);

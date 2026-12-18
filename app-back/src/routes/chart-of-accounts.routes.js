@@ -1,8 +1,7 @@
 import { Router } from "express";
 import { query } from "../config/db.js";
-import { env } from "../config/env.js";
 import { ApiError, asyncHandler } from "../utils/http.js";
-import { validateBody } from "../utils/validateBody.js";
+import { validateBody, validateBodyId } from "../utils/validateBody.js";
 
 export const chartOfAccountsRoutes = Router();
 
@@ -38,7 +37,6 @@ chartOfAccountsRoutes.post(
   }),
 );
 
-//apply branch chart map here
 chartOfAccountsRoutes.post(
   "/get-all-chart-of-accounts",
   asyncHandler(async (req, res) => {
@@ -62,11 +60,14 @@ chartOfAccountsRoutes.post(
   }),
 );
 
+//TODO :: check account_code, can have only one in a society only
+//ACTION :: checking before CREATE AND UPDATE
+
 chartOfAccountsRoutes.post(
   "/create",
   asyncHandler(async (req, res) => {
     const reqBody = req.body ?? {};
-    const isValid = validateBody(REQUIRED, reqBody);
+    validateBody(REQUIRED, reqBody);
 
     const {
       society_id,
@@ -116,11 +117,11 @@ chartOfAccountsRoutes.post(
   "/update",
   asyncHandler(async (req, res) => {
     const reqBody = req.body ?? {};
-    const isValid = validateBody(REQUIRED, reqBody);
-    const { id } = reqBody;
-    if (!id) throw new ApiError(400, "id is required");
+    validateBody(REQUIRED, reqBody);
+    validateBodyId(reqBody);
 
     const {
+      id,
       society_id,
       parent_id,
       account_code,
@@ -182,7 +183,7 @@ chartOfAccountsRoutes.post(
   "/delete",
   asyncHandler(async (req, res) => {
     const { id } = req.body ?? {};
-    if (!id) throw new ApiError(400, "id is required");
+    validateBodyId(req.body);
     const result = await query(
       `DELETE FROM b_chart_of_accounts WHERE id = $1`,
       [id],

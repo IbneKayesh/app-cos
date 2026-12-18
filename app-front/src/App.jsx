@@ -4,7 +4,10 @@ import Layout from '@/components/layouts/Layout.jsx';
 import Login from '@/pages/Login.jsx';
 import Dashboard from '@/pages/Dashboard.jsx';
 
+import BanksPage from '@/pages/banks/BanksPage.jsx';
 import MemberPage from '@/pages/member/MemberPage.jsx';
+import ChartAccountPage from '@/pages/chart-account/ChartAccountPage.jsx';
+
 import MemberStatement from '@/pages/member/MemberStatement.jsx';
 import SavingsAccountPage from '@/pages/savings-account/SavingsAccountPage.jsx';
 import SavingsTransactionsPage from '@/pages/transactions/savings/SavingsTransactionsPage.jsx';
@@ -16,14 +19,11 @@ import FdrAccountPage from '@/pages/fdr-account/FdrAccountPage.jsx';
 import JournalPage from '@/pages/journal/JournalPage.jsx';
 import ReportsPage from '@/pages/reports/ReportsPage.jsx';
 import MemberTransferPage from '@/pages/transactions/members/MemberTransferPage.jsx';
-import BranchPage from '@/pages/branch/BranchPage.jsx';
 import SocietyPage from '@/pages/society/SocietyPage.jsx';
 import ProductPage from '@/pages/product/ProductPage.jsx';
-import ChartOfAccountPage from '@/pages/chart-of-account/ChartOfAccountPage.jsx';
 import BranchesCoaPage from '@/pages/branches-coa/BranchesCoaPage.jsx';
 import FinancialYearPage from '@/pages/financial-year/FinancialYearPage.jsx';
 import AccountingPeriodPage from '@/pages/accounting-period/AccountingPeriodPage.jsx';
-
 import LoanPage from '@/pages/loan/LoanPage.jsx';
 import ExpenseEntryPage from '@/pages/expense/ExpenseEntryPage.jsx';
 import ExpenseCategoryPage from '@/pages/expense/ExpenseCategoryPage.jsx';
@@ -41,7 +41,9 @@ import { useAuth } from '@/context/AuthContext.jsx';
 
 const PAGE_TITLES = {
   '/': 'Dashboard',
+  '/banks': 'Banks',
   '/members': 'Members',
+  '/chart-accounts': 'Chart Accounts',
   '/savings': 'Savings',
   '/savings/transactions': 'Savings Entries',
   '/dps': 'DPS',
@@ -108,9 +110,9 @@ export default function App() {
         <Route path="/groups" element={<MemberGroupPage />} />
         <Route path="/groups/:id" element={<MemberGroupDetailPage />} />
         <Route path="/society" element={<SocietyPage />} />
-        <Route path="/branches" element={<BranchPage />} />
+        <Route path="/banks" element={<BanksPage />} />
         <Route path="/products" element={<ProductPage />} />
-        <Route path="/chart-of-accounts" element={<ChartOfAccountPage />} />
+        <Route path="/chart-accounts" element={<ChartAccountPage />} />
         <Route path="/branches-coa" element={<BranchesCoaPage />} />
         <Route path="/financial-years" element={<FinancialYearPage />} />
         <Route path="/accounting-periods" element={<AccountingPeriodPage />} />

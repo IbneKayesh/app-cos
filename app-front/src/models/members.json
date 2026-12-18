@@ -1,114 +1,17 @@
 {
   "member_no": {
     "type": "string",
-    "label": "Member No (auto)",
-    "maxLength": 50
+    "label": "Member No",
+    "maxLength": 50,
+    "minLength": 3,
+    "required": true
   },
-  "name_en": {
+  "member_name": {
     "type": "string",
     "label": "Full Name",
     "required": true,
-    "maxLength": 200,
-    "minLength": 3
-  },
-  "name_bn": {
-    "type": "string",
-    "label": "Name (Bangla)",
-    "required": false,
-    "maxLength": 200
-  },
-  "member_group": {
-    "type": "string",
-    "label": "Member Group",
-    "required": true
-  },
-  "member_role": {
-    "type": "string",
-    "label": "Role",
-    "required": true
-  },
-  "branch_id": {
-    "type": "string",
-    "label": "Branch",
-    "required": false
-  },
-  "login_password": {
-    "type": "string",
-    "label": "Login Password",
-    "required": true,
     "maxLength": 50,
-    "default": "123456"
-  },
-  "gender": {
-    "type": "string",
-    "label": "Gender",
-    "required": true
-  },
-  "date_of_birth": {
-    "type": "date",
-    "label": "Date of Birth",
-    "required": false
-  },
-  "father_name": {
-    "type": "string",
-    "label": "Father's Name",
-    "required": false,
-    "maxLength": 200
-  },
-  "mother_name": {
-    "type": "string",
-    "label": "Mother's Name",
-    "required": false,
-    "maxLength": 200
-  },
-  "spouse_name": {
-    "type": "string",
-    "label": "Spouse Name",
-    "required": false,
-    "maxLength": 200
-  },
-  "phone": {
-    "type": "string",
-    "label": "Phone",
-    "required": false,
-    "maxLength": 20
-  },
-  "email": {
-    "type": "email",
-    "label": "Email",
-    "required": false,
-    "maxLength": 150
-  },
-  "nid_number": {
-    "type": "number",
-    "label": "NID Number",
-    "required": false,
-    "maxLength": 20
-  },
-  "birth_certificate_no": {
-    "type": "number",
-    "label": "Birth Certificate No",
-    "required": false,
-    "maxLength": 50
-  },
-  "occupation": {
-    "type": "string",
-    "label": "Occupation",
-    "required": false,
-    "maxLength": 150
-  },
-  "joining_date": {
-    "type": "date",
-    "label": "Joining Date",
-    "required": true,
-    "default": "today"
-  },
-  "share_count": {
-    "type": "number",
-    "label": "Share Count",
-    "required": false,
-    "maxLength": 1000,
-    "minLength": 0
+    "minLength": 3
   },
   "status": {
     "type": "string",
@@ -116,17 +19,5 @@
     "required": true,
     "maxLength": 20,
     "default": "Active"
-  },
-  "present_address": {
-    "type": "string",
-    "label": "Present Address",
-    "required": false,
-    "maxLength": 250
-  },
-  "permanent_address": {
-    "type": "string",
-    "label": "Permanent Address",
-    "required": false,
-    "maxLength": 250
   }
 }

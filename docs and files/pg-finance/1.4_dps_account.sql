@@ -1,0 +1,22 @@
+id
+bank_id
+member_id
+chart_account_id
+party_ledger_id
+savings_id
+account_no
+account_name
+opening_date
+maturity_date
+closing_date
+duration_month
+installment_amount
+total_installments
+profit_rate
+expected_maturity_amount
+closing_maturity_amount
+status
+created by
+updated by
+created at
+updated at

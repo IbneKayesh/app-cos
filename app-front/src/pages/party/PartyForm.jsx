@@ -5,7 +5,7 @@ import InputText from "@/components/InputText.jsx";
 import { STATUS_OPTIONS } from "@/lib/utils.js";
 
 const PARTY_SOURCE_OPTIONS = [
-  { value: "Employees", label: "Employees" },
+  { value: "Employee", label: "Employee" },
   { value: "Cash", label: "Cash" },
   { value: "Bank", label: "Bank" },
 ];
