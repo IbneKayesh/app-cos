@@ -15,8 +15,8 @@ const POINTS = [
 
 export default function Login() {
   const { login } = useAuth();
-  const [memberNo, setMemberNo] = useState('jony');
-  const [password, setPassword] = useState('jony');
+  const [memberNo, setMemberNo] = useState('JONY');
+  const [password, setPassword] = useState('JONY');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 

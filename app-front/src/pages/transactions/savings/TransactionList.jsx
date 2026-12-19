@@ -9,7 +9,6 @@ export default function TransactionList({ rows, loading, onView }) {
     { key: "journal_no", label: "Journal No" },
     { key: "narration", label: "Narration" },
     { key: "total_debit", label: "Amount", type: "money" },
-    { key: "branch_name", label: "Branch" },
     { key: "status", label: "Status", badge: true },
     {
       key: "#",

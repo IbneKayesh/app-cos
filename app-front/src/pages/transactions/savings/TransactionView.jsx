@@ -6,7 +6,7 @@ import DataTable from "@/components/DataTable.jsx";
 export default function TransactionView({ values, lines }) {
   const tbColumns = [
     { key: "line_no", label: "Line" },
-    { key: "chart_of_accounts_name", label: "Ledger" },
+    { key: "chart_account_name", label: "Ledger" },
     { key: "party_name", label: "Sub Ledger" },
     { key: "description", label: "Note" },
     { key: "debit", label: "Debit", type: "money" },
@@ -16,6 +16,30 @@ export default function TransactionView({ values, lines }) {
   return (
     <FormGrid>
       {/* {JSON.stringify(lines)} */}
+      <FormColumn span={1}>
+        <InputText
+          label="Year (auto)"
+          disabled
+          placeholder="Select"
+          value={values.year_id ?? ""}
+        />
+      </FormColumn>
+      <FormColumn span={1}>
+        <InputText
+          label="Month No (auto)"
+          disabled
+          placeholder="Select"
+          value={values.month_no ?? ""}
+        />
+      </FormColumn>
+      <FormColumn span={1}>
+        <InputText
+          label="Month (auto)"
+          disabled
+          placeholder="Select"
+          value={values.month_id ?? ""}
+        />
+      </FormColumn>
       <FormColumn span={2}>
         <InputText
           label="Journal No (auto)"
@@ -40,7 +64,7 @@ export default function TransactionView({ values, lines }) {
           value={values.journal_type ?? ""}
         />
       </FormColumn>
-      <FormColumn span={2}>
+      <FormColumn span={3}>
         <InputText
           label="Source Type"
           disabled
@@ -48,7 +72,7 @@ export default function TransactionView({ values, lines }) {
           value={values.source_type ?? ""}
         />
       </FormColumn>
-      <FormColumn span={4}>
+      <FormColumn span={8}>
         <InputText
           label="Narrations"
           disabled
@@ -70,22 +94,6 @@ export default function TransactionView({ values, lines }) {
           disabled
           placeholder="Select"
           value={values.total_credit ?? ""}
-        />
-      </FormColumn>
-      <FormColumn span={4}>
-        <InputText
-          label="Society Name"
-          disabled
-          placeholder="Select"
-          value={values.society_name ?? ""}
-        />
-      </FormColumn>
-      <FormColumn span={4}>
-        <InputText
-          label="Branch Name"
-          disabled
-          placeholder="Select"
-          value={values.branch_name ?? ""}
         />
       </FormColumn>
       <FormColumn span={12}>

@@ -57,6 +57,7 @@ export function useSavingsTransactions() {
     try {
       const resp = await api.post(`/parties/get-savings-account`);
       setParties_a(resp.data);
+      setParties_b(resp.data);
     } catch (loadError) {
       setError(loadError.message);
     } finally {
@@ -102,7 +103,7 @@ export function useSavingsTransactions() {
       subtitle: "Create new saving account transaction",
     });
     await handleGetSavingAccounts();
-    await handleGetEmployeeCounter();
+    //await handleGetEmployeeCounter();
   };
 
   const handleView = async (row) => {
@@ -113,7 +114,7 @@ export function useSavingsTransactions() {
       title: "View Saving Transaction",
       subtitle: "View the saving account transaction",
     });
-    console.log(row);
+    //console.log(row);
     await handleGetJournalLines(row.id);
   };
 
@@ -131,19 +132,23 @@ export function useSavingsTransactions() {
   const handleChange = (name, value) => {
     setFormData((current) => ({ ...current, [name]: value }));
     if (name === "party_id_a") {
-      const current_row = parties_a.find((f) => f.sub_ledger_id === value);
+      const current_row = parties_a.find((f) => f.party_ledger_id === value);
       //console.log("current_row", current_row);
       setFormData((current) => ({
         ...current,
-        account_id_a: current_row.chart_of_accounts_id,
+        member_id_a: current_row.member_id,
+        chart_id_a: current_row.chart_account_id,
+        party_id_a: current_row.party_ledger_id,
       }));
     }
     if (name === "party_id_b") {
-      const current_row = parties_b.find((f) => f.sub_ledger_id === value);
+      const current_row = parties_b.find((f) => f.party_ledger_id === value);
       //console.log("current_row", current_row);
       setFormData((current) => ({
         ...current,
-        account_id_b: current_row.chart_of_accounts_id,
+        member_id_b: current_row.member_id,
+        chart_id_b: current_row.chart_account_id,
+        party_id_b: current_row.party_ledger_id,
       }));
     }
   };
@@ -162,14 +167,14 @@ export function useSavingsTransactions() {
     if (!formData.trn_narration) return setError("Write narrations");
 
     const errors = validateFields(savingsTransction, formData);
-    console.log("errors", formData);
 
     if (errors.length) {
       setError(errors[0]);
       return;
     }
     const payload = toPayload(savingsTransction, formData);
-
+    //console.log("payload", payload);
+    //return;
     const confirmed = await confirm({
       title: "Save Transaction",
       message: `Create a new transaction? This cannot be undone.`,

@@ -25,26 +25,26 @@ export default function TransactionForm({
       </FormColumn>
       <FormColumn span={5}>
         <Dropdown
-          label={`${values.transaction_type === "Collection" ? "From" : "To"} Account`}
+          label={`${values.transaction_type === "Deposit" ? "From" : "To"} Account`}
           required
           options={parties_a}
           value={values.party_id_a ?? ""}
           onChange={(event) => onChange("party_id_a", event.target.value)}
-          optionValue="id"
-          optionLabel="member_name"
-          optionGrid="party_name:Sub-Ledger,member_name:Member Name,chart_of_accounts_name:Ledger"
+          optionValue="party_ledger_id"
+          optionLabel="account_name"
+          optionGrid="account_no:Account No, account_name:Account, bank_name:Bank, chart_account_name:Ledger"
         />
       </FormColumn>
       <FormColumn span={5}>
         <Dropdown
-          label={`${values.transaction_type === "Collection" ? "To" : "From"} Account`}
+          label={`${values.transaction_type === "Deposit" ? "To" : "From"} Account`}
           required
           options={parties_b}
           value={values.party_id_b ?? ""}
           onChange={(event) => onChange("party_id_b", event.target.value)}
-          optionValue="id"
-          optionLabel="party_name"
-          optionGrid="party_name:Sub-Ledger,member_name:Member Name,chart_of_accounts_name:Ledger"
+          optionValue="party_ledger_id"
+          optionLabel="account_name"
+          optionGrid="account_no:Account No, account_name:Account, bank_name:Bank, chart_account_name:Ledger"
         />
       </FormColumn>
       <FormColumn span={2}>

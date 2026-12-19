@@ -29,7 +29,6 @@ export async function nextNumber(
     column,
     prefix,
     pad = 3,
-    societyId,
     date = null,
     filterColumn = null,
     filterValue = null,
@@ -39,8 +38,8 @@ export async function nextNumber(
   // Accept either the pool query function or a transaction client.
   const run = typeof runner === 'function' ? runner : runner.query.bind(runner);
 
-  const values = [societyId];
-  let where = 'society_id = $1';
+  const values = [];
+  let where = '';
   if (filterColumn) {
     values.push(filterValue);
     where += ` AND ${filterColumn} = $${values.length}`;
@@ -49,7 +48,7 @@ export async function nextNumber(
   const result = await run(
     `SELECT COALESCE(MAX((substring(${column} from '([0-9]+)$'))::bigint), 0) + 1 AS next
        FROM ${table}
-      WHERE ${where}`,
+      WHERE 1=1 ${where}`,
     values,
   );
 

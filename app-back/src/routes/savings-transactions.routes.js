@@ -20,27 +20,27 @@ savingsTransactionsRoutes.post(
   asyncHandler(async (req, res) => {
     const reqBody = req.body ?? {};
     const {
-      society_id,
-      branch_id,
-      transaction_type,
+      member_id_a,
       party_id_a,
-      account_id_a,
+      chart_id_a,
+      member_id_b,
       party_id_b,
-      account_id_b,
-      trn_amount,
+      chart_id_b,
       trn_date,
+      transaction_type,
       trn_narration,
+      trn_amount,
       user_id,
     } = reqBody;
 
     const amount = toAmount(trn_amount, "trn_amount");
-    if (!party_id_a || !account_id_a || !party_id_b || !account_id_b) {
+    if (!party_id_a || !chart_id_a || !party_id_b || !chart_id_b) {
       throw new ApiError(400, "Both account and party pairs are required");
     }
     if (!trn_date) throw new ApiError(400, "trn_date is required");
 
-    const isCollection = transaction_type === "Collection";
-    const journalType = isCollection ? "Receipt" : "Payment";
+    const isDeposit = transaction_type === "Deposit" ? true : false;
+    const journalType = transaction_type;
 
     const entry = await withTransaction(async (client) => {
       // const savings = await loadSavingsAccountByParty(client, party_id_a);
@@ -66,44 +66,33 @@ savingsTransactionsRoutes.post(
       //   throw new ApiError(400, "Employee account ledger does not match the selected account");
       // }
       const journal = await insertJournal(client, {
-        societyId: society_id,
-        branchId: branch_id,
         date: trn_date,
         journalType,
         sourceType: "Savings",
-        sourceId: party_id_a,
+        sourceId: member_id_a,
         narration: trn_narration,
         prefix: "JV",
         userId: user_id,
         lines: [
           {
-            account_id: account_id_a,
-            party_id: party_id_a,
-            description: transaction_type,
-            debit: isCollection ? 0 : amount,
-            credit: isCollection ? amount : 0,
+            member_id: member_id_a,
+            chart_account_id: chart_id_a,
+            party_ledger_id: party_id_a,
+            description: journalType,
+            debit: isDeposit ? 0 : amount,
+            credit: isDeposit ? amount : 0,
             line_no: 1,
           },
           {
-            account_id: account_id_b,
-            party_id: party_id_b,
-            description: transaction_type,
-            debit: isCollection ? amount : 0,
-            credit: isCollection ? 0 : amount,
+            member_id: member_id_b,
+            chart_account_id: chart_id_b,
+            party_ledger_id: party_id_b,
+            description: journalType,
+            debit: isDeposit ? amount : 0,
+            credit: isDeposit ? 0 : amount,
             line_no: 2,
           },
         ],
-      });
-      await createNotification(client, {
-        societyId: society_id,
-        branchId: branch_id,
-        userId: user_id,
-        title: `Savings ${isCollection ? "deposit" : "withdrawal"}`,
-        message: `${isCollection ? "Deposited" : "Withdrew"} ${amount} on savings account.`,
-        category: "Savings",
-        entityType: "Savings",
-        entityId: party_id_a,
-        createdBy: user_id,
       });
       return journal;
     });

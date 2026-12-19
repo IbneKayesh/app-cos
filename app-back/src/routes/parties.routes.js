@@ -24,16 +24,12 @@ partiesRoutes.post(
   "/get-all",
   asyncHandler(async (req, res) => {
     const reqBody = req.body ?? {};
-    const { society_id, branch_id } = reqBody;
-    const params = [society_id, branch_id];
+    const { user_id } = reqBody;
+    const params = [];
 
-    const sql = `SELECT t.*, c.name_en AS chart_of_accounts_name,
-    b.name_en AS branch_name
-      FROM c_parties t
-      LEFT JOIN b_chart_of_accounts c ON c.id = t.chart_of_accounts_id
-      LEFT JOIN a_branches b ON b.id = t.branch_id
-      WHERE t.society_id = $1
-      AND t.branch_id = $2
+    const sql = `SELECT t.*, c.chart_account_name
+      FROM b_party_ledger t
+      LEFT JOIN a_chart_account c ON t.chart_account_id = c.id
       ORDER BY t.source_type ASC`;
     const result = await query(sql, params);
     res.json({
@@ -200,20 +196,14 @@ partiesRoutes.post(
   "/get-savings-account",
   asyncHandler(async (req, res) => {
     const reqBody = req.body ?? {};
-    const { society_id, branch_id } = reqBody;
-    const params = [society_id, branch_id];
+    const { user_id } = reqBody;
+    const params = [];
 
-    const sql = `SELECT t.*, t.id AS sub_ledger_id, m.name_en AS member_name,
-    c.name_en AS chart_of_accounts_name
-    FROM c_parties t
-    LEFT JOIN c_savings_accounts s on t.account_id = s.id
-    LEFT JOIN b_members m on s.member_id = m.id
-    LEFT JOIN b_chart_of_accounts c on t.chart_of_accounts_id = c.id
-    WHERE t.society_id = $1
-    AND t.branch_id = $2
-    AND t.source_type IN ('Savings')
-    AND t.status = 'Active'
-    ORDER BY t.party_name ASC`;
+    const sql = `SELECT a.member_id, a.chart_account_id, a.party_ledger_id, a.account_no, a.account_name, b.bank_name, c.chart_account_name
+        FROM b_savings_account a
+        JOIN a_bank b on a.bank_id = b.id
+        JOIN a_chart_account c on a.chart_account_id = c.id
+        ORDER BY b.bank_name ASC, a.account_name ASC`;
     const result = await query(sql, params);
 
     res.json({

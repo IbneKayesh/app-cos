@@ -6,11 +6,12 @@ import DataTable from "@/components/DataTable.jsx";
 export default function PartyList({ rows, loading, onEdit, onDelete }) {
   const tbColumns = [
     { key: "source_type", label: "Source" },
-    { key: "party_name", label: "Sub Ledger Party" },
+    { key: "party_name", label: "Sub Ledger" },
     { key: "party_date", label: "Date", type: "date" },
     { key: "party_address", label: "Address" },
-    { key: "chart_of_accounts_name", label: "Ledger Account" },
-    { key: "branch_name", label: "Branch" },
+    { key: "current_balance", label: "Current Balance" },
+    { key: "account_name", label: "Account" },
+    { key: "chart_account_name", label: "Chart" },
     { key: "status", label: "Status", badge: true },
     {
       key: "#",

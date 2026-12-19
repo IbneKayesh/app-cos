@@ -169,23 +169,13 @@ journalsRoutes.post(
     const reqBody = req.body ?? {};
     const values = [];
     const conditions = [];
-    if (reqBody.society_id) {
-      values.push(reqBody.society_id);
-      conditions.push(`t.society_id = $${values.length}`);
-    }
-    if (reqBody.branch_id) {
-      values.push(reqBody.branch_id);
-      conditions.push(`t.branch_id = $${values.length}`);
-    }
     if (reqBody.source_type) {
       values.push(reqBody.source_type);
       conditions.push(`t.source_type = $${values.length}`);
     }
     const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
-    const sql = `SELECT t.*, s.name_en AS society_name, b.name_en AS branch_name
-    FROM d_journal_entries t
-    LEFT JOIN a_societies s ON s.id = t.society_id
-    LEFT JOIN a_branches b ON b.id = t.branch_id
+    const sql = `SELECT t.*
+    FROM c_journal_entries t
     ${where}
     ORDER BY t.journal_no ASC`;
     const result = await query(sql, values);
@@ -271,26 +261,16 @@ journalsRoutes.post(
     const reqBody = req.body ?? {};
     const values = [];
     const conditions = [];
-    if (reqBody.society_id) {
-      values.push(reqBody.society_id);
-      conditions.push(`t.society_id = $${values.length}`);
-    }
-    if (reqBody.branch_id) {
-      values.push(reqBody.branch_id);
-      conditions.push(`t.branch_id = $${values.length}`);
-    }
+
     if (reqBody.journal_entry_id) {
       values.push(reqBody.journal_entry_id);
       conditions.push(`t.journal_entry_id = $${values.length}`);
     }
     const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
-    const sql = `SELECT t.*, s.name_en AS society_name, b.name_en AS branch_name,
-    p.party_name, c.name_en AS chart_of_accounts_name
-    FROM d_journal_lines t
-    LEFT JOIN a_societies s ON s.id = t.society_id
-    LEFT JOIN a_branches b ON b.id = t.branch_id
-    LEFT JOIN c_parties p on p.id = t.party_id
-    LEFT JOIN b_chart_of_accounts c on c.id = t.account_id
+    const sql = `SELECT t.*, c.chart_account_name, p.party_name
+    FROM c_journal_lines t
+    LEFT JOIN a_chart_account c on c.id = t.chart_account_id
+    LEFT JOIN b_party_ledger p on p.id = t.party_ledger_id
     ${where}
     ORDER BY t.line_no ASC`;
     const result = await query(sql, values);

@@ -1,10 +1,10 @@
-import { env } from '../config/env.js';
-import { ApiError } from './http.js';
-import { findPeriodForDate } from './dates.js';
-import { nextNumber } from './numbers.js';
+import { env } from "../config/env.js";
+import { ApiError } from "./http.js";
+import { findPeriodForDate } from "./dates.js";
+import { nextNumber } from "./numbers.js";
 
 /** Rounds a positive amount to 4 decimals, rejecting zero/negative input. */
-export function toAmount(value, label = 'Amount') {
+export function toAmount(value, label = "Amount") {
   const amount = Number(value ?? 0);
   if (!Number.isFinite(amount) || amount <= 0) {
     throw new ApiError(400, `${label} must be a positive number`);
@@ -30,7 +30,7 @@ export async function findOrCreateParty(
     branchId,
     societyId,
     date,
-    sourceType = 'Member Accounts',
+    sourceType = "Member Accounts",
     accountId = null,
     chartOfAccountsId = accountId,
   },
@@ -71,7 +71,7 @@ export async function findOrCreateParty(
       sourceType,
       name,
       date,
-      'Sub-ledger',
+      "Sub-ledger",
       env.systemUserId,
     ],
   );
@@ -82,48 +82,51 @@ export async function findOrCreateParty(
  * Inserts a balanced journal entry and its lines inside an existing
  * transaction client. Lines: [{ account_id, party_id, description, debit, credit }].
  */
+function getJournalDateInfo(journal_date) {
+  const date = new Date(journal_date);
+
+  if (isNaN(date.getTime())) {
+    throw new Error("Invalid journal date");
+  }
+
+  return {
+    year_id: date.getFullYear(),
+    month_no: date.getMonth() + 1,
+    month_id: date
+      .toLocaleString("en-US", {
+        month: "short",
+      })
+      .toUpperCase(),
+  };
+}
+
 export async function insertJournal(
   client,
   {
-    societyId,
-    branchId,
     date,
     journalType,
     sourceType,
     sourceId = null,
     narration,
-    prefix = 'JV',
+    prefix = "JV",
     lines,
     userId,
-    status = 'Active',
-    financialYearId = null,
-    periodId = null,
+    status = "Active",
     journalNo: providedJournalNo = null,
-    approvedBy = null,
   },
 ) {
-  const targetSocietyId = societyId || env.defaultSocietyId;
-  const period = await findPeriodForDate(client, date, {
-    societyId: targetSocietyId,
-  });
-  if (financialYearId && financialYearId !== period.financialYearId) {
-    throw new ApiError(
-      400,
-      `Journal date ${date} is not in the selected financial year`,
-    );
-  }
-  if (periodId && periodId !== period.periodId) {
-    throw new ApiError(
-      400,
-      `Journal date ${date} is not in the selected accounting period`,
-    );
-  }
-  const actor = userId || env.systemUserId;
+  const actor = userId;
+  //console.log("lines",lines);
 
   const prepared = lines.map((line, index) => {
-    if (!line.account_id) throw new ApiError(400, `Line ${index + 1} needs an account`);
-    if (!line.party_id) throw new ApiError(400, `Line ${index + 1} needs a party`);
-    if (!line.description) throw new ApiError(400, `Line ${index + 1} needs a description`);
+    if (!line.member_id)
+      throw new ApiError(400, `Line ${index + 1} needs an member`);
+    if (!line.chart_account_id)
+      throw new ApiError(400, `Line ${index + 1} needs a chart ledger`);
+    if (!line.party_ledger_id)
+      throw new ApiError(400, `Line ${index + 1} needs a party ledger`);
+    if (!line.description)
+      throw new ApiError(400, `Line ${index + 1} needs a description`);
 
     const debit = roundMoney(line.debit ?? 0);
     const credit = roundMoney(line.credit ?? 0);
@@ -135,17 +138,23 @@ export async function insertJournal(
     }
 
     return {
-      account_id: line.account_id,
-      party_id: line.party_id,
+      member_id: line.member_id,
+      chart_account_id: line.chart_account_id,
+      party_ledger_id: line.party_ledger_id,
       description: line.description,
       debit,
       credit,
       line_no: line.line_no ?? index + 1,
     };
   });
+  //console.log("prepared",prepared);
 
-  const totalDebit = roundMoney(prepared.reduce((sum, line) => sum + line.debit, 0));
-  const totalCredit = roundMoney(prepared.reduce((sum, line) => sum + line.credit, 0));
+  const totalDebit = roundMoney(
+    prepared.reduce((sum, line) => sum + line.debit, 0),
+  );
+  const totalCredit = roundMoney(
+    prepared.reduce((sum, line) => sum + line.credit, 0),
+  );
 
   if (Math.abs(totalDebit - totalCredit) > 0.0001) {
     throw new ApiError(
@@ -157,30 +166,31 @@ export async function insertJournal(
   const journalNo =
     providedJournalNo ||
     (await nextNumber(client, {
-      table: 'd_journal_entries',
-      column: 'journal_no',
+      table: "c_journal_entries",
+      column: "journal_no",
       prefix,
       pad: 4,
-      societyId,
       date,
-      filterColumn: 'journal_date',
+      filterColumn: "journal_date",
       filterValue: date,
       includeDate: true,
     }));
+  const date_result = getJournalDateInfo(date);
+  //console.log("journalNo", journalNo);
 
   const entry = await client.query(
-    `INSERT INTO d_journal_entries
-       (society_id, branch_id, financial_year_id, accounting_period_id,
-        journal_no, journal_date, journal_type, source_type, source_id,
-        narration, total_debit, total_credit, status,
-        created_by, updated_by, approved_by)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$14,$15)
+    `INSERT INTO c_journal_entries
+       (year_id, month_no, month_id, journal_no, journal_date, journal_type,
+       source_type, source_id, narration, total_debit, total_credit, status,
+        created_by, updated_by)
+     VALUES ($1,$2,$3,$4,$5,$6,
+     $7,$8,$9,$10,$11,$12,
+     $13,$14)
      RETURNING id`,
     [
-      societyId || env.defaultSocietyId,
-      branchId,
-      period.financialYearId,
-      period.periodId,
+      date_result.year_id,
+      date_result.month_no,
+      date_result.month_id,
       journalNo,
       date,
       journalType,
@@ -191,7 +201,7 @@ export async function insertJournal(
       totalCredit,
       status,
       actor,
-      approvedBy || actor,
+      actor,
     ],
   );
 
@@ -199,21 +209,22 @@ export async function insertJournal(
 
   for (const line of prepared) {
     await client.query(
-      `INSERT INTO d_journal_lines
-         (society_id, branch_id, journal_entry_id, account_id, party_id,
-          description, debit, credit, line_no, status, created_by, updated_by)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$11)`,
+      `INSERT INTO c_journal_lines
+         (journal_entry_id, member_id, chart_account_id, party_ledger_id, description, debit,
+          credit, line_no, status, created_by, updated_by)
+       VALUES ($1,$2,$3,$4,$5,$6,
+       $7,$8,$9,$10,$11)`,
       [
-        societyId || env.defaultSocietyId,
-        branchId,
         id,
-        line.account_id,
-        line.party_id,
+        line.member_id,
+        line.chart_account_id,
+        line.party_ledger_id,
         line.description,
         line.debit,
         line.credit,
         line.line_no,
         status,
+        actor,
         actor,
       ],
     );

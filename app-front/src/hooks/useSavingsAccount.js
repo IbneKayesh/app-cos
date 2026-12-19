@@ -32,23 +32,23 @@ export function useSavingsAccount() {
   const [closeValues, setCloseValues] = useState({});
   const [closeSaving, setCloseSaving] = useState(false);
 
-  useEffect(() => {
-    api
-      .post("/chart-of-accounts/get-all")
-      .then((resp) =>
-        setCashAccounts(
-          resp.data
-            .filter(
-              (row) => row.account_type === "ASSET" && row.status === "Active",
-            )
-            .map((row) => ({
-              value: row.id,
-              label: `${row.account_code} — ${row.name_en ?? ""}`,
-            })),
-        ),
-      )
-      .catch(() => {});
-  }, []);
+  // useEffect(() => {
+  //   api
+  //     .post("/chart-of-accounts/get-all")
+  //     .then((resp) =>
+  //       setCashAccounts(
+  //         resp.data
+  //           .filter(
+  //             (row) => row.account_type === "ASSET" && row.status === "Active",
+  //           )
+  //           .map((row) => ({
+  //             value: row.id,
+  //             label: `${row.account_code} — ${row.name_en ?? ""}`,
+  //           })),
+  //       ),
+  //     )
+  //     .catch(() => {});
+  // }, []);
 
   useEffect(() => {
     if (error) alert.danger(error);

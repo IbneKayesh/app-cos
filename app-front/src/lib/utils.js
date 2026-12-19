@@ -50,8 +50,8 @@ const GENDER_OPTIONS = [
 ];
 
 const SAVINGS_TRN_TYPE_OPTIONS = [
-  { value: "Collection", label: "Collection" },
-  { value: "Withdrawal", label: "Withdrawal" },
+  { value: "Deposit", label: "Deposit" },
+  { value: "Withdraw", label: "Withdraw" },
 ];
 
 const EMPLOYEE_TRN_TYPE_OPTIONS = [

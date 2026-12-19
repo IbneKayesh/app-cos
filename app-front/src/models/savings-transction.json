@@ -4,9 +4,19 @@
     "label": "Transaction Type",
     "required": true
   },
+  "member_id_a": {
+    "type": "string",
+    "label": "Member 1",
+    "required": true
+  },
   "party_id_a": {
     "type": "string",
     "label": "Party 1",
+    "required": true
+  },
+  "member_id_b": {
+    "type": "string",
+    "label": "Member 2",
     "required": true
   },
   "party_id_b": {
@@ -32,12 +42,12 @@
     "label": "Narration",
     "required": true
   },
-  "account_id_a": {
+  "chart_id_a": {
     "type": "string",
     "label": "Account A",
     "required": true
   },
-  "account_id_b": {
+  "chart_id_b": {
     "type": "string",
     "label": "Account B",
     "required": true
