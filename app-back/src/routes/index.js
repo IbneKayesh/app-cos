@@ -6,16 +6,17 @@ import { reportsRoutes } from './reports.routes.js';
 
 // One router per table: POST /{path}/{get-all|get|create|update|delete}.
 import { banksRoutes } from './banks.routes.js';
+import { membersRoutes } from './members.routes.js';
+import { chartAccountsRoutes } from './chart-accounts.routes.js';
+import { savingsAccountsRoutes } from './savings-accounts.routes.js';
+
 import { societiesRoutes } from './societies.routes.js';
 import { branchesRoutes } from './branches.routes.js';
 import { productsRoutes } from './products.routes.js';
-import { membersRoutes } from './members.routes.js';
-import { savingsAccountsRoutes } from './savings-accounts.routes.js';
 import { dpsAccountsRoutes } from './dps-accounts.routes.js';
 import { savingsTransactionsRoutes } from './savings-transactions.routes.js';
 import { partiesRoutes } from './parties.routes.js';
 import { employeeTransactionsRoutes } from './employee-transactions.routes.js';
-
 import { chartOfAccountsRoutes } from './chart-of-accounts.routes.js';
 import { branchLedgersRoutes } from './branch-ledgers.routes.js';
 import { financialYearsRoutes } from './financial-years.routes.js';
@@ -44,16 +45,17 @@ apiRouter.use('/reports', reportsRoutes);
 
 // Table routes.
 apiRouter.use('/banks', banksRoutes);
+apiRouter.use('/members', membersRoutes);
+apiRouter.use('/chart-accounts', chartAccountsRoutes);
+apiRouter.use('/savings-accounts', savingsAccountsRoutes);
+
 apiRouter.use('/societies', societiesRoutes);
 apiRouter.use('/branches', branchesRoutes);
 apiRouter.use('/products', productsRoutes);
-apiRouter.use('/members', membersRoutes);
-apiRouter.use('/savings-accounts', savingsAccountsRoutes);
 apiRouter.use('/dps-accounts', dpsAccountsRoutes);
 apiRouter.use('/savings-transactions', savingsTransactionsRoutes);
 apiRouter.use('/parties', partiesRoutes);
 apiRouter.use('/employee-transactions', employeeTransactionsRoutes);
-
 apiRouter.use('/chart-of-accounts', chartOfAccountsRoutes);
 apiRouter.use('/branch-ledgers', branchLedgersRoutes);
 apiRouter.use('/financial-years', financialYearsRoutes);

@@ -27,6 +27,7 @@ export const NAV_GROUPS = [
     items: [
       { to: "/banks", label: "Banks" },
       { to: "/members", label: "Members" },
+      { to: "/parties", label: "Parties" },
       { to: "/chart-accounts", label: "Chart Accounts" },
       { to: "/savings", label: "Savings", end: true },
       { to: "/savings/transactions", label: "Savings Entries" },

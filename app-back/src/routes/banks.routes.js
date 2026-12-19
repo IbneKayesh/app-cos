@@ -29,6 +29,28 @@ banksRoutes.post(
 );
 
 banksRoutes.post(
+  "/get-all-banks",
+  asyncHandler(async (req, res) => {
+    const { user_id } = req.body ?? {};
+    const params = [];
+    //console.log("bank_name", reqBody);
+    const sql = `SELECT t.*
+      FROM a_bank t
+      WHERE t.status = 'Active'
+      ORDER BY t.bank_name ASC`;
+    const result = await query(sql, params);
+    res.json({
+      data: result.rows,
+      meta: {
+        success: true,
+        message: "Data retrived successfully",
+        rows: result.rows.length,
+      },
+    });
+  }),
+);
+
+banksRoutes.post(
   "/create",
   asyncHandler(async (req, res) => {
     const reqBody = req.body ?? {};

@@ -23,11 +23,24 @@ const STATUS_OPTIONS = [
 export default function SavingsAccountForm({
   values,
   onChange,
+  banks,
   members,
-  products,
+  charts,
 }) {
   return (
     <FormGrid>
+      <FormColumn span={4}>
+        <Dropdown
+          label="Bank Account"
+          required
+          options={banks}
+          value={values.bank_id ?? ""}
+          onChange={(event) => onChange("bank_id", event.target.value)}
+          optionValue="id"
+          optionLabel="bank_name"
+          optionGrid="bank_name:Name"
+        />
+      </FormColumn>
       <FormColumn span={4}>
         <Dropdown
           label="Member Account"
@@ -36,52 +49,54 @@ export default function SavingsAccountForm({
           value={values.member_id ?? ""}
           onChange={(event) => onChange("member_id", event.target.value)}
           optionValue="id"
-          optionLabel="name_en"
-          optionGrid="member_no:No,name_en:Name"
+          optionLabel="member_name"
+          optionGrid="member_no:No,member_name:Name"
         />
       </FormColumn>
 
       <FormColumn span={4}>
         <Dropdown
-          label="Products"
+          label="Chart of Account"
           required
-          options={products}
-          value={values.product_id ?? ""}
-          onChange={(event) => onChange("product_id", event.target.value)}
+          options={charts}
+          value={values.chart_account_id ?? ""}
+          onChange={(event) => onChange("chart_account_id", event.target.value)}
           optionValue="id"
-          optionLabel="name_en"
-          optionGrid="product_code:No,name_en:Name"
+          optionLabel="chart_account_name"
+          optionGrid="chart_account_no:No,chart_account_name:Name,account_type:Type,normal_balance:Balance"
+        />
+      </FormColumn>
+
+      <FormColumn span={3}>
+        <InputText
+          label="Sub Ledger (auto)"
+          disabled
+          placeholder="Auto-generated"
+          value={values.party_ledger_name ?? ""}
         />
       </FormColumn>
 
       <FormColumn span={4}>
         <InputText
-          label="Ledger Account (auto)"
-          disabled
-          placeholder="Auto-generated"
-          value={values.chart_of_accounts_name ?? ""}
+          label="Account No"
+          required
+          placeholder="Account No"
+          value={values.account_no ?? ""}
+          onChange={(event) => onChange("account_no", event.target.value)}
+        />
+      </FormColumn>
+
+      <FormColumn span={5}>
+        <InputText
+          label="Account Name"
+          required
+          placeholder="Account Name"
+          value={values.account_name ?? ""}
+          onChange={(event) => onChange("account_name", event.target.value)}
         />
       </FormColumn>
 
       <FormColumn span={3}>
-        <InputText
-          label="Sub Ledger Account (auto)"
-          disabled
-          placeholder="Auto-generated"
-          value={values.sub_ledger_id ?? ""}
-        />
-      </FormColumn>
-
-      <FormColumn span={3}>
-        <InputText
-          label="Savings Account (auto)"
-          disabled
-          placeholder="Auto-generated"
-          value={values.savings_account_no ?? ""}
-        />
-      </FormColumn>
-
-      <FormColumn span={2}>
         <InputCalendar
           label="Opening Date"
           required
@@ -90,7 +105,7 @@ export default function SavingsAccountForm({
         />
       </FormColumn>
 
-      <FormColumn span={2}>
+      <FormColumn span={3}>
         <InputCalendar
           label="Closing Date"
           required={false}
@@ -99,18 +114,7 @@ export default function SavingsAccountForm({
         />
       </FormColumn>
 
-      <FormColumn span={2}>
-        <InputNumber
-          label="Opening Deposit"
-          min="0"
-          step="any"
-          required
-          value={values.opening_deposit ?? ""}
-          onChange={(event) => onChange("opening_deposit", event.target.value)}
-        />
-      </FormColumn>
-
-      <FormColumn span={2}>
+      <FormColumn span={3}>
         <InputNumber
           label="Minimum Balance"
           min="0"
@@ -121,53 +125,7 @@ export default function SavingsAccountForm({
         />
       </FormColumn>
 
-      <FormColumn span={2}>
-        <InputNumber
-          label="Profit Rate (%)"
-          min="0"
-          max="100"
-          step="any"
-          required
-          value={values.profit_rate ?? ""}
-          onChange={(event) => onChange("profit_rate", event.target.value)}
-        />
-      </FormColumn>
-
       <FormColumn span={3}>
-        <Dropdown
-          label="Calculation Method"
-          required
-          options={METHOD_OPTIONS}
-          value={values.profit_calculation_method ?? ""}
-          onChange={(event) =>
-            onChange("profit_calculation_method", event.target.value)
-          }
-        />
-      </FormColumn>
-
-      <FormColumn span={2}>
-        <InputNumber
-          label="Withdrawal Limit"
-          min="0"
-          step="any"
-          required
-          value={values.withdrawal_limit ?? ""}
-          onChange={(event) => onChange("withdrawal_limit", event.target.value)}
-        />
-      </FormColumn>
-
-      <FormColumn span={2}>
-        <InputCalendar
-          label="Last Profit Calculation"
-          required
-          value={values.last_profit_calculation_date ?? ""}
-          onChange={(event) =>
-            onChange("last_profit_calculation_date", event.target.value)
-          }
-        />
-      </FormColumn>
-
-      <FormColumn span={1}>
         <Dropdown
           label="Status"
           required

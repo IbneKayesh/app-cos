@@ -1,4 +1,10 @@
 {
+  "chart_account_no": {
+    "type": "string",
+    "label": "Chart No",
+    "required": true,
+    "maxLength": 50
+  },
   "chart_account_name": {
     "type": "string",
     "label": "Name",
@@ -8,6 +14,12 @@
   "account_type": {
     "type": "string",
     "label": "Type",
+    "required": true,
+    "maxLength": 50
+  },
+  "normal_balance": {
+    "type": "string",
+    "label": "Normal Balance",
     "required": true,
     "maxLength": 50
   },

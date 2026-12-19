@@ -9,17 +9,13 @@ import { validateBody, validateBodyId } from "../utils/validateBody.js";
 export const savingsAccountsRoutes = Router();
 
 const REQUIRED = [
-  "society_id",
-  "branch_id",
+  "bank_id",
   "member_id",
-  "product_id",
+  "chart_account_id",
+  "account_no",
+  "account_name",
   "opening_date",
   "minimum_balance",
-  "opening_deposit",
-  "withdrawal_limit",
-  "profit_rate",
-  "profit_calculation_method",
-  "last_profit_calculation_date",
   "status",
 ];
 
@@ -27,16 +23,14 @@ savingsAccountsRoutes.post(
   "/get-all",
   asyncHandler(async (req, res) => {
     const reqBody = req.body ?? {};
-    const { society_id, branch_id } = reqBody;
-    const params = [society_id, branch_id];
-    const sql = `SELECT t.*, b.name_en AS branch_name, m.name_en AS member_name, c.name_en AS chart_of_accounts_name
-      FROM c_savings_accounts t
-      LEFT JOIN a_branches b ON b.id = t.branch_id
-      LEFT JOIN b_members m ON m.id = t.member_id
-      LEFT JOIN b_chart_of_accounts c ON c.id = t.chart_of_accounts_id
-     WHERE t.society_id = $1
-     AND t.branch_id = $2
-    ORDER BY t.savings_account_no ASC`;
+    const { user_id } = reqBody;
+    const params = [];
+    const sql = `SELECT t.*, b.bank_name, m.member_no, m.member_name, c.chart_account_no, c.chart_account_name
+      FROM b_savings_account t
+      LEFT JOIN a_bank b ON b.id = t.bank_id
+      LEFT JOIN a_member m ON m.id = t.member_id
+      LEFT JOIN a_chart_account c ON c.id = t.chart_account_id
+    ORDER BY t.account_no ASC`;
     const result = await query(sql, params);
     res.json({
       data: result.rows,
@@ -50,7 +44,7 @@ savingsAccountsRoutes.post(
 );
 
 savingsAccountsRoutes.post(
-  "/get-savings-account",
+  "/get-all-savings-account",
   asyncHandler(async (req, res) => {
     const reqBody = req.body ?? {};
     const { society_id, branch_id, member_id } = reqBody;
@@ -83,21 +77,15 @@ savingsAccountsRoutes.post(
     const reqBody = req.body ?? {};
     validateBody(REQUIRED, reqBody);
     const {
-      society_id,
-      branch_id,
+      bank_id,
       member_id,
-      product_id,
-      chart_of_accounts_id,
-      sub_ledger_id,
-      savings_account_no,
+      chart_account_id,
+      party_ledger_id,
+      account_no,
+      account_name,
       opening_date,
       closing_date,
       minimum_balance,
-      opening_deposit,
-      withdrawal_limit,
-      profit_rate,
-      profit_calculation_method,
-      last_profit_calculation_date,
       status,
       user_id,
     } = reqBody;
@@ -107,12 +95,7 @@ savingsAccountsRoutes.post(
       endLabel: "closing_date",
     });
 
-    const numbers = [
-      "minimum_balance",
-      "opening_deposit",
-      "profit_rate",
-      "withdrawal_limit",
-    ];
+    const numbers = ["minimum_balance"];
     for (const column of numbers) {
       if (Number(reqBody[column]) < 0)
         throw new ApiError(400, `${column} cannot be negative`);
@@ -120,81 +103,57 @@ savingsAccountsRoutes.post(
 
     //ACTION :: allow 1 savings account per member
     const sql = `SELECT *
-        FROM c_savings_accounts c
-        WHERE c.society_id = $1
-        AND c.branch_id = $2
-        AND c.member_id = $3`;
+        FROM b_savings_account c
+        WHERE c.bank_id = $1
+        AND c.member_id = $2`;
 
-    const isExists = await query(sql, [society_id, branch_id, member_id]);
+    const isExists = await query(sql, [bank_id, member_id]);
     if (isExists.rows[0])
       throw new ApiError(404, "Saving Accounts is already exists");
 
-    let new_code;
-    if (!savings_account_no) {
-      new_code = await nextNumber(query, {
-        table: "c_savings_accounts",
-        column: "savings_account_no",
-        prefix: "SAV",
-        pad: 6,
-        societyId: society_id,
-      });
-    }
-
-    const finalCode = savings_account_no || new_code;
-    const pendingStatus = "Pending";
     const result = await query(
-      `INSERT INTO c_savings_accounts (society_id, branch_id, member_id, product_id, chart_of_accounts_id, sub_ledger_id,
-            savings_account_no, opening_date, closing_date, minimum_balance, opening_deposit, withdrawal_limit,
-            profit_rate, profit_calculation_method, last_profit_calculation_date, status, created_by, updated_by)
+      `INSERT INTO b_savings_account (bank_id, member_id, chart_account_id, party_ledger_id, account_no, account_name,
+            opening_date, closing_date, minimum_balance, status, created_by, updated_by)
        VALUES ($1, $2, $3, $4, $5, $6,
-            $7, $8, $9, $10, $11, $12,
-            $13, $14, $15, $16, $17, $18)
+            $7, $8, $9, $10, $11, $12)
        RETURNING id`,
       [
-        society_id,
-        branch_id,
+        bank_id,
         member_id,
-        product_id,
-        chart_of_accounts_id,
-        sub_ledger_id,
-        finalCode,
+        chart_account_id,
+        party_ledger_id,
+        account_no,
+        account_name,
         opening_date,
         closing_date,
         minimum_balance,
-        opening_deposit,
-        withdrawal_limit,
-        profit_rate,
-        profit_calculation_method,
-        last_profit_calculation_date,
-        pendingStatus,
+        "Active",
         user_id,
         user_id,
       ],
     );
 
     const result_party = await query(
-      `INSERT INTO c_parties (society_id, branch_id, chart_of_accounts_id, account_id, source_type, party_name,
-            party_date, party_address, status, created_by, updated_by)
-      VALUES ($1, $2, $3, $4, $5, $6,
-        now(), $7, $8, $9, $10)
+      `INSERT INTO b_party_ledger (chart_account_id, account_id, source_type, party_name, party_date, party_address,
+            status, created_by, updated_by)
+      VALUES ($1, $2, $3, $4, now(), $5,
+          $6, $7, $8)
         RETURNING id`,
       [
-        society_id,
-        branch_id,
-        chart_of_accounts_id,
+        chart_account_id,
         result.rows[0].id,
         "Savings",
-        finalCode,
-        finalCode + " - " + "Savings",
-        pendingStatus,
+        account_name,
+        account_no + " - " + account_name,
+        "Active",
         user_id,
         user_id,
       ],
     );
 
     await query(
-      `UPDATE c_savings_accounts
-          SET sub_ledger_id = $1,
+      `UPDATE b_savings_account
+          SET party_ledger_id = $1,
               updated_by = $2,
               updated_at = now()
         WHERE id = $3
@@ -202,34 +161,13 @@ savingsAccountsRoutes.post(
       [result_party.rows[0].id, user_id, result.rows[0].id],
     );
 
-    const approval = await createApprovalRequest(
-      { query },
-      {
-        societyId: society_id,
-        branchId: branch_id,
-        entityType: "Savings",
-        action: "Create",
-        entityId: result.rows[0].id,
-        title: `New savings account: ${finalCode}`,
-        payload: {
-          account_id: result.rows[0].id,
-          savings_account_no: finalCode,
-          member_id,
-        },
-        userId: user_id,
-      },
-    );
-
     res.json({
       data: {
         id: result.rows[0].id,
-        approval_id: approval.id,
-        request_no: approval.request_no,
-        status: pendingStatus,
       },
       meta: {
         success: true,
-        message: `${finalCode} savings account submitted for approval`,
+        message: `${account_no} savings account created`,
         rows: 1,
       },
     });
@@ -245,21 +183,15 @@ savingsAccountsRoutes.post(
 
     const {
       id,
-      society_id,
-      branch_id,
+      bank_id,
       member_id,
-      product_id,
-      chart_of_accounts_id,
-      sub_ledger_id,
-      savings_account_no,
+      chart_account_id,
+      party_ledger_id,
+      account_no,
+      account_name,
       opening_date,
       closing_date,
       minimum_balance,
-      opening_deposit,
-      withdrawal_limit,
-      profit_rate,
-      profit_calculation_method,
-      last_profit_calculation_date,
       status,
       user_id,
     } = reqBody;
@@ -269,52 +201,62 @@ savingsAccountsRoutes.post(
       endLabel: "closing_date",
     });
 
-    const numbers = [
-      "minimum_balance",
-      "opening_deposit",
-      "profit_rate",
-      "withdrawal_limit",
-    ];
+    const numbers = ["minimum_balance"];
     for (const column of numbers) {
       if (Number(reqBody[column]) < 0)
         throw new ApiError(400, `${column} cannot be negative`);
     }
 
     const result = await query(
-      `UPDATE c_savings_accounts
-          SET opening_date = $1,
-              closing_date = $2,
-              minimum_balance = $3,
-              opening_deposit = $4,
-              withdrawal_limit = $5,
-              profit_rate = $6,
-              profit_calculation_method = $7,
-              last_profit_calculation_date = $8,
-              status = $9,
-              updated_by = $10,
+      `UPDATE b_savings_account
+          SET account_no = $1,
+              account_name = $2,
+              opening_date = $3,
+              closing_date = $4,
+              minimum_balance = $5,
+              status = $6,
+              updated_by = $7,
               updated_at = now()
-        WHERE id = $11
+        WHERE id = $8
         RETURNING id`,
       [
+        account_no,
+        account_name,
         opening_date,
         closing_date,
         minimum_balance,
-        opening_deposit,
-        withdrawal_limit,
-        profit_rate,
-        profit_calculation_method,
-        last_profit_calculation_date,
         status,
         user_id,
         id,
       ],
     );
+
+    const result_party = await query(
+      `UPDATE b_party_ledger
+          SET party_name = $1,
+              party_date = $2,
+              party_address = $3,
+              status = $4,
+              updated_by = $5,              
+              updated_at = now()
+        WHERE account_id = $6
+        RETURNING id`,
+      [
+        account_name,
+        opening_date,
+        account_no + " - " + account_name,
+        status,
+        user_id,
+        id,
+      ],
+    );
+
     if (!result.rows[0]) throw new ApiError(404, "Record not found");
     res.json({
       data: { id: result.rows[0].id },
       meta: {
         success: true,
-        message: `${savings_account_no} updated successfully`,
+        message: `${account_no} updated successfully`,
         rows: result.rows.length,
       },
     });
@@ -373,7 +315,7 @@ savingsAccountsRoutes.post(
 );
 
 savingsAccountsRoutes.post(
-  "/delete",
+  "/delete-test",
   asyncHandler(async (req, res) => {
     const { id } = req.body ?? {};
     validateBodyId(req.body);

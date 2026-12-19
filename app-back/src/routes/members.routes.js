@@ -33,6 +33,29 @@ membersRoutes.post(
 );
 
 membersRoutes.post(
+  "/get-all-members",
+  asyncHandler(async (req, res) => {
+    const { user_id } = req.body ?? {};
+    const params = [];
+
+    const sql = `SELECT t.*
+    FROM a_member t
+    WHERE t.status = 'Active'
+    ORDER BY t.member_no ASC`;
+    const result = await query(sql, params);
+
+    res.json({
+      data: result.rows,
+      meta: {
+        success: true,
+        message: "Data retrived successfully",
+        rows: result.rows.length,
+      },
+    });
+  }),
+);
+
+membersRoutes.post(
   "/create",
   asyncHandler(async (req, res) => {
     const reqBody = req.body ?? {};

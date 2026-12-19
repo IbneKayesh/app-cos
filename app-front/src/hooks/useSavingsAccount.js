@@ -22,9 +22,11 @@ export function useSavingsAccount() {
     subtitle: "Registered saving accounts",
   });
 
-  const [memberOptions, setMemberOptions] = useState([]);
+  const [banksOptions, setBanksOptions] = useState([]);
+  const [membersOptions, setMembersOptions] = useState([]);
+  const [chartsOptions, setChartsOptions] = useState([]);
   const [productOptions, setProductOptions] = useState([]);
-  const [ledgerOptions, setLedgerOptions] = useState([]);
+
   const [cashAccounts, setCashAccounts] = useState([]);
   const [closeTarget, setCloseTarget] = useState(null);
   const [closeValues, setCloseValues] = useState({});
@@ -72,14 +74,27 @@ export function useSavingsAccount() {
     getAll();
   }, [getAll]);
 
+  const handleGetBanks = async () => {
+    setIsBusy(true);
+    setError("");
+    try {
+      const resp = await api.post(`/banks/get-all-banks`);
+      setBanksOptions(resp.data);
+    } catch (loadError) {
+      setError(loadError.message);
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
   const handleGetMembers = async () => {
     setIsBusy(true);
     setError("");
     try {
-      const resp = await api.post(`/members/get-members-group`, {
+      const resp = await api.post(`/members/get-all-members`, {
         group_id: "Member",
       });
-      setMemberOptions(resp.data);
+      setMembersOptions(resp.data);
     } catch (loadError) {
       setError(loadError.message);
     } finally {
@@ -87,27 +102,12 @@ export function useSavingsAccount() {
     }
   };
 
-  const handleGetProducts = async () => {
+  const handleGetChartAccount = async () => {
     setIsBusy(true);
     setError("");
     try {
-      const resp = await api.post(`/products/get-all-products-savings`);
-      setProductOptions(resp.data);
-    } catch (loadError) {
-      setError(loadError.message);
-    } finally {
-      setIsBusy(false);
-    }
-  };
-
-  const handleGetCoa = async () => {
-    setIsBusy(true);
-    setError("");
-    try {
-      const resp = await api.post(
-        `/chart-of-accounts/get-all-chart-of-accounts`,
-      );
-      setLedgerOptions(resp.data);
+      const resp = await api.post(`/chart-accounts/get-all-chart-accounts`);
+      setChartsOptions(resp.data);
     } catch (loadError) {
       setError(loadError.message);
     } finally {
@@ -123,9 +123,9 @@ export function useSavingsAccount() {
       title: "New Saving Account",
       subtitle: "Create new saving account profile",
     });
+    await handleGetBanks();
     await handleGetMembers();
-    await handleGetProducts();
-    //await handleGetCoa();
+    await handleGetChartAccount();
   };
 
   const handleEdit = (row) => {
@@ -282,8 +282,9 @@ export function useSavingsAccount() {
     error,
     listData,
     formData,
-    memberOptions,
-    productOptions,
+    banksOptions,
+    membersOptions,
+    chartsOptions,
     cashAccounts,
     closeTarget,
     closeValues,

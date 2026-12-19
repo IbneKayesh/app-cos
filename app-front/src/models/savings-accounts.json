@@ -1,23 +1,33 @@
 {
+  "bank_id": {
+    "type": "string",
+    "label": "Bank",
+    "required": true
+  },
   "member_id": {
     "type": "string",
     "label": "Member",
     "required": true
   },
-  "product_id": {
-    "type": "string",
-    "label": "Product",
-    "required": true
-  },
-  "chart_of_accounts_id": {
+  "chart_account_id": {
     "type": "string",
     "label": "Ledger Account",
     "required": true
   },
-  "sub_ledger_id": {
+  "party_ledger_id": {
     "type": "string",
-    "label": "Sub Ledger Account",
+    "label": "Party Ledger",
     "required": false
+  },
+  "account_no": {
+    "type": "string",
+    "label": "Account No",
+    "required": true
+  },
+  "account_name": {
+    "type": "string",
+    "label": "Account Name",
+    "required": true
   },
   "opening_date": {
     "type": "date",
@@ -25,12 +35,11 @@
     "required": true,
     "default": "today"
   },
-  "opening_deposit": {
-    "type": "number",
-    "label": "Opening Deposit",
-    "required": true,
-    "min": 0,
-    "default": 0
+  "closing_date": {
+    "type": "date",
+    "label": "Closing Date",
+    "required": false,
+    "default": ""
   },
   "minimum_balance": {
     "type": "number",
@@ -38,32 +47,6 @@
     "required": true,
     "min": 0,
     "default": 0
-  },
-  "profit_rate": {
-    "type": "number",
-    "label": "Profit Rate (%)",
-    "required": true,
-    "min": 0,
-    "max": 100,
-    "default": 0
-  },
-  "profit_calculation_method": {
-    "type": "string",
-    "label": "Calculation Method",
-    "required": true
-  },
-  "withdrawal_limit": {
-    "type": "number",
-    "label": "Withdrawal Limit",
-    "required": true,
-    "min": 0,
-    "default": 0
-  },
-  "last_profit_calculation_date": {
-    "type": "date",
-    "label": "Last Profit Calculation",
-    "required": true,
-    "default": "today"
   },
   "status": {
     "type": "string",

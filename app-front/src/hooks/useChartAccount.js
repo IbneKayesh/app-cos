@@ -4,7 +4,7 @@ import { useConfirm } from "@/context/ConfirmDialog.jsx";
 import { useToast } from "@/context/Toast.jsx";
 import { useAlert } from "@/context/AlertContext.jsx";
 import { toFormValues, validateFields, toPayload } from "@/models/validate.js";
-import chartOfAccounts from "@/models/chart-of-accounts.json";
+import chartAccounts from "@/models/chart_accounts.json";
 
 /** State and actions for the Chart of Accounts page. */
 export function useChartAccount() {
@@ -32,7 +32,7 @@ export function useChartAccount() {
     setError("");
     setListData([]);
     try {
-      const resp = await api.post(`/chart-of-accounts/get-all`);
+      const resp = await api.post(`/chart-accounts/get-all`);
       setListData(resp.data);
     } catch (loadError) {
       setError(loadError.message);
@@ -47,7 +47,7 @@ export function useChartAccount() {
 
   const handleCreate = () => {
     setError("");
-    setFormData(toFormValues({}, chartOfAccounts));
+    setFormData(toFormValues({}, chartAccounts));
     setPgView("form");
     setPgName({
       title: "New Ledger",
@@ -83,7 +83,7 @@ export function useChartAccount() {
   const handleSubmit = async (event) => {
     event?.preventDefault();
     setError("");
-    const errors = validateFields(chartOfAccounts, formData);
+    const errors = validateFields(chartAccounts, formData);
     if (errors.length) {
       setError(errors[0]);
       return;
@@ -93,11 +93,11 @@ export function useChartAccount() {
       const isEdit = Boolean(formData.id);
       const payload = {
         ...(isEdit && { id: formData.id }),
-        ...toPayload(chartOfAccounts, formData),
+        ...toPayload(chartAccounts, formData),
       };
       const endpoint = isEdit
-        ? "/chart-of-accounts/update"
-        : "/chart-of-accounts/create";
+        ? "/chart-accounts/update"
+        : "/chart-accounts/create";
       const resp = await api.post(endpoint, payload);
       toast.success(resp?.meta?.message || "Submitted successfully!");
       handleClose();
@@ -118,7 +118,7 @@ export function useChartAccount() {
     if (!confirmed) return;
 
     try {
-      const resp = await api.post(`/chart-of-accounts/delete`, { id: row.id });
+      const resp = await api.post(`/chart-accounts/delete`, { id: row.id });
       toast.success(resp.meta.message);
       await getAll();
     } catch (deleteError) {

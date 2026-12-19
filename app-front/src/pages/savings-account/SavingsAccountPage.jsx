@@ -19,8 +19,9 @@ export default function SavingsAccountPage() {
     error,
     listData,
     formData,
-    memberOptions,
-    productOptions,
+    banksOptions,
+    membersOptions,
+    chartsOptions,
     cashAccounts,
     closeTarget,
     closeValues,
@@ -78,8 +79,9 @@ export default function SavingsAccountPage() {
           <SavingsAccountForm
             values={formData}
             onChange={handleChange}
-            members={memberOptions}
-            products={productOptions}
+            banks={banksOptions}
+            members={membersOptions}
+            charts={chartsOptions}
           />
         ) : (
           <SavingsAccountList
@@ -117,7 +119,10 @@ export default function SavingsAccountPage() {
           details={[
             { label: "Account No", value: closeTarget.savings_account_no },
             { label: "Member", value: closeTarget.member_name },
-            { label: "Current Balance", value: formatMoney(closeTarget.balance ?? 0) },
+            {
+              label: "Current Balance",
+              value: formatMoney(closeTarget.balance ?? 0),
+            },
           ]}
           values={closeValues}
           cashAccounts={cashAccounts}

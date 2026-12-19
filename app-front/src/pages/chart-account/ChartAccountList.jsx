@@ -5,7 +5,10 @@ import { IconEdit, IconTrash } from "@/icons/index.jsx";
 /** Table view of the branch list; data and actions come from BranchPage. */
 export default function ChartAccountList({ rows, loading, onEdit, onDelete }) {
   const tbColumns = [
-    { key: "bank_name", label: "Name" },
+    { key: "chart_account_no", label: "No" },
+    { key: "chart_account_name", label: "Name" },
+    { key: "account_type", label: "Type" },
+    { key: "normal_balance", label: "Normal Balance" },
     { key: "status", label: "Status", badge: true },
     {
       key: "#",
