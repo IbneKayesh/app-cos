@@ -59,10 +59,7 @@ POST /api/members/update   { id, ...fields }
 POST /api/members/delete   { id }
 ```
 
-Resources: `societies`, `branches`, `chart-of-accounts`, `branch-ledgers`,
-`financial-years`, `accounting-periods`, `parties`, `expense-categories`, `members`,
-`member-accounts`, `products`, `savings-accounts`, `dps-accounts`, `dps-schedules`,
-`fdr-accounts`, `loans`, `loan-schedules`, `loan-penalties`, `member-groups`.
+Resources: `societies`, .
 
 Other routes:
 

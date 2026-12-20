@@ -32,33 +32,6 @@ async function migrate() {
       await client.query(`
         DROP TABLE IF EXISTS
           a_societies,
-          a_branches,
-          b_financial_years,
-          b_accounting_periods,
-          b_chart_of_accounts,
-          b_branches_coa,
-          b_products,
-          b_expense_categories,
-          b_members,
-          b_member_login,
-          c_expense_cat_branch,
-          c_savings_accounts,
-          c_dps_accounts,
-          c_fdr_accounts,
-          c_loan_accounts,
-          c_parties,
-          d_journal_entries,
-          d_journal_lines,
-          e_dps_schedules,
-          e_loan_schedules,
-          e_loan_penalties,
-          f_approval_requests,
-          f_notifications,
-          g_audit_logs,
-          h_member_groups,
-          h_member_group_members,
-          h_member_group_deposits,
-          h_member_group_payouts
         CASCADE
       `);
 

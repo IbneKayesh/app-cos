@@ -25,33 +25,13 @@ export const NAV_GROUPS = [
   {
     label: "Members & Accounts",
     items: [
-      { to: "/banks", label: "Banks" },
-      { to: "/members", label: "Members" },
-      { to: "/parties", label: "Parties" },
-      { to: "/chart-accounts", label: "Chart Accounts" },
-      { to: "/savings", label: "Savings", end: true },
-      { to: "/savings/transactions", label: "Savings Entries" },
-      { to: "/dps", label: "DPS", end: true },
-      { to: "/fdr", label: "FDR", end: true },
-      { to: "/employee/transactions", label: "Employee Entries" },
-      { to: "/loans", label: "Loans" },
-      { to: "/transfers/member", label: "Member Transfers" },
-      { to: "/groups", label: "Member Groups" },
+
     ],
   },
   {
     label: "Accounting",
     items: [
       { to: "/journals", label: "Journals" },
-      { to: "/reports", label: "Reports", end: true },
-      { to: "/reports/sub-ledger", label: "Sub-Ledger Balance" },
-      { to: "/reports/party-subledger", label: "Party Sub-Ledger" },
-      { to: "/expenses", label: "Expenses" },
-      { to: "/expense-categories", label: "Expense Categories" },
-      { to: "/financial-years", label: "Financial Years" },
-      { to: "/accounting-periods", label: "Accounting Periods" },
-      { to: "/chart-of-accounts", label: "Chart of Accounts" },
-      { to: "/branches-coa", label: "Branch COA" },
     ],
   },
   {
@@ -59,7 +39,6 @@ export const NAV_GROUPS = [
     items: [
       { to: "/society", label: "Society" },
       { to: "/branches", label: "Branches" },
-      { to: "/products", label: "Products" },
       { to: "/login-sessions", label: "Login Sessions" },
       { to: "/audit-logs", label: "Audit Logs" },
     ],
